@@ -1,0 +1,112 @@
+import type { AidexOptions, Prompt, Provider, ProviderResponse } from '@aidex/core';
+import { ExecutionMetrics, type ObservabilityBus } from '@aidex/observability';
+import OpenAI from 'openai';
+import { AbortedError, rejectOnAbort, throwIfAborted, withTimeoutSignal } from '../shared/withAbort.js';
+import type { ProviderResponseMetadata } from '../shared/ProviderResponseMetadata.js';
+import { translateOpenAIError } from './errors.js';
+import { fromOpenAIResponse, toOpenAIRequest } from './mapping.js';
+import {
+  ProviderCapability,
+  createProviderCapabilities,
+  type ProviderCapabilities,
+  type CapableProvider,
+} from '../capabilities/index.js';
+
+export interface OpenAIPricing {
+  readonly inputPricePerMillion: number;
+  readonly outputPricePerMillion: number;
+}
+
+export interface OpenAIProviderConfig {
+  apiKey?: string;
+  model?: string;
+  /** Overrides the API base URL — the full extent of this package's "OpenAI-compatible endpoint" support (Groq/Together/local-vLLM-style gateways). Does not change actualProvider reporting: pointing baseURL at a third party never causes this provider to claim actualProvider = "OpenAI" or anything else. */
+  baseURL?: string;
+  pricing?: OpenAIPricing;
+  observability?: ObservabilityBus;
+}
+
+const DEFAULT_MODEL = 'gpt-5-nano';
+
+export class OpenAIProvider implements Provider, CapableProvider {
+  readonly name = 'openai';
+
+  private readonly client: OpenAI;
+  private readonly model: string;
+  private readonly pricing?: OpenAIPricing;
+  private readonly observability?: ObservabilityBus;
+  private readonly capabilities = createProviderCapabilities([ProviderCapability.TextGeneration]);
+
+  constructor(config: OpenAIProviderConfig = {}) {
+    this.client = new OpenAI({ apiKey: config.apiKey, baseURL: config.baseURL });
+    this.model = config.model ?? DEFAULT_MODEL;
+    this.pricing = config.pricing;
+    this.observability = config.observability;
+  }
+
+  async generate(prompt: Prompt, options?: AidexOptions): Promise<ProviderResponse> {
+    const signal = withTimeoutSignal(options?.timeout, options?.signal);
+    throwIfAborted(signal);
+
+    const request = toOpenAIRequest(prompt, this.model);
+    const metrics = new ExecutionMetrics();
+    metrics.recordStart();
+
+    let sdkResponse: OpenAI.Chat.Completions.ChatCompletion;
+    try {
+      sdkResponse = await rejectOnAbort(this.client.chat.completions.create(request, { signal }), signal);
+    } catch (error) {
+      metrics.recordEnd();
+      this.recordFailure(metrics, error, options?.executionId);
+      // Our own cancellation is not a vendor error — leave it untranslated.
+      // TimeoutError extends AbortedError, so this catches both.
+      throw error instanceof AbortedError ? error : translateOpenAIError(error, this.name);
+    }
+
+    metrics.recordEnd();
+    const response = fromOpenAIResponse(sdkResponse, prompt, this.name, this.model);
+    this.recordSuccess(metrics, response, options?.executionId);
+
+    return response;
+  }
+
+  getCapabilities(): ProviderCapabilities {
+    return this.capabilities;
+  }
+
+  private recordSuccess(metrics: ExecutionMetrics, response: ProviderResponse, executionId?: string): void {
+    const bus = this.observability;
+    if (!bus) {
+      return;
+    }
+    const usage = (response.metadata as ProviderResponseMetadata | undefined)?.usage;
+
+    bus.trackProvider({ provider: this.name, model: this.model, success: true, executionId });
+    bus.trackDurationFromMetrics(metrics, { provider: this.name, model: this.model, executionId });
+
+    if (usage) {
+      bus.trackTokens({ provider: this.name, model: this.model, ...usage, executionId });
+      if (this.pricing && usage.inputTokens !== undefined && usage.outputTokens !== undefined) {
+        bus.trackCostFromEstimate(
+          {
+            inputTokens: usage.inputTokens,
+            outputTokens: usage.outputTokens,
+            inputPricePerMillion: this.pricing.inputPricePerMillion,
+            outputPricePerMillion: this.pricing.outputPricePerMillion,
+          },
+          { provider: this.name, model: this.model, executionId }
+        );
+      }
+    }
+  }
+
+  private recordFailure(metrics: ExecutionMetrics, error: unknown, executionId?: string): void {
+    const bus = this.observability;
+    if (!bus) {
+      return;
+    }
+    bus.trackProvider({ provider: this.name, model: this.model, success: false, executionId });
+    bus.trackDurationFromMetrics(metrics, { provider: this.name, model: this.model, executionId });
+    bus.trackError({ provider: this.name, model: this.model, error, executionId });
+  }
+}
