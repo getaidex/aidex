@@ -54,7 +54,9 @@
   "dependencies": {
     "@aidex/core": "workspace:*",
     "@aidex/observability": "workspace:*",
-    "@google/genai": "^2.13.0"
+    "@anthropic-ai/sdk": "^0.115.0",
+    "@google/genai": "^2.13.0",
+    "openai": "^7.4.0"
   },
   "engines": {
     "node": ">=20.19.0",
