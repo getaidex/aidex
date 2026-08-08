@@ -53,11 +53,11 @@ the levels above it, and 15 deliberately introduces nothing new.
 
 ## Bonus: Package Coverage
 
-These 6 examples aren't part of the 9-level narrative arc — they exist
+These 7 examples aren't part of the 9-level narrative arc — they exist
 so more of Aidex's publishable `@aidex/*` packages have a runnable
 example, not just the ones a "build an app" story naturally visits.
-Coverage is 23 of 26 packages, not all of them — see the package
-cross-reference table below for the 3 that still have no dedicated
+Coverage is 22 of 26 packages, not all of them — see the package
+cross-reference table below for the 4 that still have no dedicated
 example, and why.
 
 | # | Example | Difficulty | Time | Concept |
