@@ -267,25 +267,25 @@ strategy calling `context.provider.generate(prompt, request.options)` (the [stra
 used in a test, or any other concrete provider — and per the [strategy development guide](strategy-development-guide.md)'s rules, it
 must never be written to care.
 
-## Roadmap: providers beyond Gemini
+## Providers beyond Gemini
 
-Gemini is the first concrete provider on Aidex's roadmap (for Print Platform and
-Design Platform), but nothing about the `Provider` interface is Gemini-specific — that
-is the entire point of the abstraction laid out in this document. A future
-`OpenAIProvider`, `ClaudeProvider`, or `OllamaProvider` follows the identical
-contract shown above: implement `readonly name: string`, implement
+Gemini was the first concrete provider on Aidex's roadmap; nothing about
+the `Provider` interface was ever Gemini-specific — that is the entire
+point of the abstraction laid out in this document. `OpenAIProvider`,
+`ClaudeProvider`, and the gateway provider `OpenRouterProvider` (all added
+in 0.3.0-alpha, see [ADR-004](../decisions/ADR-004-routing-and-gateway-identity.md))
+follow the identical three-step contract shown above: implement
+`readonly name: string`, implement
 `generate(prompt: Prompt, options?: AidexOptions): Promise<ProviderResponse>`,
-translate the incoming `Prompt` into that vendor's own SDK call inside step 1,
-make the real call in step 2, and map that vendor's native response back onto
-`{ content, raw?, metadata? }` in step 3. None of it requires a change to
-`Provider`, `Prompt`, `ProviderResponse`, or any kernel code — a new provider
-is purely an addition in application-land (or a future providers package), and
-an application adopts one simply by constructing it and passing it as
-`AidexConfig.provider`, exactly as shown above for `GeminiProvider`. Whether
-`OpenAIProvider`/`ClaudeProvider`/`OllamaProvider` ship as part of this
-project or as separate packages, and in what order, is a roadmap decision (see
-`docs/roadmap/roadmap.md`) — not a design decision, since the design already
-accommodates all of them without modification.
+translate the incoming `Prompt` into that vendor's own SDK call inside step
+1, make the real call in step 2, and map that vendor's native response back
+onto `{ content, raw?, metadata? }` in step 3. None of it required a change
+to `Provider`, `Prompt`, `ProviderResponse`, or any kernel code.
+`OpenRouterProvider` additionally reports `actualModel`/`actualProvider`/
+`routingMode` on `ProviderResponse.metadata` where OpenRouter's response
+authoritatively provides them (see `packages/providers/src/openrouter/API_CONTRACT.md`)
+— it is a gateway, not a fourth vendor, and is never guessed into believing
+it knows more than the response actually says.
 
 ## Best practices
 
