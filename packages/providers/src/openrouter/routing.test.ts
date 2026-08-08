@@ -37,6 +37,12 @@ describe('toOpenRouterRoutingFields', () => {
     );
   });
 
+  it('throws InvalidRoutingConfigError for free mode when the configured model lacks the ":free" suffix', () => {
+    expect(() =>
+      toOpenRouterRoutingFields({ mode: 'free' }, 'openai/gpt-4o', undefined, 'openrouter')
+    ).toThrow(InvalidRoutingConfigError);
+  });
+
   it('maps fallback mode to models[] with model set to the first entry', () => {
     const result = toOpenRouterRoutingFields(
       { mode: 'fallback', models: ['openai/gpt-5-nano', 'anthropic/claude-haiku-4.5'] },

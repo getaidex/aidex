@@ -97,6 +97,17 @@ describe('OpenRouterProvider', () => {
       expect(createMock).not.toHaveBeenCalled();
     });
 
+    it('rejects with InvalidRoutingConfigError for explicit free mode when the configured model lacks the ":free" suffix, without calling the SDK', async () => {
+      await expect(
+        new OpenRouterProvider({
+          apiKey: 'test-key',
+          model: 'openai/gpt-4o',
+          routing: { mode: 'free' },
+        }).generate({ content: 'hi' })
+      ).rejects.toBeInstanceOf(InvalidRoutingConfigError);
+      expect(createMock).not.toHaveBeenCalled();
+    });
+
     it('sends providerPreferences as the provider request field', async () => {
       createMock.mockResolvedValue({ id: 'x', model: 'openai/gpt-5-nano', choices: [{ message: { content: 'ok' } }] });
       await new OpenRouterProvider({
@@ -250,6 +261,57 @@ describe('OpenRouterProvider', () => {
       await expect(
         new OpenRouterProvider({ apiKey: 'test-key' }).generate({ content: 'hi' }, { signal: controller.signal })
       ).rejects.not.toBeInstanceOf(ProviderRateLimitError);
+    });
+  });
+
+  describe('observability — failure paths', () => {
+    it('records a provider(success:false)/duration/error event when routing validation fails, without calling the SDK', async () => {
+      const bus = new ObservabilityBus();
+      const events: { event: string; metadata?: Record<string, unknown> }[] = [];
+      bus.subscribe((e) => events.push(e));
+
+      await expect(
+        new OpenRouterProvider({
+          apiKey: 'test-key',
+          observability: bus,
+          routing: { mode: 'specific' },
+        }).generate({ content: 'hi' })
+      ).rejects.toBeInstanceOf(InvalidRoutingConfigError);
+
+      expect(createMock).not.toHaveBeenCalled();
+      const eventNames = events.map((e) => e.event);
+      expect(eventNames).toEqual(expect.arrayContaining(['provider', 'duration', 'error']));
+
+      const providerEvent = events.find((e) => e.event === 'provider');
+      expect(providerEvent?.metadata).toMatchObject({ provider: 'openrouter', success: false });
+
+      const errorEvent = events.find((e) => e.event === 'error');
+      expect(errorEvent?.metadata?.error).toBeInstanceOf(InvalidRoutingConfigError);
+    });
+
+    it('includes the requested model in provider/duration/error events when the SDK call itself fails', async () => {
+      const OpenAIModule = await import('openai');
+      createMock.mockRejectedValue(new OpenAIModule.default.APIError(429, { message: 'slow down' }, 'slow down', undefined));
+      const bus = new ObservabilityBus();
+      const events: { event: string; metadata?: Record<string, unknown> }[] = [];
+      bus.subscribe((e) => events.push(e));
+
+      await expect(
+        new OpenRouterProvider({
+          apiKey: 'test-key',
+          model: 'openai/gpt-5-nano',
+          observability: bus,
+        }).generate({ content: 'hi' })
+      ).rejects.toBeInstanceOf(ProviderRateLimitError);
+
+      const providerEvent = events.find((e) => e.event === 'provider');
+      expect(providerEvent?.metadata).toMatchObject({ model: 'openai/gpt-5-nano', success: false });
+
+      const durationEvent = events.find((e) => e.event === 'duration');
+      expect(durationEvent?.metadata).toMatchObject({ model: 'openai/gpt-5-nano' });
+
+      const errorEvent = events.find((e) => e.event === 'error');
+      expect(errorEvent?.metadata).toMatchObject({ model: 'openai/gpt-5-nano' });
     });
   });
 

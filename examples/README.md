@@ -56,8 +56,8 @@ the levels above it, and 15 deliberately introduces nothing new.
 These 7 examples aren't part of the 9-level narrative arc — they exist
 so more of Aidex's publishable `@aidex/*` packages have a runnable
 example, not just the ones a "build an app" story naturally visits.
-Coverage is 22 of 26 packages, not all of them — see the package
-cross-reference table below for the 4 that still have no dedicated
+Coverage is 22 of 28 packages, not all of them — see the package
+cross-reference table below for the 6 that still have no dedicated
 example, and why.
 
 | # | Example | Difficulty | Time | Concept |
@@ -108,10 +108,12 @@ example, and why.
 | `@aidex/mcp` | 18, 19 | — |
 | `@aidex/mcp-aidex` | 19 | — |
 | `@aidex/cli` | 20 | — |
-| `@aidex/connections` | 22 | — |
+| `@aidex/connections` | 21, 22 | — |
 | `@aidex/ai-control` | 21 | — |
 | `@aidex/admin` | 21 | — |
 | `@aidex/admin-react` | 21 | — |
+| `@aidex/admin-angular` | none | Angular binding for `@aidex/admin`, same shape as `@aidex/admin-react` — no dedicated example yet |
+| `@aidex/admin-vue` | none | Vue binding for `@aidex/admin`, same shape as `@aidex/admin-react` — no dedicated example yet |
 
 ## Design notes
 

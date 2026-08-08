@@ -7,7 +7,11 @@ import type { RoutingStrategy } from '../routing/index.js';
 import { resolveRouting } from '../routing/index.js';
 import { translateOpenRouterError } from './errors.js';
 import { fromOpenRouterResponse, toOpenRouterRequest, type OpenRouterResponseBody } from './mapping.js';
-import { toOpenRouterRoutingFields, type OpenRouterProviderPreferences } from './routing.js';
+import {
+  toOpenRouterRoutingFields,
+  type OpenRouterProviderPreferences,
+  type OpenRouterRoutingFields,
+} from './routing.js';
 import {
   ProviderCapability,
   createProviderCapabilities,
@@ -68,15 +72,29 @@ export class OpenRouterProvider implements Provider, CapableProvider {
     const signal = withTimeoutSignal(options?.timeout, options?.signal);
     throwIfAborted(signal);
 
-    const routingFields = toOpenRouterRoutingFields(
-      this.routing,
-      this.configuredModel,
-      this.providerPreferences,
-      this.name
-    );
-    const request = toOpenRouterRequest(prompt, routingFields);
     const metrics = new ExecutionMetrics();
     metrics.recordStart();
+
+    // Routing resolution can throw InvalidRoutingConfigError (e.g. "free"
+    // mode with no :free model). That's a real failure, not a pre-flight
+    // formality — it must be as visible on the observability bus as a
+    // vendor-side failure, so it's tracked here rather than left to escape
+    // silently before metrics/recordFailure exist.
+    let routingFields: OpenRouterRoutingFields;
+    try {
+      routingFields = toOpenRouterRoutingFields(
+        this.routing,
+        this.configuredModel,
+        this.providerPreferences,
+        this.name
+      );
+    } catch (error) {
+      metrics.recordEnd();
+      this.recordFailure(metrics, error, undefined, options?.executionId);
+      throw error;
+    }
+
+    const request = toOpenRouterRequest(prompt, routingFields);
 
     let sdkResponse: OpenRouterResponseBody;
     try {
@@ -89,7 +107,7 @@ export class OpenRouterProvider implements Provider, CapableProvider {
       )) as OpenRouterResponseBody;
     } catch (error) {
       metrics.recordEnd();
-      this.recordFailure(metrics, error, options?.executionId);
+      this.recordFailure(metrics, error, routingFields.model, options?.executionId);
       throw error instanceof AbortedError ? error : translateOpenRouterError(error, this.name);
     }
 
@@ -158,13 +176,18 @@ export class OpenRouterProvider implements Provider, CapableProvider {
     }
   }
 
-  private recordFailure(metrics: ExecutionMetrics, error: unknown, executionId?: string): void {
+  private recordFailure(
+    metrics: ExecutionMetrics,
+    error: unknown,
+    model: string | undefined,
+    executionId?: string
+  ): void {
     const bus = this.observability;
     if (!bus) {
       return;
     }
-    bus.trackProvider({ provider: this.name, success: false, executionId });
-    bus.trackDurationFromMetrics(metrics, { provider: this.name, executionId });
-    bus.trackError({ provider: this.name, error, executionId });
+    bus.trackProvider({ provider: this.name, model, success: false, executionId });
+    bus.trackDurationFromMetrics(metrics, { provider: this.name, model, executionId });
+    bus.trackError({ provider: this.name, model, error, executionId });
   }
 }

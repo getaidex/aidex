@@ -61,8 +61,8 @@ inferred from the model-name string.
   consumer reading `.model`/`.provider`/`.usage` is unaffected.
 - The gateway-vs-vendor distinction is structural (different classes,
   different capability flags), not just documentation — a caller can tell
-  them apart via `getCapabilities().modelRouting` without special-casing by
-  provider name.
+  them apart via `getCapabilities()['model-routing']` without special-casing
+  by provider name.
 
 **Negative / accepted trade-offs**
 

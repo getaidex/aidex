@@ -52,7 +52,7 @@ export function toOpenRouterRoutingFields(
       return { model: 'openrouter/auto', ...(provider ? { provider } : {}) };
 
     case 'free':
-      if (!configuredModel) {
+      if (!configuredModel || !configuredModel.endsWith(':free')) {
         throw new InvalidRoutingConfigError(
           providerName,
           'routing.mode "free" requires a specific ":free"-suffixed model in config.model — OpenRouter has no single universal "free" router to fall back to.'
