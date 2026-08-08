@@ -2,6 +2,16 @@ export { StubProvider } from './stub/StubProvider.js';
 export type { StubProviderConfig } from './stub/StubProvider.js';
 export { GeminiProvider } from './gemini/GeminiProvider.js';
 export type { GeminiProviderConfig, GeminiPricing } from './gemini/GeminiProvider.js';
+export { OpenAIProvider } from './openai/OpenAIProvider.js';
+export type { OpenAIProviderConfig, OpenAIPricing } from './openai/OpenAIProvider.js';
+export { ClaudeProvider } from './claude/ClaudeProvider.js';
+export type { ClaudeProviderConfig, ClaudePricing } from './claude/ClaudeProvider.js';
+export { OpenRouterProvider } from './openrouter/OpenRouterProvider.js';
+export type { OpenRouterProviderConfig, OpenRouterPricing } from './openrouter/OpenRouterProvider.js';
+export type { OpenRouterProviderPreferences } from './openrouter/routing.js';
+export { InvalidRoutingConfigError } from './openrouter/routing.js';
+export { resolveRouting } from './routing/index.js';
+export type { RoutingMode, RoutingStrategy, RoutingConfig } from './routing/index.js';
 export { ProviderCapability, createProviderCapabilities } from './capabilities/index.js';
 export type { ProviderCapabilities, CapableProvider } from './capabilities/index.js';
 export {

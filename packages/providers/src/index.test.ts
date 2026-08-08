@@ -67,4 +67,16 @@ describe('@aidex/providers public API (via package barrel)', () => {
       )
     ).rejects.toBeInstanceOf(StructuredOutputValidationError);
   });
+
+  it('exports OpenAIProvider, ClaudeProvider, and OpenRouterProvider', async () => {
+    const mod = await import('./index.js');
+    expect(mod.OpenAIProvider).toBeDefined();
+    expect(mod.ClaudeProvider).toBeDefined();
+    expect(mod.OpenRouterProvider).toBeDefined();
+  });
+
+  it('exports routing primitives', async () => {
+    const mod = await import('./index.js');
+    expect(mod.resolveRouting).toBeDefined();
+  });
 });
