@@ -34,6 +34,32 @@ without hand-rolling a stub every time.
   translation, with no network logic of its own. No Gemini SDK type is
   exported outside this package — `raw` carries the native response typed as
   `unknown` from the outside.
+- **`openai/OpenAIProvider`** — backed by the official
+  [`openai`](https://www.npmjs.com/package/openai) SDK. Supports an optional
+  `baseURL` config field for OpenAI-compatible third-party endpoints
+  (Groq/Together/local-vLLM-style gateways) — this is the entire "OpenAI
+  compatibility" story; there is no separate `OpenAICompatibleProvider`
+  class. Pointing `baseURL` at a third party never causes `actualProvider`
+  to be reported as `"OpenAI"` — see `shared/ProviderResponseMetadata.ts`'s
+  doc comment for why.
+- **`claude/ClaudeProvider`** — backed by the official
+  [`@anthropic-ai/sdk`](https://www.npmjs.com/package/@anthropic-ai/sdk).
+  `maxOutputTokens` config (default 1024) exists because Anthropic's API
+  requires `max_tokens` on every request, unlike OpenAI/Gemini.
+- **`openrouter/OpenRouterProvider`** — a *gateway*, not a vendor: routes a
+  request to whichever upstream model/provider OpenRouter selects. Uses the
+  `openai` SDK internally with `baseURL` pointed at OpenRouter (an
+  implementation detail — it is its own standalone class, not a subclass of
+  `OpenAIProvider`, since its capabilities and config surface are genuinely
+  different). Configure via `model` (specific/auto/free convention strings)
+  or the more explicit `routing: RoutingStrategy` (`routing/RoutingStrategy.ts`)
+  — `routing` always wins when both are set; see `routing/resolveRouting.ts`'s
+  doc comment for the exact precedence rule. `openrouter/API_CONTRACT.md`
+  is the verified source for every request/response field this provider
+  reads or sends. Reports `actualModel`/`actualProvider`/`routingMode` on
+  `ProviderResponse.metadata` — `actualProvider` only when OpenRouter's
+  opt-in router-metadata response field identifies it, never guessed from
+  the model name.
 - **`shared/withAbort`** — reusable `AidexOptions.signal`/`.timeout` helpers.
   `GeminiProvider.generate()` uses all three: `throwIfAborted` as a pre-flight
   guard, `withTimeoutSignal` to merge `options.timeout`/`options.signal` into
