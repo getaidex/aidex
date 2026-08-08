@@ -17,6 +17,8 @@ describe('createProviderCapabilities', () => {
       'function-calling': false,
       'json-output': false,
       'multimodal-input': false,
+      'model-routing': false,
+      'provider-routing': false,
     });
   });
 

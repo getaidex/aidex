@@ -17,6 +17,10 @@ export const ProviderCapability = {
   /** Can be told to emit syntactically valid JSON, without necessarily conforming to a specific schema. */
   JsonOutput: 'json-output',
   MultimodalInput: 'multimodal-input',
+  /** A gateway can pick which model executes a request (e.g. OpenRouter's auto/free/fallback routing). */
+  ModelRouting: 'model-routing',
+  /** A gateway can pick/fail over across upstream vendors for a given model (e.g. OpenRouter provider preferences). */
+  ProviderRouting: 'provider-routing',
 } as const;
 
 export type ProviderCapability = (typeof ProviderCapability)[keyof typeof ProviderCapability];

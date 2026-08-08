@@ -195,6 +195,8 @@ describe('StubProvider', () => {
         'function-calling': false,
         'json-output': false,
         'multimodal-input': false,
+        'model-routing': false,
+        'provider-routing': false,
       });
     });
 

@@ -14,6 +14,8 @@ describe('ProviderCapability', () => {
       FunctionCalling: 'function-calling',
       JsonOutput: 'json-output',
       MultimodalInput: 'multimodal-input',
+      ModelRouting: 'model-routing',
+      ProviderRouting: 'provider-routing',
     });
   });
 
