@@ -53,11 +53,11 @@ the levels above it, and 15 deliberately introduces nothing new.
 
 ## Bonus: Package Coverage
 
-These 5 examples aren't part of the 9-level narrative arc — they exist
+These 6 examples aren't part of the 9-level narrative arc — they exist
 so more of Aidex's publishable `@aidex/*` packages have a runnable
 example, not just the ones a "build an app" story naturally visits.
-Coverage is 22 of 26 packages, not all of them — see the package
-cross-reference table below for the 4 that still have no dedicated
+Coverage is 23 of 26 packages, not all of them — see the package
+cross-reference table below for the 3 that still have no dedicated
 example, and why.
 
 | # | Example | Difficulty | Time | Concept |
@@ -68,6 +68,7 @@ example, and why.
 | 19 | [MCP Engine Bridge](src/19-mcp-engine-bridge/README.md) | Intermediate | 10 min | `@aidex/mcp-aidex` — expose Engines as MCP tools automatically |
 | 20 | [Build a CLI](src/20-build-a-cli/README.md) | Beginner | 5 min | `@aidex/cli` — a command-dispatch class over one `AI` |
 | 21 | [Admin Panel](src/21-admin-panel/README.md) | Intermediate | 10 min | `@aidex/admin` + `@aidex/admin-react` — a reactive Admin UI composing `@aidex/connections`/`@aidex/ai-control`/`@aidex/observability` |
+| 22 | [Connection Manager: Multi-Provider Wiring](src/22-connection-manager-providers/README.md) | Intermediate | 5 min | `@aidex/connections` — `ConnectionManager.registerProviderFactory()` wiring multiple providers (OpenAI, Claude, OpenRouter) with opaque credentials |
 
 ## Which example teaches X?
 
@@ -107,7 +108,7 @@ example, and why.
 | `@aidex/mcp` | 18, 19 | — |
 | `@aidex/mcp-aidex` | 19 | — |
 | `@aidex/cli` | 20 | — |
-| `@aidex/connections` | 21 | — |
+| `@aidex/connections` | 22 | — |
 | `@aidex/ai-control` | 21 | — |
 | `@aidex/admin` | 21 | — |
 | `@aidex/admin-react` | 21 | — |
