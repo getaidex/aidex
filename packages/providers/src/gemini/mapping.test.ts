@@ -27,7 +27,7 @@ describe('fromGeminiResponse', () => {
   it('maps sdkResponse.text onto content', () => {
     const sdkResponse = { text: 'the answer' } as GenerateContentResponse;
 
-    const response = fromGeminiResponse(sdkResponse, { content: 'q' }, 'gemini');
+    const response = fromGeminiResponse(sdkResponse, { content: 'q' }, 'gemini', 'gemini-2.0-flash');
 
     expect(response.content).toBe('the answer');
   });
@@ -35,7 +35,7 @@ describe('fromGeminiResponse', () => {
   it('falls back to an empty string when the SDK response has no text', () => {
     const sdkResponse = {} as GenerateContentResponse;
 
-    const response = fromGeminiResponse(sdkResponse, { content: 'q' }, 'gemini');
+    const response = fromGeminiResponse(sdkResponse, { content: 'q' }, 'gemini', 'gemini-2.0-flash');
 
     expect(response.content).toBe('');
   });
@@ -50,14 +50,39 @@ describe('fromGeminiResponse', () => {
     const response = fromGeminiResponse(
       sdkResponse,
       { content: 'q', metadata: { traceId: 'abc' } },
-      'gemini'
+      'gemini',
+      'gemini-2.0-flash-001'
     );
 
     expect(response.metadata).toEqual({
       traceId: 'abc',
       provider: 'gemini',
       model: 'gemini-2.0-flash-001',
+      requestedModel: 'gemini-2.0-flash-001',
+      actualModel: 'gemini-2.0-flash-001',
       finishReason: 'STOP',
+    });
+  });
+
+  it('sets model/requestedModel/actualModel distinctly, demonstrating the requested-vs-actual pairing', () => {
+    const sdkResponse = {
+      text: 'ok',
+      modelVersion: 'gemini-2.0-flash-001',
+    } as GenerateContentResponse;
+
+    const response = fromGeminiResponse(
+      sdkResponse,
+      { content: 'q', metadata: { traceId: 'xyz' } },
+      'gemini',
+      'gemini-2.0-flash'
+    );
+
+    expect(response.metadata).toMatchObject({
+      traceId: 'xyz',
+      provider: 'gemini',
+      model: 'gemini-2.0-flash-001',
+      requestedModel: 'gemini-2.0-flash',
+      actualModel: 'gemini-2.0-flash-001',
     });
   });
 
@@ -67,7 +92,7 @@ describe('fromGeminiResponse', () => {
       usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 },
     } as GenerateContentResponse;
 
-    const response = fromGeminiResponse(sdkResponse, { content: 'q' }, 'gemini');
+    const response = fromGeminiResponse(sdkResponse, { content: 'q' }, 'gemini', 'gemini-2.0-flash');
 
     expect(response.metadata?.usage).toEqual({
       inputTokens: 10,
@@ -79,7 +104,7 @@ describe('fromGeminiResponse', () => {
   it('omits usage entirely when the SDK response has no usageMetadata', () => {
     const sdkResponse = { text: 'ok' } as GenerateContentResponse;
 
-    const response = fromGeminiResponse(sdkResponse, { content: 'q' }, 'gemini');
+    const response = fromGeminiResponse(sdkResponse, { content: 'q' }, 'gemini', 'gemini-2.0-flash');
 
     expect(response.metadata?.usage).toBeUndefined();
   });
@@ -87,7 +112,12 @@ describe('fromGeminiResponse', () => {
   it('propagates executionId from prompt.metadata through to response.metadata', () => {
     const sdkResponse = { text: 'ok' } as GenerateContentResponse;
 
-    const response = fromGeminiResponse(sdkResponse, { content: 'q', metadata: { executionId: 'exec-e2e-2' } }, 'gemini');
+    const response = fromGeminiResponse(
+      sdkResponse,
+      { content: 'q', metadata: { executionId: 'exec-e2e-2' } },
+      'gemini',
+      'gemini-2.0-flash'
+    );
 
     expect(response.metadata?.executionId).toBe('exec-e2e-2');
   });
@@ -95,7 +125,7 @@ describe('fromGeminiResponse', () => {
   it('keeps the full native SDK response on raw', () => {
     const sdkResponse = { text: 'ok', modelVersion: 'x' } as GenerateContentResponse;
 
-    const response = fromGeminiResponse(sdkResponse, { content: 'q' }, 'gemini');
+    const response = fromGeminiResponse(sdkResponse, { content: 'q' }, 'gemini', 'gemini-2.0-flash');
 
     expect(response.raw).toBe(sdkResponse);
   });

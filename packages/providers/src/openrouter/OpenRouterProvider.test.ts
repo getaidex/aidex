@@ -122,6 +122,34 @@ describe('OpenRouterProvider', () => {
       });
     });
 
+    it('surfaces requestedModel/actualModel/actualProvider/routingMode on the provider observability event', async () => {
+      createMock.mockResolvedValue({
+        id: 'x',
+        model: 'anthropic/claude-3.5-sonnet',
+        choices: [{ message: { content: 'ok' } }],
+        openrouter_metadata: {
+          requested: 'openrouter/auto',
+          strategy: 'auto',
+          attempt: 1,
+          endpoints: { total: 1, available: [{ provider: 'Anthropic', model: 'anthropic/claude-3.5-sonnet', selected: true }] },
+        },
+      });
+      const bus = new ObservabilityBus();
+      const events: { event: string; metadata?: Record<string, unknown> }[] = [];
+      bus.subscribe((e) => events.push(e));
+      await new OpenRouterProvider({ apiKey: 'test-key', observability: bus }).generate({ content: 'hi' });
+
+      const providerEvent = events.find((e) => e.event === 'provider');
+      expect(providerEvent?.metadata).toMatchObject({
+        provider: 'openrouter',
+        requestedModel: 'openrouter/auto',
+        actualModel: 'anthropic/claude-3.5-sonnet',
+        actualProvider: 'Anthropic',
+        routingMode: 'auto',
+        success: true,
+      });
+    });
+
     it('reports actualProvider when openrouter_metadata identifies the selected endpoint', async () => {
       createMock.mockResolvedValue({
         id: 'x',

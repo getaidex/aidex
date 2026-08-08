@@ -114,6 +114,15 @@ describe('ClaudeProvider', () => {
       bus.subscribe((e) => events.push(e));
       await new ClaudeProvider({ apiKey: 'test-key', observability: bus }).generate({ content: 'hi' });
       expect(events.map((e) => e.event)).toEqual(expect.arrayContaining(['provider', 'duration', 'tokens']));
+
+      const providerEvent = events.find((e) => e.event === 'provider');
+      expect(providerEvent?.metadata).toMatchObject({
+        provider: 'claude',
+        model: 'claude-haiku-4-5-20251001',
+        requestedModel: 'claude-haiku-4-5-20251001',
+        actualModel: 'claude-haiku-4-5-20251001',
+        success: true,
+      });
     });
   });
 

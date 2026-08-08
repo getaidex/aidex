@@ -117,6 +117,15 @@ describe('OpenAIProvider', () => {
       bus.subscribe((e) => events.push(e));
       await new OpenAIProvider({ apiKey: 'test-key', observability: bus }).generate({ content: 'hi' });
       expect(events.map((e) => e.event)).toEqual(expect.arrayContaining(['provider', 'duration', 'tokens']));
+
+      const providerEvent = events.find((e) => e.event === 'provider');
+      expect(providerEvent?.metadata).toMatchObject({
+        provider: 'openai',
+        model: 'gpt-5-nano',
+        requestedModel: 'gpt-5-nano',
+        actualModel: 'gpt-5-nano',
+        success: true,
+      });
     });
 
     it('records cost only when both usage and pricing are configured', async () => {

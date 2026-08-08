@@ -123,7 +123,16 @@ export class OpenRouterProvider implements Provider, CapableProvider {
     const usage = metadata?.usage;
     const actualModel = metadata?.actualModel;
 
-    bus.trackProvider({ provider: this.name, model: actualModel, success: true, executionId });
+    bus.trackProvider({
+      provider: this.name,
+      model: actualModel,
+      requestedModel: metadata?.requestedModel,
+      actualModel,
+      actualProvider: metadata?.actualProvider,
+      routingMode: metadata?.routingMode,
+      success: true,
+      executionId,
+    });
     bus.trackDurationFromMetrics(metrics, { provider: this.name, model: actualModel, executionId });
 
     if (usage) {

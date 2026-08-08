@@ -78,7 +78,7 @@ export class GeminiProvider implements Provider, CapableProvider, StructuredOutp
     }
 
     metrics.recordEnd();
-    const response = fromGeminiResponse(sdkResponse, prompt, this.name);
+    const response = fromGeminiResponse(sdkResponse, prompt, this.name, this.model);
     this.recordSuccess(metrics, response, options?.executionId);
 
     return response;
@@ -106,7 +106,7 @@ export class GeminiProvider implements Provider, CapableProvider, StructuredOutp
     }
 
     metrics.recordEnd();
-    const response = fromGeminiResponse(sdkResponse, prompt, this.name);
+    const response = fromGeminiResponse(sdkResponse, prompt, this.name, this.model);
     this.recordSuccess(metrics, response, options?.executionId);
 
     const data = parseAndValidateStructuredOutput<T>(
@@ -129,9 +129,17 @@ export class GeminiProvider implements Provider, CapableProvider, StructuredOutp
       return;
     }
 
-    const usage = (response.metadata as ProviderResponseMetadata | undefined)?.usage;
+    const metadata = response.metadata as ProviderResponseMetadata | undefined;
+    const usage = metadata?.usage;
 
-    bus.trackProvider({ provider: this.name, model: this.model, success: true, executionId });
+    bus.trackProvider({
+      provider: this.name,
+      model: this.model,
+      requestedModel: metadata?.requestedModel,
+      actualModel: metadata?.actualModel,
+      success: true,
+      executionId,
+    });
     bus.trackDurationFromMetrics(metrics, { provider: this.name, model: this.model, executionId });
 
     if (usage) {

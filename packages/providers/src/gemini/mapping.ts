@@ -47,16 +47,20 @@ export function toGeminiStructuredRequest(
 /**
  * Map a Gemini SDK response back onto the provider-agnostic ProviderResponse
  * shape. `prompt.metadata` is preserved and provider-specific diagnostics are
- * appended to it, never replacing it. The full native SDK response is kept
- * on `raw` for callers that need more than `content`. Token counts use the
- * standardized `inputTokens`/`outputTokens`/`totalTokens` vocabulary
+ * appended to it, never replacing it. `requestedModel` is the model the
+ * caller configured; `actualModel` mirrors `sdkResponse.modelVersion` (same
+ * as `model`) per the requested-vs-actual convention (see
+ * ProviderResponseMetadata's doc comment). The full native SDK response is
+ * kept on `raw` for callers that need more than `content`. Token counts use
+ * the standardized `inputTokens`/`outputTokens`/`totalTokens` vocabulary
  * (ProviderResponseMetadata), not Gemini's own `promptTokenCount`/
  * `candidatesTokenCount` field names.
  */
 export function fromGeminiResponse(
   sdkResponse: GenerateContentResponse,
   prompt: Prompt,
-  providerName: string
+  providerName: string,
+  requestedModel: string
 ): ProviderResponse {
   const usage = sdkResponse.usageMetadata;
 
@@ -64,6 +68,8 @@ export function fromGeminiResponse(
     ...prompt.metadata,
     provider: providerName,
     model: sdkResponse.modelVersion,
+    requestedModel,
+    actualModel: sdkResponse.modelVersion,
     finishReason: sdkResponse.candidates?.[0]?.finishReason,
     ...(usage
       ? {

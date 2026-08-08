@@ -82,9 +82,17 @@ export class ClaudeProvider implements Provider, CapableProvider {
     if (!bus) {
       return;
     }
-    const usage = (response.metadata as ProviderResponseMetadata | undefined)?.usage;
+    const metadata = response.metadata as ProviderResponseMetadata | undefined;
+    const usage = metadata?.usage;
 
-    bus.trackProvider({ provider: this.name, model: this.model, success: true, executionId });
+    bus.trackProvider({
+      provider: this.name,
+      model: this.model,
+      requestedModel: metadata?.requestedModel,
+      actualModel: metadata?.actualModel,
+      success: true,
+      executionId,
+    });
     bus.trackDurationFromMetrics(metrics, { provider: this.name, model: this.model, executionId });
 
     if (usage) {

@@ -378,6 +378,7 @@ describe('GeminiProvider', () => {
     it('records a successful call: provider, duration, and tokens', async () => {
       generateContentMock.mockResolvedValue({
         text: 'ok',
+        modelVersion: 'gemini-2.0-flash',
         usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 20, totalTokenCount: 30 },
       });
       const bus = new ObservabilityBus();
@@ -394,6 +395,8 @@ describe('GeminiProvider', () => {
       expect(providerEvent?.metadata).toMatchObject({
         provider: 'gemini',
         model: 'gemini-2.0-flash',
+        requestedModel: 'gemini-2.0-flash',
+        actualModel: 'gemini-2.0-flash',
         success: true,
       });
 
