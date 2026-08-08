@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.0-alpha] - 2026-08-08
 
 ### Added
 
@@ -22,6 +22,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   connection map itself is a true `#`-private class field, not just
   TypeScript `private` — so it can't leak via `console.log`/
   `util.inspect` on the manager instance either.
+- `@aidex/providers`: `OpenAIProvider` and `ClaudeProvider`, backed by the
+  official `openai` and `@anthropic-ai/sdk` packages respectively — direct
+  vendor providers following `GeminiProvider`'s existing three-file
+  mapping/errors/provider-class pattern. `OpenAIProvider` supports an
+  optional `baseURL` for OpenAI-compatible third-party endpoints.
+- `@aidex/providers`: `OpenRouterProvider`, a gateway provider supporting
+  specific-model, automatic, free-tier, and fallback-model routing, plus
+  upstream provider preferences/failover — see
+  [ADR-004](docs/decisions/ADR-004-routing-and-gateway-identity.md).
+- `@aidex/providers`: a reusable `RoutingStrategy`/`resolveRouting()`
+  concept (`packages/providers/src/routing/`) any future gateway provider
+  can adopt without kernel changes.
+- `@aidex/providers`: `ProviderResponseMetadata` gained four optional,
+  additive fields — `requestedModel`, `actualModel`, `actualProvider`,
+  `routingMode` — preserving what an application asked for separately from
+  what actually executed. `actualProvider`/`routingMode` are populated only
+  by gateway providers (`OpenRouterProvider` today) and only from
+  authoritative response data, never inferred.
+- `@aidex/providers`: two new capability identifiers, `ModelRouting` and
+  `ProviderRouting`, on `ProviderCapability` — additive; every pre-existing
+  provider automatically reports `false` for both with no code change.
+- `examples/22-connection-manager-providers` — the first real (non-test)
+  `ConnectionManager.registerProviderFactory()` usage in the repository,
+  wiring `openai`/`claude`/`openrouter` provider types.
+
+### Changed
+
+- Synchronized every publishable `@aidex/*` package (and the root
+  `package.json`) from the `0.2.1-alpha`/`0.2.2-alpha` split onto one
+  coherent `0.3.0-alpha` release line — this repository uses fixed/lockstep
+  versioning (see the `0.2.1-alpha` entry below for the prior precedent).
+  This is a feature-capability milestone (provider/gateway/routing
+  expansion), not a breaking release: every change above is additive, and
+  every existing public API (`Provider`, `AIBuilder`, `ConnectionManager`,
+  `AIFeatureControlPlugin`, `GeminiProvider`, `StubProvider`) is unchanged
+  and fully backward compatible.
 
 ## [0.2.1-alpha] - 2026-08-04
 
