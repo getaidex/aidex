@@ -1,6 +1,6 @@
 {
   "name": "@aidex/docs",
-  "version": "0.2.1-alpha",
+  "version": "0.3.0-alpha",
   "private": true,
   "description": "Aidex Docs — the official documentation website, built on a generic, content-agnostic documentation engine.",
   "license": "MIT",

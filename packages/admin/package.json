@@ -1,6 +1,6 @@
 {
   "name": "@aidex/admin",
-  "version": "0.2.2-alpha",
+  "version": "0.3.0-alpha",
   "description": "Aidex Admin — framework-agnostic composition layer over @aidex/connections, @aidex/ai-control, and @aidex/observability. Owns no state itself; the foundation for future React/Angular/Vue admin UI adapters.",
   "keywords": [
     "ai",
@@ -51,9 +51,9 @@
     "prepack": "node ../../scripts/assert-pnpm.cjs"
   },
   "dependencies": {
-    "@aidex/core": "workspace:*",
-    "@aidex/connections": "workspace:*",
     "@aidex/ai-control": "workspace:*",
+    "@aidex/connections": "workspace:*",
+    "@aidex/core": "workspace:*",
     "@aidex/observability": "workspace:*"
   },
   "engines": {
