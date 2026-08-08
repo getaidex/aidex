@@ -18,6 +18,7 @@ const { OpenRouterProvider } = await import('./OpenRouterProvider.js');
 const OpenAI = (await import('openai')).default;
 const { InvalidRoutingConfigError } = await import('./routing.js');
 const { ObservabilityBus } = await import('@aidex/observability');
+const { ProviderRateLimitError } = await import('../shared/errors.js');
 
 describe('OpenRouterProvider', () => {
   beforeEach(() => {
@@ -81,6 +82,26 @@ describe('OpenRouterProvider', () => {
         new OpenRouterProvider({ apiKey: 'test-key', routing: { mode: 'free' } }).generate({ content: 'hi' })
       ).rejects.toBeInstanceOf(InvalidRoutingConfigError);
       expect(createMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects with InvalidRoutingConfigError for specific mode with no model, without calling the SDK', async () => {
+      await expect(
+        new OpenRouterProvider({ apiKey: 'test-key', routing: { mode: 'specific' } }).generate({ content: 'hi' })
+      ).rejects.toBeInstanceOf(InvalidRoutingConfigError);
+      expect(createMock).not.toHaveBeenCalled();
+    });
+
+    it('sends providerPreferences as the provider request field', async () => {
+      createMock.mockResolvedValue({ id: 'x', model: 'openai/gpt-5-nano', choices: [{ message: { content: 'ok' } }] });
+      await new OpenRouterProvider({
+        apiKey: 'test-key',
+        model: 'openai/gpt-5-nano',
+        providerPreferences: { order: ['openai', 'azure'], allowFallbacks: false },
+      }).generate({ content: 'hi' });
+      expect(createMock).toHaveBeenCalledWith(
+        expect.objectContaining({ provider: { order: ['openai', 'azure'], allow_fallbacks: false } }),
+        expect.anything()
+      );
     });
   });
 
@@ -177,6 +198,24 @@ describe('OpenRouterProvider', () => {
         'model-routing': true,
         'provider-routing': true,
       });
+    });
+  });
+
+  describe('error translation', () => {
+    it('translates a 429 APIError into ProviderRateLimitError', async () => {
+      const OpenAIModule = await import('openai');
+      createMock.mockRejectedValue(new OpenAIModule.default.APIError(429, { message: 'slow down' }, 'slow down', undefined));
+      await expect(
+        new OpenRouterProvider({ apiKey: 'test-key' }).generate({ content: 'hi' })
+      ).rejects.toBeInstanceOf(ProviderRateLimitError);
+    });
+
+    it('never translates our own AbortedError', async () => {
+      const controller = new AbortController();
+      controller.abort();
+      await expect(
+        new OpenRouterProvider({ apiKey: 'test-key' }).generate({ content: 'hi' }, { signal: controller.signal })
+      ).rejects.not.toBeInstanceOf(ProviderRateLimitError);
     });
   });
 
