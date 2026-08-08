@@ -35,7 +35,8 @@ const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 export class OpenRouterProvider implements Provider, CapableProvider {
   readonly name = 'openrouter';
 
-  private readonly client: OpenAI;
+  private client?: OpenAI;
+  private readonly openAIConfig: { apiKey?: string; baseURL: string };
   private readonly configuredModel?: string;
   private readonly routing: RoutingStrategy;
   private readonly providerPreferences?: OpenRouterProviderPreferences;
@@ -48,12 +49,19 @@ export class OpenRouterProvider implements Provider, CapableProvider {
   ]);
 
   constructor(config: OpenRouterProviderConfig = {}) {
-    this.client = new OpenAI({ apiKey: config.apiKey, baseURL: OPENROUTER_BASE_URL });
+    this.openAIConfig = { apiKey: config.apiKey, baseURL: OPENROUTER_BASE_URL };
     this.configuredModel = config.model;
     this.routing = resolveRouting({ model: config.model, routing: config.routing });
     this.providerPreferences = config.providerPreferences;
     this.pricing = config.pricing;
     this.observability = config.observability;
+  }
+
+  private getClient(): OpenAI {
+    if (!this.client) {
+      this.client = new OpenAI(this.openAIConfig);
+    }
+    return this.client;
   }
 
   async generate(prompt: Prompt, options?: AidexOptions): Promise<ProviderResponse> {
@@ -73,7 +81,7 @@ export class OpenRouterProvider implements Provider, CapableProvider {
     let sdkResponse: OpenRouterResponseBody;
     try {
       sdkResponse = (await rejectOnAbort(
-        this.client.chat.completions.create(request, {
+        this.getClient().chat.completions.create(request, {
           signal,
           headers: { 'X-OpenRouter-Metadata': 'enabled' },
         }),

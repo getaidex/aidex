@@ -31,17 +31,25 @@ const DEFAULT_MODEL = 'gpt-5-nano';
 export class OpenAIProvider implements Provider, CapableProvider {
   readonly name = 'openai';
 
-  private readonly client: OpenAI;
+  private client?: OpenAI;
+  private readonly openAIConfig: { apiKey?: string; baseURL?: string };
   private readonly model: string;
   private readonly pricing?: OpenAIPricing;
   private readonly observability?: ObservabilityBus;
   private readonly capabilities = createProviderCapabilities([ProviderCapability.TextGeneration]);
 
   constructor(config: OpenAIProviderConfig = {}) {
-    this.client = new OpenAI({ apiKey: config.apiKey, baseURL: config.baseURL });
+    this.openAIConfig = { apiKey: config.apiKey, baseURL: config.baseURL };
     this.model = config.model ?? DEFAULT_MODEL;
     this.pricing = config.pricing;
     this.observability = config.observability;
+  }
+
+  private getClient(): OpenAI {
+    if (!this.client) {
+      this.client = new OpenAI(this.openAIConfig);
+    }
+    return this.client;
   }
 
   async generate(prompt: Prompt, options?: AidexOptions): Promise<ProviderResponse> {
@@ -54,7 +62,7 @@ export class OpenAIProvider implements Provider, CapableProvider {
 
     let sdkResponse: OpenAI.Chat.Completions.ChatCompletion;
     try {
-      sdkResponse = await rejectOnAbort(this.client.chat.completions.create(request, { signal }), signal);
+      sdkResponse = await rejectOnAbort(this.getClient().chat.completions.create(request, { signal }), signal);
     } catch (error) {
       metrics.recordEnd();
       this.recordFailure(metrics, error, options?.executionId);

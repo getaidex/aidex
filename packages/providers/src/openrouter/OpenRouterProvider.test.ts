@@ -31,12 +31,18 @@ describe('OpenRouterProvider', () => {
       expect(new OpenRouterProvider({ apiKey: 'test-key' }).name).toBe('openrouter');
     });
 
-    it('points the SDK client at the OpenRouter base URL', () => {
-      new OpenRouterProvider({ apiKey: 'test-key' });
+    it('points the SDK client at the OpenRouter base URL on first use', async () => {
+      createMock.mockResolvedValue({ id: 'x', model: 'anthropic/claude-3.5-sonnet', choices: [{ message: { content: 'ok' } }] });
+      await new OpenRouterProvider({ apiKey: 'test-key' }).generate({ content: 'hi' });
       expect(OpenAI).toHaveBeenCalledWith({
         apiKey: 'test-key',
         baseURL: 'https://openrouter.ai/api/v1',
       });
+    });
+
+    it('does not construct the SDK client (and does not throw) until generate() is called', () => {
+      expect(() => new OpenRouterProvider()).not.toThrow();
+      expect(OpenAI).not.toHaveBeenCalled();
     });
   });
 

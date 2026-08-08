@@ -33,12 +33,18 @@ describe('OpenAIProvider', () => {
       expect(new OpenAIProvider({ apiKey: 'test-key' }).name).toBe('openai');
     });
 
-    it('passes apiKey and baseURL straight to the SDK client', () => {
-      new OpenAIProvider({ apiKey: 'test-key', baseURL: 'https://compat.example.com/v1' });
+    it('passes apiKey and baseURL straight to the SDK client on first use', async () => {
+      createMock.mockResolvedValue({ id: 'x', model: 'gpt-5-nano', choices: [{ message: { content: 'ok' } }] });
+      await new OpenAIProvider({ apiKey: 'test-key', baseURL: 'https://compat.example.com/v1' }).generate({ content: 'hi' });
       expect(OpenAI).toHaveBeenCalledWith({
         apiKey: 'test-key',
         baseURL: 'https://compat.example.com/v1',
       });
+    });
+
+    it('does not construct the SDK client (and does not throw) until generate() is called', () => {
+      expect(() => new OpenAIProvider()).not.toThrow();
+      expect(OpenAI).not.toHaveBeenCalled();
     });
 
     it('does not require config at all', () => {
