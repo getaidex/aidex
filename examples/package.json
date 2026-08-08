@@ -38,6 +38,7 @@
     "mcp-server": "node dist/18-mcp-server/index.js",
     "mcp-engine-bridge": "node dist/19-mcp-engine-bridge/index.js",
     "build-a-cli": "node dist/20-build-a-cli/index.js",
+    "connection-manager-providers": "node dist/22-connection-manager-providers/index.js",
     "admin-panel": "node dist/21-admin-panel/index.js"
   },
   "dependencies": {
