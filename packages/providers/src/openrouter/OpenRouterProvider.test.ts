@@ -203,7 +203,11 @@ describe('OpenRouterProvider', () => {
 
       const costEvents = events.filter((e) => e.event === 'cost');
       expect(costEvents).toHaveLength(1);
-      expect(costEvents[0]?.metadata).toMatchObject({ cost: 0.0042 });
+      // Must use the same `totalCost` key the estimate path below uses —
+      // AdminController and every other consumer aggregate cost events by
+      // reading `metadata.totalCost` only, so a differently-named key here
+      // is silently dropped from every cost total.
+      expect(costEvents[0]?.metadata).toMatchObject({ totalCost: 0.0042 });
     });
 
     it('falls back to CostEstimator when the gateway does not report cost', async () => {

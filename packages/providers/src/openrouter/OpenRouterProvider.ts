@@ -158,7 +158,11 @@ export class OpenRouterProvider implements Provider, CapableProvider {
     }
 
     if (response.gatewayCost !== undefined) {
-      bus.trackCost({ provider: this.name, model: actualModel, cost: response.gatewayCost, executionId });
+      // `totalCost` — not `cost` — matching trackCostFromEstimate()'s
+      // CostEstimate shape below, since every cost-event consumer
+      // (AdminController, application-level aggregators) reads
+      // metadata.totalCost regardless of which branch produced the event.
+      bus.trackCost({ provider: this.name, model: actualModel, totalCost: response.gatewayCost, executionId });
     } else if (
       this.pricing &&
       usage?.inputTokens !== undefined &&
