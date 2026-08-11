@@ -1,6 +1,6 @@
 {
   "name": "@aidex/memory",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Aidex Memory — a standalone, generic in-memory key/value storage primitive. Not AI chat memory, not a vector store.",
   "keywords": [
     "memory",

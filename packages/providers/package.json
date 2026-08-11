@@ -1,6 +1,6 @@
 {
   "name": "@aidex/providers",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Aidex Providers — concrete Provider implementations (model vendors) supplied by applications.",
   "keywords": [
     "ai",

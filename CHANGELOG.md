@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-08-11
+
+### Changed
+
+- Synchronized every publishable `@aidex/*` package (and the root/private
+  `package.json` files) from `1.0.0` onto `1.0.1`. Republished as a lockstep
+  version bump after `@aidex/admin-elements@1.0.0` failed to publish
+  cleanly and npm permanently blocks reusing an unpublished version number
+  for that package name — no code changes, no API changes.
+
 ## [1.0.0] - 2026-08-11
 
 ### Added

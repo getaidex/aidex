@@ -1,6 +1,6 @@
 {
   "name": "@aidex/connections",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Aidex Connection Manager — framework-agnostic management of named AI-provider connection configurations, resolved into Provider instances.",
   "keywords": [
     "ai",

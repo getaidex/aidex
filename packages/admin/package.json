@@ -1,6 +1,6 @@
 {
   "name": "@aidex/admin",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Aidex Admin — framework-agnostic composition layer over @aidex/connections, @aidex/ai-control, and @aidex/observability. Owns no state itself; the foundation for future React/Angular/Vue admin UI adapters.",
   "keywords": [
     "ai",

@@ -1,6 +1,6 @@
 {
   "name": "@aidex/sdk",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Aidex SDK — the developer-facing façade over @aidex/core (AI, AIBuilder, AIConfiguration).",
   "keywords": [
     "ai",

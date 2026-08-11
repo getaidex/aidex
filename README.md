@@ -14,13 +14,13 @@ rewriting the AI stack each time.
 
 ## Status
 
-`1.0.0`, published to npm under the `@aidex` scope. The
+`1.0.1`, published to npm under the `@aidex` scope. The
 kernel (`@aidex/core`) is frozen and stable: public API, lifecycle, and type
 contracts are implemented and tested. Every other package listed below is
 real, tested, working code — not a roadmap item — and the platform as a
 whole is now stable, with semantic versioning governing all future changes.
 See [`docs/roadmap/roadmap.md`](docs/roadmap/roadmap.md) for what's next and
-[`CHANGELOG.md`](CHANGELOG.md) for what shipped in `1.0.0`.
+[`CHANGELOG.md`](CHANGELOG.md) for what shipped in `1.0.1`.
 
 ## Installation
 

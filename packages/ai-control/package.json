@@ -1,6 +1,6 @@
 {
   "name": "@aidex/ai-control",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Aidex AI Control — framework-agnostic global/per-feature AI enable-disable, enforced before any Provider call. Foundation for a future @aidex/admin.",
   "keywords": [
     "ai",

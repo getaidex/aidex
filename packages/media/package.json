@@ -1,6 +1,6 @@
 {
   "name": "@aidex/media",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Aidex Media — an Aidex Feature Pack: engine identifiers and typed request/response contracts for image, video, and audio generation, editing, and transcription.",
   "keywords": [
     "ai",

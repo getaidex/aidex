@@ -1,6 +1,6 @@
 {
   "name": "@aidex/evaluation",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Aidex Evaluation Framework — benchmark engines for output quality, token usage, cost, latency, and success rate, and compare providers.",
   "keywords": [
     "ai",

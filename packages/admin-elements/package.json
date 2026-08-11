@@ -1,6 +1,6 @@
 {
   "name": "@aidex/admin-elements",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Aidex Admin Web Components — a universal, framework-independent UI layer (aidex-admin, aidex-ai-control, aidex-connections, aidex-providers, aidex-health, aidex-observability, aidex-executions) over @aidex/admin's AdminController. Native Custom Elements only — no React/Angular/Vue/Lit dependency; usable from any framework or vanilla JS.",
   "keywords": [
     "ai",

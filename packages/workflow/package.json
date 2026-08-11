@@ -1,6 +1,6 @@
 {
   "name": "@aidex/workflow",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Aidex Workflow — reusable, provider-agnostic sequential step orchestration primitives.",
   "keywords": [
     "workflow",

@@ -1,6 +1,6 @@
 {
   "name": "@aidex/examples",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Aidex Examples — short, independent, buildable programs demonstrating each platform capability through public APIs only.",
   "license": "MIT",
