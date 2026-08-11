@@ -1,8 +1,8 @@
 {
   "name": "aidex",
-  "version": "0.3.0-alpha",
+  "version": "1.0.0",
   "private": true,
-  "description": "Aidex — a modular, provider-agnostic AI application platform: kernel, SDK, providers, strategies, plugins, engines, prompts, tools, workflow, memory, and observability.",
+  "description": "Aidex — a modular, provider-agnostic AI application platform: kernel, SDK, providers, strategies, plugins, engines, prompts, tools, workflow, memory, observability, and a framework-independent Admin control plane.",
   "keywords": [
     "ai",
     "llm",

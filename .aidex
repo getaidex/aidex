@@ -1,0 +1,217 @@
+# .aidex — AI assistant index for this repository
+
+This file is the fast-orientation index for AI coding assistants working in
+this repo. It is intentionally short — it explains *what exists and where*,
+then points to the real documentation (READMEs, ADRs, `docs/`) rather than
+duplicating it. Read the linked file before changing code in that area.
+
+## 1. What Aidex is
+
+A modular, provider-agnostic AI application platform for TypeScript/Node: a
+frozen minimal kernel (`@aidex/core`) plus independent packages around it
+(providers, strategies, plugins, engines, prompts, tools, workflow, memory,
+observability, admin) so applications build AI features once and swap
+providers/add capabilities without rewriting the AI stack. Status:
+`0.3.0-alpha`, pre-1.0, published to npm under `@aidex/*`. See
+[README.md](README.md) and [docs/vision.md](docs/vision.md).
+
+## 2. Monorepo mechanics
+
+pnpm workspaces (`pnpm-workspace.yaml`: `packages/*`, `apps/*`, `examples`).
+TypeScript project references (root `tsconfig.json`, real `tsc -b`
+composite build — the source of truth for "does this typecheck", not any
+single package's own `tsc -b --noEmit` script, which has a known TS6310
+quirk on referenced composite projects; use root `tsc -b` instead). Build:
+`tsc -b && tsup` per package (dual ESM+CJS, rolled-up `.d.ts`). Tests:
+Vitest (`vitest run`, jsdom via a per-file `// @vitest-environment jsdom`
+docblock, not a global setting). Lint: ESLint flat config
+(`eslint.config.js`), `no-explicit-any: error`. Every package is
+`@aidex/<name>`, `workspace:*` internal deps, MIT, `engines.node >=20.19.0`.
+
+## 3. Package map
+
+**Kernel & façade**
+- `@aidex/core` — frozen kernel: dispatch, lifecycle, Strategy/Provider/Plugin contracts. Depends on nothing. See [ADR-001](docs/decisions/ADR-001-kernel-philosophy.md).
+- `@aidex/sdk` — developer-facing façade (`AI`, `AIBuilder`). Most applications' only direct dependency besides a provider.
+- `@aidex/adapters` — thin Express/Node wrappers over `@aidex/sdk`.
+- `@aidex/cli` — command-dispatch class over `@aidex/sdk` (a library, not a shipped binary).
+
+**Providers, connections & routing**
+- `@aidex/providers` — concrete `Provider` implementations: Gemini, OpenAI, Claude, OpenRouter (gateway), Stub. No base class / no inheritance by design. Owns `RoutingStrategy`/`resolveRouting()` (`specific|auto|free|fallback`), `ProviderCapability`/`CapableProvider` (capability discovery), `ProviderResponseMetadata` (`requestedModel`/`actualModel`/`actualProvider`/`routingMode` — requested-vs-actual execution metadata). See [ADR-004](docs/decisions/ADR-004-routing-and-gateway-identity.md) and `docs/architecture/provider-development-guide.md`.
+- `@aidex/connections` — `ConnectionManager`: named connection configs → resolved `Provider` instances. `Connection` (public) structurally has no `config` field — secrets never leak through `get()`/`list()`, only through `resolve()` into a live Provider.
+- `@aidex/ai-control` — global/per-feature AI enable/disable (`AIFeatureControl`, `InMemoryAIFeatureControl`).
+- `@aidex/observability` — `ObservabilityBus` (unified event pub/sub: `tokens|cost|duration|provider|engine|workflow|error|retry`), `Timeline`, `CostEstimator`, `ExecutionMetrics`. Every provider call threads `metadata.executionId` through its events — the join key for reconstructing one execution's full story.
+
+**Admin / control plane** — see §6 below.
+- `@aidex/admin`, `@aidex/admin-elements`, `@aidex/admin-react`, `@aidex/admin-angular`, `@aidex/admin-vue`.
+
+**AI capability layer**
+- `@aidex/strategies` — concrete `Strategy` implementations (`TextGenerationStrategy`, ...). Not the same "strategy" as provider routing — see ADR-004.
+- `@aidex/plugins` — `PluginManager` + concrete Plugins (lifecycle hooks/extension registration).
+- `@aidex/engines` — provider-agnostic `Engine` contract + `EngineRegistry`.
+- `@aidex/catalog` — pure-metadata registry of Engines from installed Feature Packs.
+- `@aidex/prompts` — versioned Prompt Registry.
+- `@aidex/tools` — permission-gated Tool Registry.
+- `@aidex/workflow` — sequential step orchestration.
+- `@aidex/memory` — generic in-memory KV primitive (not chat memory/vector store).
+- `@aidex/mcp` — MCP server foundation; `@aidex/mcp-aidex` — Aidex Engines → MCP Tools adapter.
+- `@aidex/evaluation` — benchmark engines (quality/tokens/cost/latency).
+
+**Feature Packs** (engine ids + typed contracts per domain — no shared base)
+- `@aidex/document`, `@aidex/content`, `@aidex/design`, `@aidex/media`, `@aidex/marketing`.
+
+**Apps / examples**
+- `apps/playground` — simplest runnable reference app. `apps/docs` — documentation site.
+- `examples/` — 15-program learning path, incl. `21-admin-panel` (Admin + React wiring reference).
+
+## 4. Core concepts (deep dive: `docs/architecture/`)
+
+- **Kernel Golden Rule** ([ADR-001](docs/decisions/ADR-001-kernel-philosophy.md)): one source of truth per state slice. Never build a second store that mirrors an existing one — compose, don't duplicate.
+- **Strategy vs Provider vs Plugin**: Strategy = *what kind of AI capability* (text generation, ...); Provider = *which vendor/gateway executes it*; Plugin = lifecycle hooks/cross-cutting extension. See `docs/architecture/public-api.md`.
+- **No base classes for Providers**: every Provider implements the `Provider` interface directly (`provider-development-guide.md`) — composition over inheritance is a repo-wide convention, not just an Admin/providers rule.
+
+## 5. Provider → Connection → Model → Routing → Execution model
+
+```
+Connection (named config, secrets private)
+    → resolve() → Provider instance (vendor: Gemini/OpenAI/Claude, or gateway: OpenRouter)
+        → model (config string) + RoutingStrategy (specific|auto|free|fallback, gateways only)
+            → actual execution
+                → ProviderResponseMetadata: requestedModel/actualModel/actualProvider/routingMode
+                → ObservabilityBus events (tokens/cost/duration/provider/error), joined by executionId
+```
+
+A **gateway** (OpenRouter) can pick which upstream model/vendor actually
+answers (`ModelRouting`/`ProviderRouting` capabilities = true); a **vendor**
+provider (Gemini/OpenAI/Claude) always executes exactly the configured
+model (`actualProvider`/`routingMode` stay `undefined` — there is no
+upstream resolution to report). Never infer routing outcome from a model
+name string — read `ProviderResponseMetadata`/`ObservabilityBus` events.
+
+## 6. Admin architecture (the reusable control plane)
+
+```
+@aidex/admin            — framework-independent control plane (AdminController)
+    ↓
+@aidex/admin-elements   — Web Components (native Custom Elements, no framework/Lit dep)
+    ↓
+@aidex/admin-react / @aidex/admin-angular / @aidex/admin-vue
+                        — thin framework adapters, zero business logic
+```
+
+`AdminController` (`packages/admin`) is a **composition layer that owns no
+state** ([ADR-003](docs/decisions/ADR-003-admin-composition-layer.md)) —
+constructed with an application's existing `ConnectionManager`/
+`AIFeatureControl`/`ObservabilityBus`, every read/command goes straight to
+those same instances. `getSnapshot()` returns `AdminSnapshot`:
+`connections`, `aiControl`, `observability` (tokens/cost/errors summary),
+`health` (derived `ok|ai-disabled|no-enabled-connections`), `providers`
+(per-connection capability discovery via `ConnectionManager.resolve()` +
+`CapableProvider.getCapabilities()`, never a secret), `executions` (recent
+executions reduced from `ObservabilityBus` events grouped by
+`executionId` — requested-vs-actual model/provider/routing, duration,
+tokens, cost, success/error code). Every mutating command emits an
+audit-friendly `'admin'` observability event (`action`, optional `actor`,
+detail) when an `ObservabilityBus` is wired — Admin has no auth model of
+its own; `actor` is a caller-supplied label only.
+`AdminSnapshotStore`/`MemoryAdminSnapshotStore`/`FileAdminSnapshotStore`
+(`packages/admin/src/persistence/`) are an **optional**, decoupled
+persistence port an application wires itself — `AdminController` never
+references them, preserving "Admin owns no state."
+
+`@aidex/admin-elements` renders `AdminController` as seven Custom Elements
+(`aidex-admin`, `aidex-ai-control`, `aidex-connections`, `aidex-providers`,
+`aidex-health`, `aidex-observability`, `aidex-executions`) — `.controller`
+is a JS property (a live object), not an HTML attribute. No usage/cost
+elements separate from `aidex-observability`; no routing element separate
+from `aidex-providers`'s capability list — deliberate, not a gap.
+
+Framework adapters (`admin-react`/`admin-angular`/`admin-vue`) each
+subscribe to `AdminController` and hand back the **same generic
+`AdminSnapshot`** — new Admin fields (like `providers`/`executions` above)
+reach every adapter automatically with zero adapter code changes, which is
+the whole point of "thin." `admin-react`'s components call
+`controller.xxx()` directly; `admin-vue`'s `useAdmin()` returns the raw
+controller too; `admin-angular`'s `AdminService` is the one adapter that
+wraps each command in its own method (Angular DI convention) — every
+wrapped method forwards the same arguments `AdminController` accepts,
+including the optional `actor`, so it never silently drops capability.
+
+**Before adding an Admin feature**, check whether it can live in
+`@aidex/admin` and be read generically by every adapter/element, rather
+than being added per-framework — that's the reuse this architecture exists
+for.
+
+## 7. Extension points
+
+- New **Provider**: implement `Provider` from `@aidex/core` directly (no
+  base class); register a `ProviderFactory` with `ConnectionManager`. See
+  `docs/architecture/provider-development-guide.md`.
+- New **Strategy**: implement `Strategy`, register with the kernel. See
+  `docs/architecture/strategy-development-guide.md`.
+- New **Plugin**: see `docs/architecture/plugin-development-guide.md`.
+- New **gateway routing mode**: extend `RoutingStrategy`
+  (`packages/providers/src/routing/`) — reused by any future gateway, not
+  OpenRouter-specific.
+- New **Admin surface**: add to `AdminSnapshot`/`AdminController` in
+  `@aidex/admin` first (framework-independent), then optionally a Custom
+  Element in `@aidex/admin-elements` — never add framework-specific Admin
+  logic directly in an adapter package.
+- New **framework adapter** (Svelte, etc.): subscribe to `AdminController`
+  or wrap `@aidex/admin-elements`' Custom Elements; keep it thin, mirror
+  `admin-react`/`admin-vue`'s pattern (hand back the whole snapshot / raw
+  controller) over `admin-angular`'s per-command-wrapper pattern unless the
+  framework's own idioms require it.
+
+## 8. Configuration
+
+Kernel-level config: `packages/core/src/kernel/configuration/AidexConfig.ts`.
+Feature flags: `@aidex/ai-control` (`AIFeatureControl.getState()` →
+`{ enabled, features }`). No environment-variable convention is imposed by
+the kernel — providers accept config objects (e.g. `apiKey`) that
+applications populate however they choose (env vars, secret managers, ...).
+
+## 9. Testing
+
+Vitest, colocated `*.test.ts` next to source. jsdom tests need
+`// @vitest-environment jsdom` at the top of that file (see
+`admin-react`/`admin-elements` test files) — there is no global jsdom
+default. Run a single package: `npx vitest run packages/<name>/src`. Run
+everything: `pnpm test` (root). Don't reduce existing coverage; fix
+failures, don't skip them.
+
+## 10. Publishing
+
+Every package: `pnpm run build` (`tsc -b && tsup`) before publish.
+`prepublishOnly`/`prepack` guard against non-pnpm installs
+(`scripts/assert-pnpm.cjs`). Versions are synchronized across the monorepo
+(currently `0.3.0-alpha`). See [CHANGELOG.md](CHANGELOG.md) and
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## 11. Common development tasks
+
+- **Add a field to `AdminSnapshot`**: edit `packages/admin/src/types/AdminSnapshot.ts` + `AdminController.ts`, add tests in `AdminController.test.ts`, re-export from `packages/admin/src/index.ts`. Adapters need no change (see §6) unless they wrap individual commands (only `admin-angular` does).
+- **Add a Custom Element**: new file in `packages/admin-elements/src/elements/`, extend `AidexElement`, self-register (`customElements.define` guarded by `customElements.get`), export from `index.ts`, add a jsdom test.
+- **Add a Provider**: see §7. Remember to also add a `*Pricing`/cost-estimate path if the vendor bills, and to populate `ProviderResponseMetadata` fields.
+- **Typecheck after touching a package with project references**: run root `npx tsc -b`, not the package's own `pnpm typecheck` script (known TS6310 quirk, §2).
+- **New workspace package**: add to `pnpm-workspace.yaml` (already glob-matched by `packages/*`), add it to root `tsconfig.json`'s `references`, add its own `tsconfig.json` (`extends: ../../tsconfig.base.json`) with explicit `references` to its actual dependencies, run `pnpm install` **twice** if a fresh `node_modules/@aidex/*` symlink doesn't appear after the first run (observed pnpm quirk in this repo).
+
+## 12. "Which package should I use?" decision guide
+
+- Building an application that calls an LLM → `@aidex/sdk` (+ a provider from `@aidex/providers`).
+- Need an admin/ops view of connections, AI on/off, provider health, cost, or executions → `@aidex/admin` (headless) or `@aidex/admin-elements` (drop-in UI) or a framework adapter if you want idiomatic React/Angular/Vue bindings.
+- Need multi-vendor routing/failover behind one logical model → `OpenRouterProvider` (`@aidex/providers`), not a hand-rolled fallback loop.
+- Need to track tokens/cost/errors across calls → `@aidex/observability`'s `ObservabilityBus`, wired into whichever Provider(s) you construct.
+- Building a new UI framework adapter for Admin → wrap `@aidex/admin` (or `@aidex/admin-elements`), never reimplement snapshot/command logic.
+- Extending kernel dispatch/lifecycle itself → almost certainly wrong; `@aidex/core` is frozen (ADR-001). Build on `@aidex/sdk`/`@aidex/engines`/`@aidex/plugins` instead.
+
+## 13. Constraints — an AI assistant must NOT
+
+- Add a second store for state that already has one (Golden Rule, ADR-001/003) — e.g. never give `@aidex/admin` its own connection or feature-flag store.
+- Add a React/Angular/Vue/DOM/Lit dependency to `@aidex/admin` — it must stay framework-independent. DOM is fine in `@aidex/admin-elements` (that's its whole point) but not in `@aidex/admin`.
+- Put business logic in a framework adapter (`admin-react`/`-angular`/`-vue`) — logic belongs in `@aidex/admin`; an adapter's job is subscribing + rendering/forwarding, nothing else.
+- Give `OpenRouterProvider` a base-class relationship with `OpenAIProvider` or introduce a base `Provider` class anywhere in `@aidex/providers` (ADR-004; no-inheritance rule).
+- Echo a raw error message, connection `config`, or provider credential into any Admin-facing type, log, DOM, or event — only `error.code`/`error.name`, never `error.message`, ever reach `ExecutionRecord.errorCode`/observability summaries/rendered markup.
+- Build markup with `innerHTML` + interpolated snapshot data in `@aidex/admin-elements` — use `createElement`/`textContent` only.
+- Modify **RKI** from this repository, or treat it as in scope — RKI is a separate, currently paused project; do not touch it.
+- Bump any package to `1.0.0` or publish without explicit human approval of the release report.

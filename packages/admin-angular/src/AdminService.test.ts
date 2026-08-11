@@ -143,6 +143,19 @@ describe('AdminService — command delegation (no duplicated logic)', () => {
     }
     expect((caught as Error).name).toBe('ConnectionNotFoundError');
   });
+
+  it('forwards the optional actor argument through to AdminController, for audit-event attribution', () => {
+    const { controller, observability } = makeController();
+    const service = new AdminService(controller, new FakeDestroyRef());
+
+    service.setAIEnabled(false, 'user-42');
+
+    const [auditEvent] = observability.getTimeline();
+    expect(auditEvent).toEqual({
+      event: 'admin',
+      metadata: { action: 'setAIEnabled', actor: 'user-42', enabled: false },
+    });
+  });
 });
 
 describe('AdminService — Angular lifecycle cleanup', () => {

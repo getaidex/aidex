@@ -64,3 +64,8 @@ function AdminPanel() {
 - **SSR-safe.** `AdminController.getSnapshot()` is a synchronous in-memory
   read with no `window`/`document` access, so the hook's server snapshot is
   identical to its client one — no hydration mismatch, no extra code.
+- **New `AdminSnapshot` fields need no adapter change.** `useAdmin()` hands
+  back the whole snapshot generically — `snapshot.providers` (capability
+  discovery) and `snapshot.executions` (requested-vs-actual, tokens, cost,
+  duration, success/error) are already available with zero changes to this
+  package. See `@aidex/admin`'s own README for their shape.

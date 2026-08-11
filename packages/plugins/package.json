@@ -1,6 +1,6 @@
 {
   "name": "@aidex/plugins",
-  "version": "0.3.0-alpha",
+  "version": "1.0.0",
   "description": "Aidex Plugins — concrete Plugin implementations, plus the Aidex Plugin System (PluginManager) for installing plugins that register engines/strategies/prompts/tools.",
   "keywords": [
     "ai",

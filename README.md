@@ -14,13 +14,13 @@ rewriting the AI stack each time.
 
 ## Status
 
-`0.3.0-alpha`, published to npm under the `@aidex` scope. The
+`1.0.0`, published to npm under the `@aidex` scope. The
 kernel (`@aidex/core`) is frozen and stable: public API, lifecycle, and type
 contracts are implemented and tested. Every other package listed below is
-real, tested, working code — not a roadmap item — but the platform as a
-whole is still pre-1.0 and its APIs may change. See
-[`docs/roadmap/roadmap.md`](docs/roadmap/roadmap.md) for what's next and
-[`CHANGELOG.md`](CHANGELOG.md) for what shipped in `0.3.0-alpha`.
+real, tested, working code — not a roadmap item — and the platform as a
+whole is now stable, with semantic versioning governing all future changes.
+See [`docs/roadmap/roadmap.md`](docs/roadmap/roadmap.md) for what's next and
+[`CHANGELOG.md`](CHANGELOG.md) for what shipped in `1.0.0`.
 
 ## Installation
 
@@ -103,6 +103,11 @@ packages/memory                  — standalone generic key/value store
 packages/observability            — metrics, cost, timeline, unified event bus
 packages/evaluation                — benchmark engines, compare providers
 packages/adapters, packages/cli    — Express/Node adapters, command-dispatch CLI class
+packages/admin                    — framework-independent Admin control plane
+  └─ packages/admin-elements       — Web Components UI over @aidex/admin
+       ├─ packages/admin-react     — thin React adapter
+       ├─ packages/admin-angular   — thin Angular adapter
+       └─ packages/admin-vue       — thin Vue adapter
 ```
 
 Every arrow points one way — dependents depend on `@aidex/core`'s contracts,
@@ -124,6 +129,8 @@ runs with zero setup, falling back to a deterministic demo provider when no
 
 ## Documentation
 
+- [`.aidex`](.aidex) — fast-orientation index for AI coding assistants:
+  package map, core concepts, extension points, and constraints
 - [`docs/architecture/`](docs/architecture/) — architecture philosophy, project
   structure, the kernel's public API, request lifecycle, and
   Strategy/Provider/Plugin development guides

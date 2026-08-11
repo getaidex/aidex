@@ -1,6 +1,6 @@
 {
   "name": "@aidex/admin",
-  "version": "0.3.0-alpha",
+  "version": "1.0.0",
   "description": "Aidex Admin — framework-agnostic composition layer over @aidex/connections, @aidex/ai-control, and @aidex/observability. Owns no state itself; the foundation for future React/Angular/Vue admin UI adapters.",
   "keywords": [
     "ai",
@@ -54,7 +54,8 @@
     "@aidex/ai-control": "workspace:*",
     "@aidex/connections": "workspace:*",
     "@aidex/core": "workspace:*",
-    "@aidex/observability": "workspace:*"
+    "@aidex/observability": "workspace:*",
+    "@aidex/providers": "workspace:*"
   },
   "engines": {
     "node": ">=20.19.0",

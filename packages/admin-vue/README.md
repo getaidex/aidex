@@ -67,3 +67,6 @@ export default {
   `ref` — see the doc comment on `useAdmin` for why.
 - **SSR-safe.** `AdminController.getSnapshot()` is a synchronous in-memory
   read with no `window`/`document` access.
+- **New `AdminSnapshot` fields need no adapter change.** `useAdmin()`'s
+  returned ref carries the whole snapshot — `snapshot.value.providers`/
+  `.executions` are already available with zero changes to this package.

@@ -13,6 +13,7 @@
     { "path": "../core" },
     { "path": "../connections" },
     { "path": "../ai-control" },
-    { "path": "../observability" }
+    { "path": "../observability" },
+    { "path": "../providers" }
   ]
 }

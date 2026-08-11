@@ -215,6 +215,9 @@ importers:
       '@aidex/observability':
         specifier: workspace:*
         version: link:../observability
+      '@aidex/providers':
+        specifier: workspace:*
+        version: link:../providers
 
   packages/admin-angular:
     dependencies:
@@ -234,6 +237,28 @@ importers:
       '@angular/core':
         specifier: 21.2.19
         version: 21.2.19(@angular/compiler@21.2.19)(rxjs@7.8.2)
+
+  packages/admin-elements:
+    dependencies:
+      '@aidex/admin':
+        specifier: workspace:*
+        version: link:../admin
+    devDependencies:
+      '@aidex/ai-control':
+        specifier: workspace:*
+        version: link:../ai-control
+      '@aidex/connections':
+        specifier: workspace:*
+        version: link:../connections
+      '@aidex/observability':
+        specifier: workspace:*
+        version: link:../observability
+      '@aidex/providers':
+        specifier: workspace:*
+        version: link:../providers
+      jsdom:
+        specifier: ^25.0.0
+        version: 25.0.1(supports-color@7.2.0)
 
   packages/admin-react:
     dependencies:

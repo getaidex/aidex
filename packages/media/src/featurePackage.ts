@@ -43,7 +43,7 @@ export type MediaWorkflow = ImageEnhancementWorkflow | VideoPreparationWorkflow 
  */
 export const MEDIA_FEATURE_PACKAGE: FeaturePackage<MediaWorkflow> = {
   name: '@aidex/media',
-  version: '0.3.0-alpha',
+  version: '1.0.0',
   engines: [
     new ImageGenerateEngine(),
     new ImageEditEngine(),

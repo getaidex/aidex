@@ -65,3 +65,9 @@ export class AdminPanelComponent {
   `destroyRef.onDestroy()`.
 - **No duplicated state.** `AdminController` remains the single source of
   truth; this service caches nothing beyond the current signal value.
+- **New `AdminSnapshot` fields need no adapter change.** `snapshot()`
+  already carries the whole `AdminSnapshot` — `providers`/`executions` are
+  available with zero changes here. Every command method also forwards the
+  same optional trailing `actor` argument `AdminController` accepts (e.g.
+  `adminService.setAIEnabled(false, 'user-42')`), for audit-event
+  attribution — `AdminService` has no auth model of its own.

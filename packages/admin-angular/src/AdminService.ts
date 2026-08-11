@@ -39,35 +39,35 @@ export class AdminService {
     destroyRef.onDestroy(unsubscribe);
   }
 
-  registerConnection(input: RegisterConnectionInput): Connection {
-    return this.controller.registerConnection(input);
+  registerConnection(input: RegisterConnectionInput, actor?: string): Connection {
+    return this.controller.registerConnection(input, actor);
   }
 
-  updateConnection(id: string, input: UpdateConnectionInput): Connection {
-    return this.controller.updateConnection(id, input);
+  updateConnection(id: string, input: UpdateConnectionInput, actor?: string): Connection {
+    return this.controller.updateConnection(id, input, actor);
   }
 
-  enableConnection(id: string): Connection {
-    return this.controller.enableConnection(id);
+  enableConnection(id: string, actor?: string): Connection {
+    return this.controller.enableConnection(id, actor);
   }
 
-  disableConnection(id: string): Connection {
-    return this.controller.disableConnection(id);
+  disableConnection(id: string, actor?: string): Connection {
+    return this.controller.disableConnection(id, actor);
   }
 
-  removeConnection(id: string): boolean {
-    return this.controller.removeConnection(id);
+  removeConnection(id: string, actor?: string): boolean {
+    return this.controller.removeConnection(id, actor);
   }
 
-  setAIEnabled(enabled: boolean): void {
-    this.controller.setAIEnabled(enabled);
+  setAIEnabled(enabled: boolean, actor?: string): void {
+    this.controller.setAIEnabled(enabled, actor);
   }
 
-  setFeatureEnabled(feature: string, enabled: boolean): void {
-    this.controller.setFeatureEnabled(feature, enabled);
+  setFeatureEnabled(feature: string, enabled: boolean, actor?: string): void {
+    this.controller.setFeatureEnabled(feature, enabled, actor);
   }
 
-  clearFeatureOverride(feature: string): void {
-    this.controller.clearFeatureOverride(feature);
+  clearFeatureOverride(feature: string, actor?: string): void {
+    this.controller.clearFeatureOverride(feature, actor);
   }
 }

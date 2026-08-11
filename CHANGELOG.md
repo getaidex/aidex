@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-08-11
+
+### Added
+
+- `@aidex/admin`: `AdminSnapshot` gained `providers` (per-connection
+  capability discovery, resolved via `ConnectionManager` +
+  `CapableProvider.getCapabilities()`) and `executions` (recent executions
+  reduced from `ObservabilityBus` events grouped by `executionId` —
+  requested-vs-actual model/provider/routing, duration, tokens, cost,
+  success/error code).
+- `@aidex/admin`: every mutating `AdminController` command accepts an
+  optional trailing `actor` argument and emits an audit-friendly `'admin'`
+  observability event (`action`, `actor`, detail) when an `ObservabilityBus`
+  is wired.
+- `@aidex/admin`: an optional, decoupled persistence port —
+  `AdminSnapshotStore` (interface), `MemoryAdminSnapshotStore`,
+  `FileAdminSnapshotStore` — for applications that want a persisted/
+  last-known-good admin view. `AdminController` itself still owns no state
+  (ADR-003 unchanged).
+- `@aidex/admin-elements` (new package): a framework-independent Web
+  Components UI layer over `@aidex/admin` — seven native Custom Elements
+  (`aidex-admin`, `aidex-ai-control`, `aidex-connections`,
+  `aidex-providers`, `aidex-health`, `aidex-observability`,
+  `aidex-executions`). No React/Angular/Vue/Lit dependency.
+- `@aidex/admin-angular`: `AdminService`'s command methods now forward the
+  same optional `actor` argument `AdminController` accepts, closing a
+  pass-through gap where the Angular adapter silently dropped audit
+  attribution that `admin-react`/`admin-vue` already exposed generically.
+- Root `.aidex` — a canonical AI-assistant index for the repository
+  (purpose, architecture, package map, extension points, "which package
+  should I use," and hard constraints).
+
 ## [0.3.0-alpha] - 2026-08-08
 
 ### Added

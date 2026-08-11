@@ -5,9 +5,16 @@ import type {
   UpdateConnectionInput,
 } from '@aidex/connections';
 import type { AIControlState, AIFeatureControl } from '@aidex/ai-control';
-import { ObservabilityEventName, type ObservabilityBus } from '@aidex/observability';
+import { ObservabilityEventName, type ObservabilityBus, type ObservabilityEvent } from '@aidex/observability';
+import type { CapableProvider, RoutingMode } from '@aidex/providers';
 import { AdminConfigurationError } from './errors/AdminConfigurationError.js';
-import type { AdminHealthStatus, AdminSnapshot, ObservabilitySummary } from './types/AdminSnapshot.js';
+import type {
+  AdminHealthStatus,
+  AdminSnapshot,
+  ExecutionRecord,
+  ObservabilitySummary,
+  ProviderSummary,
+} from './types/AdminSnapshot.js';
 
 export interface AdminControllerConfig {
   connectionManager: ConnectionManager;
@@ -17,9 +24,101 @@ export interface AdminControllerConfig {
 
 type AdminSnapshotListener = (snapshot: AdminSnapshot) => void;
 
+/**
+ * Bounds how many distinct executionIds `AdminController` tracks a
+ * first-seen timestamp for (see `executionTimestamps`) and how many
+ * `ExecutionRecord`s `getSnapshot()` returns. Unbounded tracking would leak
+ * memory in a long-running process; a fixed window keeps Admin's own
+ * footprint bounded without needing a real persistence layer for something
+ * that is, by design, a live-state read (see `ProviderSummary`/
+ * `ExecutionRecord` docs — Admin still owns no state of its own, this is
+ * bookkeeping about observation, the same category as `lastEventAt`).
+ */
+const MAX_TRACKED_EXECUTIONS = 500;
+const MAX_SNAPSHOT_EXECUTIONS = 50;
+
 function readEventNumber(metadata: Record<string, unknown> | undefined, key: string): number | undefined {
   const value = metadata?.[key];
   return typeof value === 'number' ? value : undefined;
+}
+
+function readEventString(metadata: Record<string, unknown> | undefined, key: string): string | undefined {
+  const value = metadata?.[key];
+  return typeof value === 'string' ? value : undefined;
+}
+
+function readEventBoolean(metadata: Record<string, unknown> | undefined, key: string): boolean | undefined {
+  const value = metadata?.[key];
+  return typeof value === 'boolean' ? value : undefined;
+}
+
+/**
+ * `errorCode` is deliberately `error.code`/`error.name` only — never
+ * `error.message`, which can legitimately contain interpolated request
+ * detail. Matches the "never echo the raw error value" discipline already
+ * used by `ObservabilitySummary`'s reducer below.
+ */
+function deriveErrorCode(metadata: Record<string, unknown> | undefined): string | undefined {
+  const error = metadata?.error;
+  if (!error || typeof error !== 'object') {
+    return undefined;
+  }
+  const code = (error as { code?: unknown }).code;
+  if (typeof code === 'string') {
+    return code;
+  }
+  const name = (error as { name?: unknown }).name;
+  return typeof name === 'string' ? name : undefined;
+}
+
+function isCapableProvider(provider: unknown): provider is CapableProvider {
+  return (
+    typeof provider === 'object' &&
+    provider !== null &&
+    typeof (provider as Partial<CapableProvider>).getCapabilities === 'function'
+  );
+}
+
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
+/**
+ * Folds one ObservabilityEvent into the ExecutionRecord accumulating for
+ * its executionId. Each event category updates only the fields it owns —
+ * an execution's record is built up from whichever subset of
+ * PROVIDER/DURATION/TOKENS/COST/ERROR events that executionId's provider
+ * emitted (see e.g. OpenRouterProvider.recordSuccess/recordFailure).
+ */
+function applyEventToExecutionRecord(record: Mutable<ExecutionRecord>, event: ObservabilityEvent): void {
+  const metadata = event.metadata;
+  switch (event.event) {
+    case ObservabilityEventName.PROVIDER:
+      record.provider = readEventString(metadata, 'provider') ?? record.provider;
+      record.requestedModel = readEventString(metadata, 'requestedModel') ?? record.requestedModel;
+      record.actualModel = readEventString(metadata, 'actualModel') ?? record.actualModel;
+      record.actualProvider = readEventString(metadata, 'actualProvider') ?? record.actualProvider;
+      record.routingMode = (readEventString(metadata, 'routingMode') as RoutingMode | undefined) ?? record.routingMode;
+      record.success = readEventBoolean(metadata, 'success') ?? record.success;
+      break;
+    case ObservabilityEventName.DURATION:
+      record.durationMs = readEventNumber(metadata, 'durationMs') ?? record.durationMs;
+      break;
+    case ObservabilityEventName.TOKENS:
+      record.tokens = {
+        inputTokens: readEventNumber(metadata, 'inputTokens'),
+        outputTokens: readEventNumber(metadata, 'outputTokens'),
+        totalTokens: readEventNumber(metadata, 'totalTokens'),
+      };
+      break;
+    case ObservabilityEventName.COST:
+      record.totalCostUsd = readEventNumber(metadata, 'totalCost') ?? record.totalCostUsd;
+      break;
+    case ObservabilityEventName.ERROR:
+      record.success = false;
+      record.errorCode = deriveErrorCode(metadata) ?? record.errorCode;
+      break;
+    default:
+      break;
+  }
 }
 
 /**
@@ -35,6 +134,9 @@ export class AdminController {
   private readonly observability?: ObservabilityBus;
   private readonly listeners = new Set<AdminSnapshotListener>();
   private lastEventAt?: string;
+  // Insertion-ordered so the oldest entry is always `.keys().next()` —
+  // bounded per MAX_TRACKED_EXECUTIONS, see its doc comment.
+  private readonly executionTimestamps = new Map<string, string>();
 
   constructor(config: AdminControllerConfig) {
     if (!config?.connectionManager) {
@@ -52,8 +154,9 @@ export class AdminController {
     // This is the one piece of state AdminController tracks itself (see
     // ObservabilitySummary.lastEventAt's doc comment for why), plus it's
     // what lets Admin's own subscribers react to observability activity.
-    this.observability?.subscribe(() => {
+    this.observability?.subscribe((event) => {
       this.lastEventAt = new Date().toISOString();
+      this.trackExecutionTimestamp(event, this.lastEventAt);
       this.notify();
     });
   }
@@ -67,6 +170,8 @@ export class AdminController {
       aiControl: aiControlState,
       observability: this.summarizeObservability(),
       health: this.deriveHealth(connections, aiControlState),
+      providers: this.summarizeProviders(connections),
+      executions: this.summarizeExecutions(),
     };
   }
 
@@ -78,49 +183,50 @@ export class AdminController {
     };
   }
 
-  registerConnection(input: RegisterConnectionInput): Connection {
+  /** `actor` is opaque — Admin has no auth model of its own (see class doc) — and, when observability is wired, is attached to the resulting audit event so an application's own auth layer can be correlated after the fact. */
+  registerConnection(input: RegisterConnectionInput, actor?: string): Connection {
     const connection = this.connectionManager.register(input);
-    this.notify();
+    this.commit('registerConnection', actor, { connectionId: connection.id });
     return connection;
   }
 
-  updateConnection(id: string, input: UpdateConnectionInput): Connection {
+  updateConnection(id: string, input: UpdateConnectionInput, actor?: string): Connection {
     const connection = this.connectionManager.update(id, input);
-    this.notify();
+    this.commit('updateConnection', actor, { connectionId: id });
     return connection;
   }
 
-  enableConnection(id: string): Connection {
+  enableConnection(id: string, actor?: string): Connection {
     const connection = this.connectionManager.enable(id);
-    this.notify();
+    this.commit('enableConnection', actor, { connectionId: id });
     return connection;
   }
 
-  disableConnection(id: string): Connection {
+  disableConnection(id: string, actor?: string): Connection {
     const connection = this.connectionManager.disable(id);
-    this.notify();
+    this.commit('disableConnection', actor, { connectionId: id });
     return connection;
   }
 
-  removeConnection(id: string): boolean {
+  removeConnection(id: string, actor?: string): boolean {
     const removed = this.connectionManager.remove(id);
-    this.notify();
+    this.commit('removeConnection', actor, { connectionId: id });
     return removed;
   }
 
-  setAIEnabled(enabled: boolean): void {
+  setAIEnabled(enabled: boolean, actor?: string): void {
     this.aiControl.setEnabled(enabled);
-    this.notify();
+    this.commit('setAIEnabled', actor, { enabled });
   }
 
-  setFeatureEnabled(feature: string, enabled: boolean): void {
+  setFeatureEnabled(feature: string, enabled: boolean, actor?: string): void {
     this.aiControl.setFeatureEnabled(feature, enabled);
-    this.notify();
+    this.commit('setFeatureEnabled', actor, { feature, enabled });
   }
 
-  clearFeatureOverride(feature: string): void {
+  clearFeatureOverride(feature: string, actor?: string): void {
     this.aiControl.clearFeatureOverride(feature);
-    this.notify();
+    this.commit('clearFeatureOverride', actor, { feature });
   }
 
   private notify(): void {
@@ -131,6 +237,86 @@ export class AdminController {
     for (const listener of this.listeners) {
       listener(snapshot);
     }
+  }
+
+  /**
+   * Every mutating command's single completion path: emits an
+   * audit-friendly `'admin'` event (action, actor, and action-specific
+   * detail — never raw config/secrets, only ids/booleans/strings the
+   * command itself was called with) when observability is wired, then
+   * notifies Admin's own subscribers exactly once.
+   *
+   * Reuses ObservabilityBus.emit() rather than calling `notify()`
+   * separately: emit() synchronously invokes the subscribe() handler
+   * registered in the constructor, which already calls `notify()` — a
+   * second explicit call here would double-notify. When no observability
+   * bus is configured there is nothing to emit an audit event onto, so
+   * `notify()` is called directly instead — this is the one case that
+   * path exists for.
+   */
+  private commit(action: string, actor: string | undefined, detail: Record<string, unknown>): void {
+    if (this.observability) {
+      this.observability.emit({ event: 'admin', metadata: { action, actor, ...detail } });
+    } else {
+      this.notify();
+    }
+  }
+
+  private trackExecutionTimestamp(event: ObservabilityEvent, observedAt: string): void {
+    const executionId = readEventString(event.metadata, 'executionId');
+    if (!executionId || this.executionTimestamps.has(executionId)) {
+      return;
+    }
+    this.executionTimestamps.set(executionId, observedAt);
+    if (this.executionTimestamps.size > MAX_TRACKED_EXECUTIONS) {
+      const oldestKey = this.executionTimestamps.keys().next().value as string;
+      this.executionTimestamps.delete(oldestKey);
+    }
+  }
+
+  private summarizeProviders(connections: readonly Connection[]): ProviderSummary[] {
+    return connections.map((connection) => {
+      try {
+        const provider = this.connectionManager.resolve(connection.id);
+        return {
+          connectionId: connection.id,
+          providerType: connection.providerType,
+          enabled: connection.enabled,
+          capabilities: isCapableProvider(provider) ? provider.getCapabilities() : undefined,
+        };
+      } catch (error) {
+        return {
+          connectionId: connection.id,
+          providerType: connection.providerType,
+          enabled: connection.enabled,
+          resolutionError: error instanceof Error ? error.name : 'UnknownError',
+        };
+      }
+    });
+  }
+
+  private summarizeExecutions(): ExecutionRecord[] {
+    if (!this.observability) {
+      return [];
+    }
+
+    const byExecutionId = new Map<string, Mutable<ExecutionRecord>>();
+    for (const event of this.observability.getTimeline()) {
+      const executionId = readEventString(event.metadata, 'executionId');
+      if (!executionId) {
+        continue;
+      }
+      let record = byExecutionId.get(executionId);
+      if (!record) {
+        record = { executionId, timestamp: this.executionTimestamps.get(executionId) };
+        byExecutionId.set(executionId, record);
+      }
+      applyEventToExecutionRecord(record, event);
+    }
+
+    return Array.from(byExecutionId.values())
+      .sort((a, b) => (b.timestamp ?? '').localeCompare(a.timestamp ?? ''))
+      .slice(0, MAX_SNAPSHOT_EXECUTIONS);
   }
 
   private summarizeObservability(): ObservabilitySummary {

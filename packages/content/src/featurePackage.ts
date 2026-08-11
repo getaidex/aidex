@@ -54,7 +54,7 @@ export type ContentWorkflow =
  */
 export const CONTENT_FEATURE_PACKAGE: FeaturePackage<ContentWorkflow> = {
   name: '@aidex/content',
-  version: '0.3.0-alpha',
+  version: '1.0.0',
   engines: [
     new ContentGenerateEngine(),
     new ContentRewriteEngine(),

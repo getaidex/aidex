@@ -2,8 +2,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { ConnectionManager } from '@aidex/connections';
 import { InMemoryAIFeatureControl } from '@aidex/ai-control';
 import { ObservabilityBus } from '@aidex/observability';
+import { StubProvider } from '@aidex/providers';
 import { AdminConfigurationError } from './errors/AdminConfigurationError.js';
 import { AdminController } from './AdminController.js';
+
+function makeCapableConnectionManager(): ConnectionManager {
+  const manager = new ConnectionManager();
+  manager.registerProviderFactory('stub-capable', (config) => new StubProvider(config as { name?: string }));
+  return manager;
+}
 
 function makeConnectionManager(): ConnectionManager {
   const manager = new ConnectionManager();
@@ -355,5 +362,196 @@ describe('AdminController — subscriptions', () => {
     const connection = admin.registerConnection({ id: 'c1', providerType: 'stub', config: {} });
     expect(connection.id).toBe('c1');
     expect(admin.getSnapshot().connections).toHaveLength(1);
+  });
+});
+
+describe('AdminController — provider capability discovery (providers)', () => {
+  it('is empty when there are no connections', () => {
+    const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl() });
+    expect(admin.getSnapshot().providers).toEqual([]);
+  });
+
+  it('reports capabilities for a connection resolving to a CapableProvider', () => {
+    const connectionManager = makeCapableConnectionManager();
+    connectionManager.register({ id: 'c1', providerType: 'stub-capable', config: { apiKey: 'secret-123' } });
+    const admin = new AdminController({ connectionManager, aiControl: new InMemoryAIFeatureControl() });
+
+    const [summary] = admin.getSnapshot().providers;
+
+    expect(summary.connectionId).toBe('c1');
+    expect(summary.providerType).toBe('stub-capable');
+    expect(summary.enabled).toBe(true);
+    expect(summary.capabilities?.['text-generation']).toBe(true);
+    expect(summary.resolutionError).toBeUndefined();
+  });
+
+  it('never leaks connection config/secrets through the provider summary', () => {
+    const connectionManager = makeCapableConnectionManager();
+    connectionManager.register({ id: 'c1', providerType: 'stub-capable', config: { apiKey: 'sk-super-secret' } });
+    const admin = new AdminController({ connectionManager, aiControl: new InMemoryAIFeatureControl() });
+
+    expect(JSON.stringify(admin.getSnapshot().providers)).not.toContain('sk-super-secret');
+  });
+
+  it('leaves capabilities undefined for a Provider that does not implement CapableProvider', () => {
+    const connectionManager = makeConnectionManager();
+    connectionManager.register({ id: 'c1', providerType: 'stub', config: {} });
+    const admin = new AdminController({ connectionManager, aiControl: new InMemoryAIFeatureControl() });
+
+    expect(admin.getSnapshot().providers[0].capabilities).toBeUndefined();
+  });
+
+  it('sets resolutionError instead of throwing when the connection is disabled', () => {
+    const connectionManager = makeCapableConnectionManager();
+    connectionManager.register({ id: 'c1', providerType: 'stub-capable', config: {}, enabled: false });
+    const admin = new AdminController({ connectionManager, aiControl: new InMemoryAIFeatureControl() });
+
+    const [summary] = admin.getSnapshot().providers;
+    expect(summary.resolutionError).toBe('DisabledConnectionError');
+    expect(summary.capabilities).toBeUndefined();
+  });
+
+  it('sets resolutionError instead of throwing when no ProviderFactory is registered for the providerType', () => {
+    const connectionManager = new ConnectionManager();
+    connectionManager.register({ id: 'c1', providerType: 'unregistered-type', config: {} });
+    const admin = new AdminController({ connectionManager, aiControl: new InMemoryAIFeatureControl() });
+
+    expect(admin.getSnapshot().providers[0].resolutionError).toBe('ProviderFactoryNotFoundError');
+  });
+});
+
+describe('AdminController — executions (derived from ObservabilityBus, grouped by executionId)', () => {
+  it('is empty when no observability is supplied', () => {
+    const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl() });
+    expect(admin.getSnapshot().executions).toEqual([]);
+  });
+
+  it('is empty when observability events carry no executionId', () => {
+    const observability = new ObservabilityBus();
+    observability.trackTokens({ totalTokens: 10 });
+    const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+    expect(admin.getSnapshot().executions).toEqual([]);
+  });
+
+  it('merges PROVIDER/DURATION/TOKENS/COST events sharing an executionId into one record, with requested-vs-actual metadata', () => {
+    const observability = new ObservabilityBus();
+    // AdminController must be constructed (and subscribed) before events
+    // arrive — timestamps are only captured for events observed live, the
+    // same accepted limitation as ObservabilitySummary.lastEventAt.
+    const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+    observability.trackProvider({
+      provider: 'openrouter',
+      requestedModel: 'openrouter/auto',
+      actualModel: 'anthropic/claude-3-haiku',
+      actualProvider: 'anthropic',
+      routingMode: 'auto',
+      success: true,
+      executionId: 'exec-1',
+    });
+    observability.trackDuration({ durationMs: 42, executionId: 'exec-1' });
+    observability.trackTokens({ inputTokens: 10, outputTokens: 5, totalTokens: 15, executionId: 'exec-1' });
+    observability.trackCost({ totalCost: 0.002, executionId: 'exec-1' });
+
+    const [record] = admin.getSnapshot().executions;
+
+    expect(record).toMatchObject({
+      executionId: 'exec-1',
+      provider: 'openrouter',
+      requestedModel: 'openrouter/auto',
+      actualModel: 'anthropic/claude-3-haiku',
+      actualProvider: 'anthropic',
+      routingMode: 'auto',
+      success: true,
+      durationMs: 42,
+      totalCostUsd: 0.002,
+      tokens: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+    });
+    expect(record.timestamp).toBeTypeOf('string');
+  });
+
+  it('marks an execution failed and captures only the error code, never the raw message, on an ERROR event', () => {
+    const observability = new ObservabilityBus();
+    class StubAuthError extends Error {
+      code = 'PROVIDER_AUTH_FAILED';
+      constructor() {
+        super('leaked-secret-detail sk-should-not-appear');
+        this.name = 'ProviderAuthenticationError';
+      }
+    }
+    observability.trackProvider({ provider: 'gemini', success: false, executionId: 'exec-2' });
+    observability.trackError({ provider: 'gemini', error: new StubAuthError(), executionId: 'exec-2' });
+
+    const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+    const [record] = admin.getSnapshot().executions;
+
+    expect(record.success).toBe(false);
+    expect(record.errorCode).toBe('PROVIDER_AUTH_FAILED');
+    expect(JSON.stringify(record)).not.toContain('sk-should-not-appear');
+  });
+
+  it('keeps separate executionIds as separate records, most recently observed first', () => {
+    vi.useFakeTimers();
+    try {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackProvider({ provider: 'gemini', executionId: 'exec-first' });
+      vi.advanceTimersByTime(1000); // guarantee a distinct first-seen timestamp from exec-first's
+      observability.trackProvider({ provider: 'gemini', executionId: 'exec-second' });
+
+      const executions = admin.getSnapshot().executions;
+
+      expect(executions.map((execution) => execution.executionId)).toEqual(['exec-second', 'exec-first']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('AdminController — audit-friendly admin events (commit())', () => {
+  it('emits an "admin" observability event with action/actor/detail on a mutating command', () => {
+    const observability = new ObservabilityBus();
+    const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+    admin.setAIEnabled(false, 'user-42');
+
+    const [auditEvent] = observability.getTimeline();
+    expect(auditEvent).toEqual({
+      event: 'admin',
+      metadata: { action: 'setAIEnabled', actor: 'user-42', enabled: false },
+    });
+  });
+
+  it('actor is optional — omitting it still emits a valid audit event', () => {
+    const observability = new ObservabilityBus();
+    const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+    admin.registerConnection({ id: 'c1', providerType: 'stub', config: {} });
+
+    const [auditEvent] = observability.getTimeline();
+    expect(auditEvent.metadata).toEqual({ action: 'registerConnection', actor: undefined, connectionId: 'c1' });
+  });
+
+  it('notifies subscribers exactly once per command even when observability is wired (no double-notify via bus + explicit notify)', () => {
+    const observability = new ObservabilityBus();
+    const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+    const listener = vi.fn();
+    admin.subscribe(listener);
+
+    admin.setFeatureEnabled('text-generation', false, 'user-1');
+
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not emit an audit event when no observability is configured (falls back to a plain notify)', () => {
+    const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl() });
+    const listener = vi.fn();
+    admin.subscribe(listener);
+
+    admin.removeConnection('does-not-exist');
+
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });
