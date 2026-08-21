@@ -18,6 +18,19 @@ export interface StubProviderConfig {
   name?: string;
 }
 
+/**
+ * A stub has no real vision/document model to run, so non-text parts
+ * collapse to a `[type]` marker — deterministic and enough to prove
+ * multimodal content actually reached generate(), without pretending to
+ * "read" the image/file.
+ */
+function extractText(content: Prompt['content']): string {
+  if (typeof content === 'string') {
+    return content;
+  }
+  return content.map((part) => (part.type === 'text' ? part.text : `[${part.type}]`)).join(' ');
+}
+
 export class StubProvider implements Provider, CapableProvider, StructuredOutputProvider {
   readonly name: string;
 
@@ -48,7 +61,7 @@ export class StubProvider implements Provider, CapableProvider, StructuredOutput
       // content: the one field every caller can rely on — a pure,
       // deterministic function of prompt.content, standing in for "the model's
       // answer" without ever calling a model.
-      content: `stub:${prompt.content}`,
+      content: `stub:${extractText(prompt.content)}`,
       // metadata: propagate whatever the Prompt carried in, plus this
       // provider's own identity — the shape a real provider uses to surface
       // its own diagnostics (e.g. { model, tokenCount }) alongside the
@@ -67,7 +80,7 @@ export class StubProvider implements Provider, CapableProvider, StructuredOutput
     request: StructuredOutputRequest,
     options?: AidexOptions
   ): Promise<StructuredOutputResult<T>> {
-    const rawText = this.buildStructuredContent(prompt.content, request.schema);
+    const rawText = this.buildStructuredContent(extractText(prompt.content), request.schema);
     const data = parseAndValidateStructuredOutput<T>(
       this.name,
       rawText,

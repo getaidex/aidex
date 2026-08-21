@@ -20,6 +20,7 @@ export {
   ProviderRateLimitError,
   ProviderInvalidRequestError,
   ProviderUnavailableError,
+  UnsupportedContentError,
 } from './shared/errors.js';
 export { AbortedError, TimeoutError } from './shared/withAbort.js';
 export type { ProviderResponseMetadata } from './shared/ProviderResponseMetadata.js';

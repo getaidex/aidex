@@ -51,3 +51,18 @@ export class ProviderUnavailableError extends ProviderError {
     Object.setPrototypeOf(this, ProviderUnavailableError.prototype);
   }
 }
+
+/**
+ * Thrown by a provider's mapping code when a ContentPart it was given
+ * cannot be translated into that vendor's request shape — an unimplemented
+ * modality, or a source form (e.g. a URL where only inline base64 is
+ * supported) the vendor integration doesn't handle yet. This is a client
+ * mistake caught before any network call, not a vendor failure.
+ */
+export class UnsupportedContentError extends ProviderError {
+  constructor(provider: string, detail: string, cause?: unknown) {
+    super(`${provider}: unsupported content — ${detail}`, provider, cause);
+    this.name = 'UnsupportedContentError';
+    Object.setPrototypeOf(this, UnsupportedContentError.prototype);
+  }
+}

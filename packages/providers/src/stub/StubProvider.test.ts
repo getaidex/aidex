@@ -39,6 +39,19 @@ describe('StubProvider', () => {
       expect(response.content).toBe('stub:');
     });
 
+    it('derives content deterministically from multimodal ContentPart[] content', async () => {
+      const provider = new StubProvider();
+
+      const response = await provider.generate({
+        content: [
+          { type: 'text', text: 'describe this' },
+          { type: 'image', source: { kind: 'inline', data: 'AAAA' }, mimeType: 'image/png' },
+        ],
+      });
+
+      expect(response.content).toBe('stub:describe this [image]');
+    });
+
     it('propagates prompt metadata into the response, tagged with the provider identity', async () => {
       const provider = new StubProvider();
       const prompt = { content: 'hi', metadata: { traceId: 'abc', tenant: 'acme' } };

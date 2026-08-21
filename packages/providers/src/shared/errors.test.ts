@@ -6,6 +6,7 @@ import {
   ProviderInvalidRequestError,
   ProviderRateLimitError,
   ProviderUnavailableError,
+  UnsupportedContentError,
 } from './errors.js';
 
 describe('ProviderError', () => {
@@ -47,6 +48,25 @@ describe.each([
   it('carries the original error as cause', () => {
     const cause = new Error('vendor said no');
     const error = new ErrorClass('gemini', cause);
+
+    expect(error.cause).toBe(cause);
+  });
+});
+
+describe('UnsupportedContentError', () => {
+  it('is a ProviderError and an AidexError carrying the provider and a detail-specific message', () => {
+    const error = new UnsupportedContentError('gemini', '"video" content is not supported yet');
+
+    expect(error).toBeInstanceOf(ProviderError);
+    expect(error).toBeInstanceOf(AidexError);
+    expect(error.name).toBe('UnsupportedContentError');
+    expect(error.provider).toBe('gemini');
+    expect(error.message).toBe('gemini: unsupported content — "video" content is not supported yet');
+  });
+
+  it('carries the original error as cause', () => {
+    const cause = new Error('vendor rejected the payload');
+    const error = new UnsupportedContentError('openai', 'file content must be inline', cause);
 
     expect(error.cause).toBe(cause);
   });

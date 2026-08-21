@@ -24,7 +24,8 @@ function caesarShift(text: string, shift: number): string {
 const caesarCipherProvider: Provider = {
   name: 'caesar-cipher-demo',
   async generate(prompt) {
-    return { content: caesarShift(prompt.content, 3) };
+    const text = typeof prompt.content === 'string' ? prompt.content : JSON.stringify(prompt.content);
+    return { content: caesarShift(text, 3) };
   },
 };
 

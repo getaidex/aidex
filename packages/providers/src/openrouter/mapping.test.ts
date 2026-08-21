@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { UnsupportedContentError } from '../shared/errors.js';
 import { fromOpenRouterResponse, toOpenRouterRequest } from './mapping.js';
 import type { OpenRouterResponseBody } from './mapping.js';
 
@@ -24,6 +25,15 @@ describe('toOpenRouterRequest', () => {
       models: ['openai/gpt-5-nano', 'anthropic/claude-haiku-4.5'],
       provider: { order: ['openai'], allow_fallbacks: true },
     });
+  });
+
+  it('throws UnsupportedContentError for multimodal ContentPart[] content', () => {
+    expect(() =>
+      toOpenRouterRequest(
+        { content: [{ type: 'image', source: { kind: 'inline', data: 'AAAA' }, mimeType: 'image/png' }] },
+        { model: 'openrouter/auto' }
+      )
+    ).toThrow(UnsupportedContentError);
   });
 });
 

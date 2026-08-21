@@ -2,6 +2,7 @@ import type OpenAI from 'openai';
 import type { Prompt, ProviderResponse } from '@aidex/core';
 import type { ProviderResponseMetadata } from '../shared/ProviderResponseMetadata.js';
 import type { RoutingMode } from '../routing/index.js';
+import { UnsupportedContentError } from '../shared/errors.js';
 import type { OpenRouterRoutingFields } from './routing.js';
 
 /**
@@ -45,6 +46,13 @@ export interface OpenRouterResponseBody extends OpenAI.Chat.Completions.ChatComp
 }
 
 export function toOpenRouterRequest(prompt: Prompt, routingFields: OpenRouterRoutingFields): OpenRouterRequestBody {
+  if (typeof prompt.content !== 'string') {
+    throw new UnsupportedContentError(
+      'openrouter',
+      'multimodal content is not supported by this provider yet — pass prompt.content as a string'
+    );
+  }
+
   return {
     model: routingFields.model,
     messages: [{ role: 'user', content: prompt.content }],
