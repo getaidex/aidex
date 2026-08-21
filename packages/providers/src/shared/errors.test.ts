@@ -26,14 +26,24 @@ describe('ProviderError', () => {
     const error = new ProviderError('gemini: oops', 'gemini');
     expect(error.cause).toBeUndefined();
   });
+
+  it('defaults retryable to false when not specified — an unclassified error is not assumed safe to retry', () => {
+    const error = new ProviderError('gemini: unknown error', 'gemini');
+    expect(error.retryable).toBe(false);
+  });
+
+  it('accepts an explicit retryable value', () => {
+    const error = new ProviderError('gemini: transient glitch', 'gemini', undefined, true);
+    expect(error.retryable).toBe(true);
+  });
 });
 
 describe.each([
-  [ProviderAuthenticationError, 'ProviderAuthenticationError', 'authentication failed'],
-  [ProviderRateLimitError, 'ProviderRateLimitError', 'rate limit exceeded'],
-  [ProviderInvalidRequestError, 'ProviderInvalidRequestError', 'invalid request'],
-  [ProviderUnavailableError, 'ProviderUnavailableError', 'temporarily unavailable'],
-] as const)('%s', (ErrorClass, expectedName, expectedMessageFragment) => {
+  [ProviderAuthenticationError, 'ProviderAuthenticationError', 'authentication failed', false],
+  [ProviderRateLimitError, 'ProviderRateLimitError', 'rate limit exceeded', true],
+  [ProviderInvalidRequestError, 'ProviderInvalidRequestError', 'invalid request', false],
+  [ProviderUnavailableError, 'ProviderUnavailableError', 'temporarily unavailable', true],
+] as const)('%s', (ErrorClass, expectedName, expectedMessageFragment, expectedRetryable) => {
   it(`is a ProviderError and an AidexError with name "${expectedName}"`, () => {
     const error = new ErrorClass('gemini');
 
@@ -50,6 +60,11 @@ describe.each([
     const error = new ErrorClass('gemini', cause);
 
     expect(error.cause).toBe(cause);
+  });
+
+  it(`has a fixed retryable value of ${expectedRetryable}, not configurable per instance`, () => {
+    const error = new ErrorClass('gemini');
+    expect(error.retryable).toBe(expectedRetryable);
   });
 });
 
@@ -69,5 +84,10 @@ describe('UnsupportedContentError', () => {
     const error = new UnsupportedContentError('openai', 'file content must be inline', cause);
 
     expect(error.cause).toBe(cause);
+  });
+
+  it('is never retryable — retrying the identical request cannot fix a content-shape mismatch', () => {
+    const error = new UnsupportedContentError('openai', 'file content must be inline');
+    expect(error.retryable).toBe(false);
   });
 });
