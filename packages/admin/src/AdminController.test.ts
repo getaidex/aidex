@@ -2,9 +2,33 @@ import { describe, expect, it, vi } from 'vitest';
 import { ConnectionManager } from '@aidex/connections';
 import { InMemoryAIFeatureControl } from '@aidex/ai-control';
 import { ObservabilityBus } from '@aidex/observability';
+import type { AttemptMetadata, RoutingDecisionMetadata } from '@aidex/observability';
 import { StubProvider } from '@aidex/providers';
 import { AdminConfigurationError } from './errors/AdminConfigurationError.js';
 import { AdminController } from './AdminController.js';
+
+const CANDIDATE_A = { providerType: 'gemini', modelId: 'a' };
+const CANDIDATE_B = { providerType: 'openai', modelId: 'b' };
+
+function routingDecision(overrides: Partial<RoutingDecisionMetadata> = {}): RoutingDecisionMetadata {
+  return {
+    executionId: 'exec-1',
+    candidatesConsidered: [CANDIDATE_A, CANDIDATE_B],
+    selected: CANDIDATE_A,
+    ...overrides,
+  };
+}
+
+function attempt(overrides: Partial<AttemptMetadata> = {}): AttemptMetadata {
+  return {
+    executionId: 'exec-1',
+    candidate: CANDIDATE_A,
+    outcome: 'success',
+    durationMs: 42,
+    startedAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
 
 function makeCapableConnectionManager(): ConnectionManager {
   const manager = new ConnectionManager();
@@ -507,6 +531,354 @@ describe('AdminController — executions (derived from ObservabilityBus, grouped
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('AdminController — Gateway routing/attempt integration (Row 14A)', () => {
+  describe('routing', () => {
+    it('a ROUTING event creates routing state on the correlated execution', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackRoutingDecision(routingDecision());
+
+      const [record] = admin.getSnapshot().executions;
+      expect(record.executionId).toBe('exec-1');
+      expect(record.routing).toBeDefined();
+    });
+
+    it('candidatesConsidered are preserved exactly', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackRoutingDecision(routingDecision());
+
+      expect(admin.getSnapshot().executions[0].routing?.candidatesConsidered).toEqual([CANDIDATE_A, CANDIDATE_B]);
+    });
+
+    it('the selected candidate is preserved', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackRoutingDecision(routingDecision({ selected: CANDIDATE_B }));
+
+      expect(admin.getSnapshot().executions[0].routing?.selected).toEqual(CANDIDATE_B);
+    });
+
+    it('selected is undefined when every candidate was exhausted', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackRoutingDecision(routingDecision({ selected: undefined }));
+
+      expect(admin.getSnapshot().executions[0].routing?.selected).toBeUndefined();
+    });
+
+    it('only one routing record exists per execution even if a second ROUTING event arrives', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackRoutingDecision(routingDecision({ selected: CANDIDATE_A }));
+      observability.trackRoutingDecision(routingDecision({ selected: CANDIDATE_B }));
+
+      expect(admin.getSnapshot().executions).toHaveLength(1);
+      expect(admin.getSnapshot().executions[0].routing?.selected).toEqual(CANDIDATE_B);
+    });
+
+    it('is exposed through the Admin snapshot (executions[].routing)', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackRoutingDecision(routingDecision());
+
+      const snapshot = admin.getSnapshot();
+      expect(snapshot.executions[0].routing).toEqual({
+        candidatesConsidered: [CANDIDATE_A, CANDIDATE_B],
+        selected: CANDIDATE_A,
+        attempts: [],
+      });
+    });
+
+    it('ignores a ROUTING event with malformed candidatesConsidered rather than throwing', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.emit({ event: 'routing', metadata: { executionId: 'exec-1', candidatesConsidered: 'not-an-array' } });
+
+      expect(admin.getSnapshot().executions[0].routing?.candidatesConsidered).toEqual([]);
+    });
+  });
+
+  describe('attempts', () => {
+    it('an ATTEMPT event creates an attempt on the correlated execution', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackAttempt(attempt());
+
+      const [record] = admin.getSnapshot().executions;
+      expect(record.routing?.attempts).toHaveLength(1);
+      expect(record.routing?.attempts[0]).toMatchObject({ candidate: CANDIDATE_A, outcome: 'success', durationMs: 42 });
+    });
+
+    it('multiple attempts for one execution accumulate rather than overwrite', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackAttempt(attempt({ candidate: CANDIDATE_A, outcome: 'retry', attempt: 1 }));
+      observability.trackAttempt(attempt({ candidate: CANDIDATE_A, outcome: 'fallback', attempt: 2 }));
+      observability.trackAttempt(attempt({ candidate: CANDIDATE_B, outcome: 'success', attempt: 1 }));
+
+      expect(admin.getSnapshot().executions[0].routing?.attempts).toHaveLength(3);
+    });
+
+    it('attempt ordering is deterministic — arrival order, matching Gateway dispatch order', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackAttempt(attempt({ outcome: 'retry' }));
+      observability.trackAttempt(attempt({ outcome: 'fallback' }));
+      observability.trackAttempt(attempt({ candidate: CANDIDATE_B, outcome: 'success' }));
+
+      const outcomes = admin.getSnapshot().executions[0].routing?.attempts.map((a) => a.outcome);
+      expect(outcomes).toEqual(['retry', 'fallback', 'success']);
+    });
+
+    it('retry/fallback/success/exhausted outcomes are all preserved verbatim', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      (['retry', 'fallback', 'success', 'exhausted'] as const).forEach((outcome, i) => {
+        observability.trackAttempt(attempt({ executionId: `exec-outcome-${i}`, outcome }));
+      });
+
+      const byExecution = new Map(
+        admin.getSnapshot().executions.map((record) => [record.executionId, record.routing?.attempts[0].outcome])
+      );
+      expect(byExecution.get('exec-outcome-0')).toBe('retry');
+      expect(byExecution.get('exec-outcome-1')).toBe('fallback');
+      expect(byExecution.get('exec-outcome-2')).toBe('success');
+      expect(byExecution.get('exec-outcome-3')).toBe('exhausted');
+    });
+
+    it('errorType is preserved only when the AttemptMetadata actually provided one', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackAttempt(attempt({ outcome: 'exhausted', errorType: 'ProviderRateLimitError', retryable: true }));
+
+      const [record] = admin.getSnapshot().executions;
+      expect(record.routing?.attempts[0].errorType).toBe('ProviderRateLimitError');
+      expect(record.routing?.attempts[0].retryable).toBe(true);
+    });
+
+    it('errorType is undefined on a successful attempt that never provided one', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackAttempt(attempt());
+
+      expect(admin.getSnapshot().executions[0].routing?.attempts[0].errorType).toBeUndefined();
+    });
+
+    it('never retains a raw error object — only errorType (a class name string) ever reaches an attempt', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+      const SECRET = 'sk-attempt-secret-should-never-appear';
+
+      // A malicious/misbehaving emitter could try to attach extra fields;
+      // AdminAttemptRecord's construction only ever reads the specific
+      // known keys (candidate/outcome/errorType/retryable/durationMs/
+      // startedAt/attempt) — nothing else on the event metadata can reach it.
+      observability.trackAttempt({ ...attempt(), rawError: { message: SECRET } } as AttemptMetadata);
+
+      expect(JSON.stringify(admin.getSnapshot())).not.toContain(SECRET);
+    });
+
+    it('never retains prompt/response content — only candidate/outcome/timing fields reach an attempt', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+      const PROMPT_TEXT = 'the-actual-prompt-content-must-never-leak';
+
+      observability.trackAttempt({ ...attempt(), prompt: PROMPT_TEXT, response: PROMPT_TEXT } as AttemptMetadata);
+
+      expect(JSON.stringify(admin.getSnapshot())).not.toContain(PROMPT_TEXT);
+    });
+
+    it('ignores an ATTEMPT event with a malformed candidate rather than throwing', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.emit({
+        event: 'attempt',
+        metadata: { executionId: 'exec-1', candidate: 'not-an-object', outcome: 'success', durationMs: 1, startedAt: 'x' },
+      });
+
+      // Rejected outright — no phantom routing record is fabricated for a
+      // malformed event that carried no usable attempt data.
+      expect(admin.getSnapshot().executions[0].routing).toBeUndefined();
+    });
+
+    it('ignores an ATTEMPT event with an invalid outcome rather than throwing', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.emit({
+        event: 'attempt',
+        metadata: { executionId: 'exec-1', candidate: CANDIDATE_A, outcome: 'not-a-real-outcome', durationMs: 1, startedAt: 'x' },
+      });
+
+      expect(admin.getSnapshot().executions[0].routing).toBeUndefined();
+    });
+  });
+
+  describe('correlation and ordering', () => {
+    it('an ATTEMPT arriving before any ROUTING event is retained, not dropped', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackAttempt(attempt({ outcome: 'retry' }));
+
+      const [record] = admin.getSnapshot().executions;
+      expect(record.routing?.attempts).toHaveLength(1);
+      expect(record.routing?.candidatesConsidered).toEqual([]);
+    });
+
+    it('a ROUTING event arriving after attempts preserves the attempts already accumulated', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackAttempt(attempt({ outcome: 'retry' }));
+      observability.trackAttempt(attempt({ outcome: 'success' }));
+      observability.trackRoutingDecision(routingDecision());
+
+      const [record] = admin.getSnapshot().executions;
+      expect(record.routing?.attempts).toHaveLength(2);
+      expect(record.routing?.candidatesConsidered).toEqual([CANDIDATE_A, CANDIDATE_B]);
+      expect(record.routing?.selected).toEqual(CANDIDATE_A);
+    });
+
+    it('an attempt arriving before the generic PROVIDER/DURATION execution data is retained and later merges into the same record', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackAttempt(attempt({ outcome: 'success' }));
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+      observability.trackDuration({ durationMs: 99, executionId: 'exec-1' });
+
+      const executions = admin.getSnapshot().executions;
+      expect(executions).toHaveLength(1);
+      expect(executions[0]).toMatchObject({ executionId: 'exec-1', provider: 'gemini', durationMs: 99 });
+      expect(executions[0].routing?.attempts).toHaveLength(1);
+    });
+
+    it('a full routing -> retry -> fallback -> success sequence correlates onto exactly one execution record', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackRoutingDecision(routingDecision());
+      observability.trackAttempt(attempt({ candidate: CANDIDATE_A, outcome: 'retry', attempt: 1 }));
+      observability.trackAttempt(attempt({ candidate: CANDIDATE_A, outcome: 'fallback', attempt: 2 }));
+      observability.trackAttempt(attempt({ candidate: CANDIDATE_B, outcome: 'success', attempt: 1 }));
+      observability.trackRoutingDecision(routingDecision({ selected: CANDIDATE_B }));
+
+      const executions = admin.getSnapshot().executions;
+      expect(executions).toHaveLength(1);
+      expect(executions[0].routing?.attempts.map((a) => a.outcome)).toEqual(['retry', 'fallback', 'success']);
+      expect(executions[0].routing?.selected).toEqual(CANDIDATE_B);
+    });
+
+    it('does not create duplicate execution records across repeated getSnapshot() calls', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackRoutingDecision(routingDecision());
+      observability.trackAttempt(attempt());
+
+      admin.getSnapshot();
+      admin.getSnapshot();
+      const executions = admin.getSnapshot().executions;
+
+      expect(executions).toHaveLength(1);
+      expect(executions[0].routing?.attempts).toHaveLength(1);
+    });
+
+    it('does not duplicate attempts across repeated getSnapshot() calls', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackAttempt(attempt({ outcome: 'retry' }));
+      observability.trackAttempt(attempt({ outcome: 'success' }));
+
+      const first = admin.getSnapshot().executions[0].routing?.attempts.length;
+      const second = admin.getSnapshot().executions[0].routing?.attempts.length;
+
+      expect(first).toBe(2);
+      expect(second).toBe(2);
+    });
+
+    it('separate executionIds keep separate, independent routing/attempt state', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackRoutingDecision(routingDecision({ executionId: 'exec-a', selected: CANDIDATE_A }));
+      observability.trackAttempt(attempt({ executionId: 'exec-a', outcome: 'success' }));
+      observability.trackRoutingDecision(routingDecision({ executionId: 'exec-b', selected: CANDIDATE_B }));
+
+      const byId = new Map(admin.getSnapshot().executions.map((r) => [r.executionId, r]));
+      expect(byId.get('exec-a')?.routing?.selected).toEqual(CANDIDATE_A);
+      expect(byId.get('exec-a')?.routing?.attempts).toHaveLength(1);
+      expect(byId.get('exec-b')?.routing?.selected).toEqual(CANDIDATE_B);
+      expect(byId.get('exec-b')?.routing?.attempts).toEqual([]);
+    });
+
+    it('fires Admin subscribers on ROUTING/ATTEMPT events, same as every other observability event', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+      const listener = vi.fn();
+      admin.subscribe(listener);
+
+      observability.trackRoutingDecision(routingDecision());
+      observability.trackAttempt(attempt());
+
+      expect(listener).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('bounds', () => {
+    it('routing/attempt data respects the same MAX_SNAPSHOT_EXECUTIONS bound as every other execution field', () => {
+      vi.useFakeTimers();
+      try {
+        const observability = new ObservabilityBus();
+        const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+        for (let i = 0; i < 55; i++) {
+          observability.trackRoutingDecision(routingDecision({ executionId: `exec-${i}` }));
+          observability.trackAttempt(attempt({ executionId: `exec-${i}` }));
+          vi.advanceTimersByTime(1);
+        }
+
+        const executions = admin.getSnapshot().executions;
+        expect(executions).toHaveLength(50);
+        expect(executions[0].routing?.attempts).toHaveLength(1);
+        // The 50 most-recently-observed executions win — same ordering
+        // guarantee as the pre-existing executions test.
+        expect(executions[0].executionId).toBe('exec-54');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  describe('routing absent for non-Gateway executions', () => {
+    it('an execution with no ROUTING/ATTEMPT events has no routing field', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+
+      expect(admin.getSnapshot().executions[0].routing).toBeUndefined();
+    });
   });
 });
 

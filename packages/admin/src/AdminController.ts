@@ -5,11 +5,19 @@ import type {
   UpdateConnectionInput,
 } from '@aidex/connections';
 import type { AIControlState, AIFeatureControl } from '@aidex/ai-control';
-import { ObservabilityEventName, type ObservabilityBus, type ObservabilityEvent } from '@aidex/observability';
+import {
+  ObservabilityEventName,
+  type AttemptOutcome,
+  type ObservabilityBus,
+  type ObservabilityEvent,
+  type RoutingCandidateInfo,
+} from '@aidex/observability';
 import type { CapableProvider, RoutingMode } from '@aidex/providers';
 import { AdminConfigurationError } from './errors/AdminConfigurationError.js';
 import type {
+  AdminAttemptRecord,
   AdminHealthStatus,
+  AdminRoutingRecord,
   AdminSnapshot,
   ExecutionRecord,
   ObservabilitySummary,
@@ -71,6 +79,30 @@ function deriveErrorCode(metadata: Record<string, unknown> | undefined): string 
   return typeof name === 'string' ? name : undefined;
 }
 
+const ATTEMPT_OUTCOMES: readonly AttemptOutcome[] = ['success', 'retry', 'fallback', 'exhausted'];
+
+function isAttemptOutcome(value: unknown): value is AttemptOutcome {
+  return typeof value === 'string' && (ATTEMPT_OUTCOMES as readonly string[]).includes(value);
+}
+
+function isRoutingCandidateInfo(value: unknown): value is RoutingCandidateInfo {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as Partial<RoutingCandidateInfo>).providerType === 'string' &&
+    typeof (value as Partial<RoutingCandidateInfo>).modelId === 'string'
+  );
+}
+
+/** Silently drops anything that isn't a well-formed candidate rather than throwing — same defensiveness as readEventString/readEventNumber. */
+function readRoutingCandidates(value: unknown): readonly RoutingCandidateInfo[] {
+  return Array.isArray(value) ? value.filter(isRoutingCandidateInfo) : [];
+}
+
+function readRoutingCandidate(value: unknown): RoutingCandidateInfo | undefined {
+  return isRoutingCandidateInfo(value) ? value : undefined;
+}
+
 function isCapableProvider(provider: unknown): provider is CapableProvider {
   return (
     typeof provider === 'object' &&
@@ -116,6 +148,41 @@ function applyEventToExecutionRecord(record: Mutable<ExecutionRecord>, event: Ob
       record.success = false;
       record.errorCode = deriveErrorCode(metadata) ?? record.errorCode;
       break;
+    case ObservabilityEventName.ROUTING: {
+      // Candidates/selected are only ever set by this branch, so a
+      // malformed/missing candidatesConsidered array degrades to "no
+      // candidates known" rather than discarding attempts already
+      // accumulated by an ATTEMPT event that arrived first.
+      const candidatesConsidered = readRoutingCandidates(metadata?.candidatesConsidered);
+      const selected = readRoutingCandidate(metadata?.selected);
+      record.routing = {
+        candidatesConsidered,
+        selected,
+        attempts: record.routing?.attempts ?? [],
+      };
+      break;
+    }
+    case ObservabilityEventName.ATTEMPT: {
+      const candidate = readRoutingCandidate(metadata?.candidate);
+      const outcome = metadata?.outcome;
+      const durationMs = readEventNumber(metadata, 'durationMs');
+      const startedAt = readEventString(metadata, 'startedAt');
+      if (!candidate || !isAttemptOutcome(outcome) || durationMs === undefined || startedAt === undefined) {
+        break;
+      }
+      const attempt: AdminAttemptRecord = {
+        candidate,
+        outcome,
+        errorType: readEventString(metadata, 'errorType'),
+        retryable: readEventBoolean(metadata, 'retryable'),
+        durationMs,
+        startedAt,
+        attempt: readEventNumber(metadata, 'attempt'),
+      };
+      const routing: AdminRoutingRecord = record.routing ?? { candidatesConsidered: [], attempts: [] };
+      record.routing = { ...routing, attempts: [...routing.attempts, attempt] };
+      break;
+    }
     default:
       break;
   }

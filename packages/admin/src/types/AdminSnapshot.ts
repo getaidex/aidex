@@ -1,6 +1,7 @@
 import type { AIControlState } from '@aidex/ai-control';
 import type { Connection } from '@aidex/connections';
 import type { ProviderCapabilities, RoutingMode } from '@aidex/providers';
+import type { AttemptOutcome, RoutingCandidateInfo } from '@aidex/observability';
 
 /**
  * Aggregated, derived-only observability numbers — never the raw event
@@ -54,18 +55,58 @@ export interface ProviderSummary {
 }
 
 /**
+ * One Gateway provider dispatch attempt, carried through unchanged from
+ * @aidex/observability's own AttemptMetadata (candidate/outcome/timing/
+ * safe error class name only — see that type's doc comment for the full
+ * secret-safety guarantee, which this type does not relax in any way).
+ * `attempt` is which try against `candidate` this was (1 after the first),
+ * when the Gateway attached one.
+ */
+export interface AdminAttemptRecord {
+  readonly candidate: RoutingCandidateInfo;
+  readonly outcome: AttemptOutcome;
+  readonly errorType?: string;
+  readonly retryable?: boolean;
+  readonly durationMs: number;
+  readonly startedAt: string;
+  readonly attempt?: number;
+}
+
+/**
+ * One execution's Gateway routing decision plus the attempts that led to
+ * it, reduced from that execution's `ObservabilityEventName.ROUTING`/
+ * `.ATTEMPT` events (see @aidex/observability's RoutingDecisionMetadata/
+ * AttemptMetadata — this type carries exactly those fields, nothing more).
+ * `attempts` accumulates in arrival order, which is always Gateway's own
+ * dispatch order (ObservabilityBus.emit() is synchronous) — never
+ * re-sorted here. Present only on an execution that actually went through
+ * `GatewayExecutor` with observability wired in; absent for any other
+ * execution path (a direct Strategy/Engine call, or a Gateway execution
+ * with no ObservabilityBus configured).
+ */
+export interface AdminRoutingRecord {
+  readonly candidatesConsidered: readonly RoutingCandidateInfo[];
+  /** Absent if every candidate was exhausted without success, or if the routing decision hasn't arrived yet. */
+  readonly selected?: RoutingCandidateInfo;
+  readonly attempts: readonly AdminAttemptRecord[];
+}
+
+/**
  * One execution's requested-vs-actual routing and outcome, reduced from
  * every ObservabilityBus event sharing the same `metadata.executionId`
  * (populated by every @aidex/providers implementation on `trackProvider`/
- * `trackDuration`/`trackTokens`/`trackCost`/`trackError`). `timestamp` is
- * wall-clock time AdminController first observed this executionId — the
- * same accepted limitation as `ObservabilitySummary.lastEventAt` (events
- * carry no timestamp of their own), so executions already in the timeline
- * before this AdminController was constructed cannot be reconstructed.
+ * `trackDuration`/`trackTokens`/`trackCost`/`trackError`, and by
+ * `GatewayExecutor` on `trackRoutingDecision`/`trackAttempt` when a
+ * Gateway execution is observed). `timestamp` is wall-clock time
+ * AdminController first observed this executionId — the same accepted
+ * limitation as `ObservabilitySummary.lastEventAt` (events carry no
+ * timestamp of their own), so executions already in the timeline before
+ * this AdminController was constructed cannot be reconstructed.
  *
  * `errorCode` is deliberately not the raw error message — only
  * `error.code`/`error.name` (e.g. `ProviderAuthenticationError`), the same
  * "never echo the raw error value" discipline as `ObservabilitySummary`.
+ * `routing` follows the identical discipline — see `AdminRoutingRecord`.
  */
 export interface ExecutionRecord {
   readonly executionId: string;
@@ -84,6 +125,8 @@ export interface ExecutionRecord {
   readonly totalCostUsd?: number;
   readonly success?: boolean;
   readonly errorCode?: string;
+  /** Gateway routing/attempt detail for this execution, when present. See AdminRoutingRecord. */
+  readonly routing?: AdminRoutingRecord;
 }
 
 /**

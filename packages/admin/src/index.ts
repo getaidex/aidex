@@ -6,6 +6,8 @@ export type {
   ObservabilitySummary,
   ProviderSummary,
   ExecutionRecord,
+  AdminRoutingRecord,
+  AdminAttemptRecord,
 } from './types/AdminSnapshot.js';
 export { AdminConfigurationError } from './errors/AdminConfigurationError.js';
 
@@ -19,6 +21,10 @@ export type { AIControlState } from '@aidex/ai-control';
 // Re-exported for the same reason: ProviderSummary.capabilities is typed
 // with these, and ExecutionRecord.routingMode with RoutingMode.
 export type { ProviderCapabilities, RoutingMode } from '@aidex/providers';
+// Re-exported for the same reason: AdminRoutingRecord.candidatesConsidered/
+// .selected and AdminAttemptRecord.candidate are typed with
+// RoutingCandidateInfo; AdminAttemptRecord.outcome with AttemptOutcome.
+export type { RoutingCandidateInfo, AttemptOutcome } from '@aidex/observability';
 
 export type { AdminSnapshotStore } from './persistence/AdminSnapshotStore.js';
 export { MemoryAdminSnapshotStore } from './persistence/MemoryAdminSnapshotStore.js';

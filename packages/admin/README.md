@@ -66,11 +66,15 @@ snapshot.providers;
 
 // 9. Admin reads recent executions — requested-vs-actual model/provider/
 // routing, tokens, cost, duration, success/error, grouped by executionId
-// from ObservabilityBus's existing event stream
+// from ObservabilityBus's existing event stream. `routing` is present only
+// when that execution went through @aidex/gateway's GatewayExecutor with
+// this same ObservabilityBus wired in — see "Gateway routing/attempt
+// observability" below.
 snapshot.executions;
 // [{ executionId, provider: 'openrouter', requestedModel: 'openrouter/auto',
 //    actualModel: 'anthropic/claude-3-haiku', actualProvider: 'anthropic',
-//    routingMode: 'auto', durationMs, tokens, totalCostUsd, success, errorCode }]
+//    routingMode: 'auto', durationMs, tokens, totalCostUsd, success, errorCode,
+//    routing: { candidatesConsidered, selected, attempts: [{ candidate, outcome, ... }] } }]
 
 // React to changes (fires after every command, and after every
 // observability event when an ObservabilityBus was supplied)
@@ -98,6 +102,70 @@ Applications targeting a non-Node runtime, or wanting a database instead,
 implement `AdminSnapshotStore` themselves — nothing in `AdminController`
 references it.
 
+## Gateway routing/attempt observability
+
+Wire the **same `ObservabilityBus` instance** into both `GatewayExecutor`
+(`@aidex/gateway`) and `AdminController`, and each execution's `routing`
+field fills in automatically — no separate wiring, no second event bus,
+no polling:
+
+```ts
+import { GatewayExecutor } from '@aidex/gateway';
+
+const observability = new ObservabilityBus(); // the one bus, shared
+const executor = new GatewayExecutor({ retryPolicy, fallbackPolicy, resolveProvider, observability });
+const admin = new AdminController({ connectionManager, aiControl, observability });
+
+await executor.execute({ candidates, prompt });
+
+admin.getSnapshot().executions[0].routing;
+// { candidatesConsidered: [{ providerType, modelId }, ...],
+//   selected: { providerType, modelId } | undefined,
+//   attempts: [{ candidate, outcome: 'retry'|'fallback'|'success'|'exhausted',
+//                errorType?, retryable?, durationMs, startedAt, attempt? }, ...] }
+```
+
+Notes for anyone extending this:
+
+- **`executionId` is the only correlation key** — the same one every other
+  Admin/observability/Gateway concept already uses. No second identifier was
+  introduced.
+- **Sanitized by construction, not by a redaction pass.** `routing` carries
+  exactly `@aidex/observability`'s own `RoutingDecisionMetadata`/
+  `AttemptMetadata` fields — candidate identity (`providerType`+`modelId`),
+  outcome, timing, and `errorType` as a class name string only. Prompts,
+  responses, raw provider errors, and connection config were never emitted
+  onto these events in the first place (Row 12's own guarantee); Admin adds
+  no additional exposure on top.
+- **Incremental and order-tolerant.** A `ROUTING` event and any number of
+  `ATTEMPT` events for the same `executionId` can arrive in any order —
+  each is folded into the same `ExecutionRecord` without overwriting data
+  the other already contributed. Attempts accumulate in arrival order,
+  which is always `GatewayExecutor`'s own dispatch order.
+- **`routing` is absent, not `null` or empty, for any execution that never
+  went through a Gateway with observability wired in** — a direct
+  `Strategy`/`Engine` call, or a `GatewayExecutor` call with no
+  `ObservabilityBus` configured, looks exactly as it did before this
+  feature existed.
+- **Retention is in-memory and bounded to the same 50 most-recent
+  executions** `ExecutionRecord`s already were (see "Executions" below) —
+  routing/attempt data introduces no separate retention policy or
+  unbounded growth. State is process-local unless an application wires its
+  own `AdminSnapshotStore`; long-term/external persistence remains a
+  host application concern, not something `@aidex/admin` provides.
+- **Still framework-agnostic.** Nothing above touches `admin-react`/
+  `-elements`/`-angular`/`-vue` — the new fields flow through the existing
+  `AdminSnapshot` type those bindings already consume structurally.
+
+**Known follow-up, not addressed here:** `GatewayExecutor.executeWithGuardrails()`
+throws `GuardrailDeniedError` without emitting any observability event, so
+a guardrail denial is currently invisible to Admin. Wiring that emission is
+Gateway-side work for a future milestone, not something this package can
+address on its own.
+
+**Not built here:** the AI Control Center dashboard/UI itself. This section
+documents the data foundation that UI will eventually consume.
+
 ## Design notes
 
 - **Composition, not ownership.** `AdminController` holds references to your
@@ -122,6 +190,11 @@ references it.
   Bounded to the most recent 50 executions Admin has observed since
   construction (500 tracked internally) — the same accepted "can't see
   before construction" limitation as `ObservabilitySummary.lastEventAt`.
+- **Gateway routing/attempts** follow the identical derivation — see
+  "Gateway routing/attempt observability" above. No new dependency on
+  `@aidex/gateway` was needed: the metadata shapes (`RoutingDecisionMetadata`/
+  `AttemptMetadata`/`RoutingCandidateInfo`/`AttemptOutcome`) already live in
+  `@aidex/observability`, which `@aidex/admin` already depended on.
 - **Every mutating command emits an audit-friendly `'admin'` observability
   event** (`{ action, actor, ...detail }`) when an `ObservabilityBus` is
   wired — one single-notify path (`commit()`), so subscribers still fire

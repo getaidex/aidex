@@ -28,6 +28,27 @@ describe('MemoryAdminSnapshotStore', () => {
   });
 });
 
+const sampleSnapshotWithRouting: AdminSnapshot = {
+  ...sampleSnapshot,
+  executions: [
+    {
+      executionId: 'exec-1',
+      routing: {
+        candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+        selected: { providerType: 'gemini', modelId: 'a' },
+        attempts: [
+          {
+            candidate: { providerType: 'gemini', modelId: 'a' },
+            outcome: 'success',
+            durationMs: 12,
+            startedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+      },
+    },
+  ],
+};
+
 describe('FileAdminSnapshotStore', () => {
   let dir: string;
 
@@ -53,5 +74,33 @@ describe('FileAdminSnapshotStore', () => {
     const loaded = await store.load();
 
     expect(loaded).toEqual(sampleSnapshot);
+  });
+
+  it('save() then load() round-trips an execution carrying routing/attempt data (Row 14A)', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'aidex-admin-snapshot-'));
+    const store = new FileAdminSnapshotStore(join(dir, 'snapshot.json'));
+
+    await store.save(sampleSnapshotWithRouting);
+    const loaded = await store.load();
+
+    expect(loaded).toEqual(sampleSnapshotWithRouting);
+  });
+
+  it('loads a pre-Row-14A snapshot file (executions with no routing field) without throwing', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'aidex-admin-snapshot-'));
+    const filePath = join(dir, 'snapshot.json');
+    // Hand-written, not produced via save() — simulates a file written by a
+    // version of this package that predates the routing/attempt fields.
+    const preRow14ASnapshot = {
+      ...sampleSnapshot,
+      executions: [{ executionId: 'exec-old', provider: 'gemini', success: true }],
+    };
+    await import('node:fs/promises').then((fs) => fs.writeFile(filePath, JSON.stringify(preRow14ASnapshot), 'utf8'));
+    const store = new FileAdminSnapshotStore(filePath);
+
+    const loaded = await store.load();
+
+    expect(loaded?.executions[0]).toEqual({ executionId: 'exec-old', provider: 'gemini', success: true });
+    expect(loaded?.executions[0].routing).toBeUndefined();
   });
 });
