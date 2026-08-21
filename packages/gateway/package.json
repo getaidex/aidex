@@ -55,7 +55,8 @@
     "@aidex/core": "workspace:*",
     "@aidex/catalog": "workspace:*",
     "@aidex/providers": "workspace:*",
-    "@aidex/guardrails": "workspace:*"
+    "@aidex/guardrails": "workspace:*",
+    "@aidex/observability": "workspace:*"
   },
   "engines": {
     "node": ">=20.19.0",

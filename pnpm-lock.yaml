@@ -472,6 +472,9 @@ importers:
       '@aidex/guardrails':
         specifier: workspace:*
         version: link:../guardrails
+      '@aidex/observability':
+        specifier: workspace:*
+        version: link:../observability
       '@aidex/providers':
         specifier: workspace:*
         version: link:../providers

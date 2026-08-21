@@ -1,6 +1,7 @@
 import type { AidexOptions, Prompt, Provider, ProviderResponse } from '@aidex/core';
 import type { ProviderError } from '@aidex/providers';
 import type { Guardrail, GuardrailWarning } from '@aidex/guardrails';
+import type { ObservabilityBus } from '@aidex/observability';
 import type { RoutingCandidate } from '../routing/types.js';
 
 /**
@@ -65,6 +66,17 @@ export interface GatewayExecutorConfig {
    * layer). Only consulted by executeWithGuardrails().
    */
   readonly outputGuardrails?: readonly Guardrail<string>[];
+  /**
+   * Optional — when omitted, execute()/executeWithGuardrails() behave
+   * exactly as before this field existed: no RoutingTrace is emitted, no
+   * ObservabilityBus.trackRoutingDecision()/trackAttempt() calls happen.
+   * When supplied, every execution reports one routing-decision event (the
+   * candidates considered + whichever was selected, once execution
+   * concludes) and one attempt event per actual provider dispatch — never
+   * for a guardrail denial, cancellation, or a bug that never reached a
+   * provider (see GatewayExecutor for the exact outcome mapping).
+   */
+  readonly observability?: ObservabilityBus;
 }
 
 export interface GatewayExecuteParams {

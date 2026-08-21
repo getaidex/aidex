@@ -67,3 +67,4 @@ export type {
  * cross-package dependency in either direction).
  */
 export type { RoutingTrace, AttemptRecord } from './observability/RoutingTrace.js';
+export { toAttemptMetadata, toRoutingDecisionMetadata } from './observability/RoutingTrace.js';

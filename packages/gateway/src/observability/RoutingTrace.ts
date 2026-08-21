@@ -1,3 +1,4 @@
+import type { AttemptMetadata, RoutingCandidateInfo, RoutingDecisionMetadata } from '@aidex/observability';
 import type { RoutingCandidate } from '../routing/types.js';
 
 /**
@@ -31,9 +32,11 @@ export interface AttemptRecord {
  * prompts, or provider response payloads — only catalog identity
  * (RoutingCandidate) and structural outcome/timing data.
  *
- * Not yet produced by GatewayExecutor — that wiring is deliberately a
- * later milestone (this one only establishes the typed shape and the
- * provider-agnostic @aidex/observability emit helpers it corresponds to).
+ * Produced by GatewayExecutor for every execute()/executeWithGuardrails()
+ * call (Row 12 follow-up) and translated below into @aidex/observability's
+ * own AttemptMetadata/RoutingDecisionMetadata at the emission boundary —
+ * never emitted directly, so @aidex/observability never needs to import
+ * this package's types.
  */
 export interface RoutingTrace {
   readonly schemaVersion: 1;
@@ -42,4 +45,37 @@ export interface RoutingTrace {
   readonly attempts: readonly AttemptRecord[];
   /** Absent if every candidate was exhausted without success. */
   readonly selected?: RoutingCandidate;
+}
+
+/**
+ * Narrows a RoutingCandidate down to exactly the two fields
+ * RoutingCandidateInfo allows — structural whitelist rather than a cast, so
+ * this stays correct even if RoutingCandidate ever grows a field @aidex/
+ * observability must never see.
+ */
+function toRoutingCandidateInfo(candidate: RoutingCandidate): RoutingCandidateInfo {
+  return { providerType: candidate.providerType, modelId: candidate.modelId };
+}
+
+/** Translates one gateway-native AttemptRecord into the metadata shape ObservabilityBus.trackAttempt() accepts. */
+export function toAttemptMetadata(record: AttemptRecord, executionId: string, attempt?: number): AttemptMetadata {
+  return {
+    executionId,
+    candidate: toRoutingCandidateInfo(record.candidate),
+    outcome: record.outcome,
+    errorType: record.errorType,
+    retryable: record.retryable,
+    durationMs: record.durationMs,
+    startedAt: record.startedAt,
+    attempt,
+  };
+}
+
+/** Translates a completed RoutingTrace into the metadata shape ObservabilityBus.trackRoutingDecision() accepts. */
+export function toRoutingDecisionMetadata(trace: RoutingTrace): RoutingDecisionMetadata {
+  return {
+    executionId: trace.executionId,
+    candidatesConsidered: trace.candidatesConsidered.map(toRoutingCandidateInfo),
+    selected: trace.selected ? toRoutingCandidateInfo(trace.selected) : undefined,
+  };
 }

@@ -9,6 +9,8 @@ import {
 } from '@aidex/providers';
 import { composeGuardrails, type Guardrail, type GuardrailWarning } from '@aidex/guardrails';
 import type { RoutingCandidate } from '../routing/types.js';
+import type { AttemptRecord, RoutingTrace } from '../observability/RoutingTrace.js';
+import { toAttemptMetadata, toRoutingDecisionMetadata } from '../observability/RoutingTrace.js';
 import { GatewayExhaustedError, GuardrailDeniedError, NoCapableCandidateError } from './errors.js';
 import type {
   GatewayExecuteParams,
@@ -136,10 +138,11 @@ export class GatewayExecutor {
       throw new NoCapableCandidateError();
     }
 
+    const executionId = params.options?.executionId ?? randomUUID();
     const { signal, cleanup } = createLoopSignal(params.options?.signal, params.options?.timeout);
 
     try {
-      return await this.runLoop(params, signal);
+      return await this.runLoop(params, executionId, signal);
     } finally {
       cleanup();
     }
@@ -165,7 +168,12 @@ export class GatewayExecutor {
     const input = await applyGuardrails(this.config.inputGuardrails, params.prompt.content, executionId, 'input');
 
     const promptForExecution: Prompt = { ...params.prompt, content: input.value };
-    const response = await this.execute({ ...params, prompt: promptForExecution });
+    // Forwarded explicitly so execute() reuses this exact id instead of
+    // generating a second one — every event for this call correlates to
+    // the one executionId resolved here, whether the caller supplied it
+    // or not.
+    const optionsForExecution = { ...params.options, executionId };
+    const response = await this.execute({ ...params, prompt: promptForExecution, options: optionsForExecution });
 
     const output = await applyGuardrails(this.config.outputGuardrails, response.content, executionId, 'output');
 
@@ -175,45 +183,85 @@ export class GatewayExecutor {
     };
   }
 
-  private async runLoop(params: GatewayExecuteParams, signal: AbortSignal | undefined): Promise<ProviderResponse> {
+  private async runLoop(
+    params: GatewayExecuteParams,
+    executionId: string,
+    signal: AbortSignal | undefined
+  ): Promise<ProviderResponse> {
     const attempts: GatewayExecutorAttempt[] = [];
+    const bus = this.config.observability;
+    const attemptRecords: AttemptRecord[] = [];
     let remaining = [...params.candidates];
     let candidate = remaining.shift() as RoutingCandidate;
     let attemptNumber = 0;
+    let selected: RoutingCandidate | undefined;
 
-    for (;;) {
-      attemptNumber++;
-      const provider = this.config.resolveProvider(candidate);
-      const callOptions = { ...params.options, signal, timeout: undefined };
+    const recordAttempt = (record: AttemptRecord, attempt: number): void => {
+      attemptRecords.push(record);
+      bus?.trackAttempt(toAttemptMetadata(record, executionId, attempt));
+    };
 
-      try {
-        return await raceAgainstSignal(provider.generate(params.prompt, callOptions), signal);
-      } catch (error) {
-        if (error instanceof AbortedError) {
-          throw error;
+    try {
+      for (;;) {
+        attemptNumber++;
+        const provider = this.config.resolveProvider(candidate);
+        const callOptions = { ...params.options, signal, timeout: undefined };
+        const startedAtMs = Date.now();
+        const startedAt = new Date(startedAtMs).toISOString();
+
+        try {
+          const response = await raceAgainstSignal(provider.generate(params.prompt, callOptions), signal);
+          selected = candidate;
+          recordAttempt(
+            { candidate, outcome: 'success', durationMs: Date.now() - startedAtMs, startedAt },
+            attemptNumber
+          );
+          return response;
+        } catch (error) {
+          if (error instanceof AbortedError) {
+            throw error;
+          }
+          if (!(error instanceof ProviderError)) {
+            throw error;
+          }
+
+          attempts.push({ candidate, error });
+          const durationMs = Date.now() - startedAtMs;
+          const errorType = error.name;
+          const retryable = error.retryable;
+
+          if (!isFallbackEligible(error)) {
+            recordAttempt({ candidate, outcome: 'exhausted', errorType, retryable, durationMs, startedAt }, attemptNumber);
+            throw new GatewayExhaustedError(attempts);
+          }
+
+          if (this.config.retryPolicy.shouldRetry(error, attemptNumber)) {
+            recordAttempt({ candidate, outcome: 'retry', errorType, retryable, durationMs, startedAt }, attemptNumber);
+            await sleep(this.config.retryPolicy.nextDelayMs(attemptNumber));
+            continue;
+          }
+
+          const next = this.config.fallbackPolicy.nextCandidate(candidate, remaining, error);
+          if (!next) {
+            recordAttempt({ candidate, outcome: 'exhausted', errorType, retryable, durationMs, startedAt }, attemptNumber);
+            throw new GatewayExhaustedError(attempts);
+          }
+          recordAttempt({ candidate, outcome: 'fallback', errorType, retryable, durationMs, startedAt }, attemptNumber);
+          remaining = remaining.filter((c) => c !== next);
+          candidate = next;
+          attemptNumber = 0;
         }
-        if (!(error instanceof ProviderError)) {
-          throw error;
-        }
-
-        attempts.push({ candidate, error });
-
-        if (!isFallbackEligible(error)) {
-          throw new GatewayExhaustedError(attempts);
-        }
-
-        if (this.config.retryPolicy.shouldRetry(error, attemptNumber)) {
-          await sleep(this.config.retryPolicy.nextDelayMs(attemptNumber));
-          continue;
-        }
-
-        const next = this.config.fallbackPolicy.nextCandidate(candidate, remaining, error);
-        if (!next) {
-          throw new GatewayExhaustedError(attempts);
-        }
-        remaining = remaining.filter((c) => c !== next);
-        candidate = next;
-        attemptNumber = 0;
+      }
+    } finally {
+      if (bus) {
+        const trace: RoutingTrace = {
+          schemaVersion: 1,
+          executionId,
+          candidatesConsidered: params.candidates,
+          attempts: attemptRecords,
+          selected,
+        };
+        bus.trackRoutingDecision(toRoutingDecisionMetadata(trace));
       }
     }
   }
