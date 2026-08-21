@@ -16,7 +16,10 @@ import { DocumentEngineId } from './identifiers.js';
  * Phase 1/2's `'0.1.0'`. `classification` is a genuinely new category —
  * no other Feature Pack's catalog entry needed it before;
  * `extraction`/`transformation`/`analysis` are reused from this pack's
- * own existing entries.
+ * own existing entries. `document.ocr` gets the same `'0.1.0'` -> `'1.0.0'`
+ * + `'ai'` tag bump as of Gateway 1.1's multimodal foundation — it was the
+ * last stub in this file, now backed by DocumentOcrEngine's real
+ * image/PDF ContentPart call.
  */
 export const DOCUMENT_ENGINE_METADATA: readonly EngineMetadata[] = [
   {
@@ -34,11 +37,11 @@ export const DOCUMENT_ENGINE_METADATA: readonly EngineMetadata[] = [
     id: DocumentEngineId.Ocr,
     name: 'Document OCR',
     featurePack: '@aidex/document',
-    version: '0.1.0',
+    version: '1.0.0',
     description: 'Extracts raw text from a scanned or image-based document.',
     requestType: 'DocumentOcrRequest',
     responseType: 'DocumentOcrResult',
-    tags: ['document', 'ocr'],
+    tags: ['document', 'ocr', 'ai'],
     category: 'ocr',
   },
   {

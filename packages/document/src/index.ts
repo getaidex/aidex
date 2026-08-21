@@ -63,6 +63,7 @@ export type { ContractReviewRequest, ContractReviewResult, ContractRisk } from '
 export { DocumentExtractEngine } from './engines/DocumentExtractEngine.js';
 export type { DocumentExtractEngineConfig } from './engines/DocumentExtractEngine.js';
 export { DocumentOcrEngine } from './engines/DocumentOcrEngine.js';
+export type { DocumentOcrEngineConfig } from './engines/DocumentOcrEngine.js';
 export { DocumentTranslateEngine } from './engines/DocumentTranslateEngine.js';
 export type { DocumentTranslateEngineConfig } from './engines/DocumentTranslateEngine.js';
 export { DocumentSummarizeEngine } from './engines/DocumentSummarizeEngine.js';
@@ -109,6 +110,8 @@ export {
 export type { DocumentTransformStrategyConfig } from './strategies/DocumentTransformStrategy.js';
 export { DocumentReviewStrategy, parseDocumentReviewResponse } from './strategies/DocumentReviewStrategy.js';
 export type { DocumentReviewStrategyConfig } from './strategies/DocumentReviewStrategy.js';
+export { DocumentOcrStrategy, parseDocumentOcrResponse } from './strategies/DocumentOcrStrategy.js';
+export type { DocumentOcrStrategyConfig } from './strategies/DocumentOcrStrategy.js';
 
 // Prompts
 export { DOCUMENT_SUMMARIZE_PROMPT, DOCUMENT_SUMMARIZE_PROMPT_ID } from './prompts/documentSummarizePrompt.js';
@@ -121,6 +124,7 @@ export { DOCUMENT_CLASSIFY_PROMPT, DOCUMENT_CLASSIFY_PROMPT_ID } from './prompts
 export { DOCUMENT_KEYWORDS_PROMPT, DOCUMENT_KEYWORDS_PROMPT_ID } from './prompts/documentKeywordsPrompt.js';
 export { DOCUMENT_TRANSFORM_PROMPT, DOCUMENT_TRANSFORM_PROMPT_ID } from './prompts/documentTransformPrompt.js';
 export { DOCUMENT_REVIEW_PROMPT, DOCUMENT_REVIEW_PROMPT_ID } from './prompts/documentReviewPrompt.js';
+export { DOCUMENT_OCR_PROMPT, DOCUMENT_OCR_PROMPT_ID } from './prompts/documentOcrPrompt.js';
 
 export type { DocumentEnginePricing } from './pricing/DocumentEnginePricing.js';
 
