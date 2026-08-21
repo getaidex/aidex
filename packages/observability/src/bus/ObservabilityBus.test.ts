@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ExecutionMetrics } from '../metrics/ExecutionMetrics.js';
+import type { AttemptMetadata, RoutingDecisionMetadata } from '../types/RoutingObservability.js';
 import { ObservabilityBus, ObservabilityEventName } from './ObservabilityBus.js';
 
 describe('ObservabilityBus', () => {
@@ -151,6 +152,203 @@ describe('ObservabilityBus', () => {
         event: ObservabilityEventName.DURATION,
         metadata: { durationMs: 100, engineId: 'document.extract' },
       });
+    });
+  });
+
+  describe('trackRoutingDecision()', () => {
+    it('emits a routing event carrying executionId + candidatesConsidered + selected', () => {
+      const bus = new ObservabilityBus();
+      const handler = vi.fn();
+      bus.subscribe(handler);
+      const metadata: RoutingDecisionMetadata = {
+        executionId: 'exec-1',
+        candidatesConsidered: [
+          { providerType: 'gemini', modelId: 'a' },
+          { providerType: 'openai', modelId: 'b' },
+        ],
+        selected: { providerType: 'gemini', modelId: 'a' },
+      };
+
+      bus.trackRoutingDecision(metadata);
+
+      expect(handler).toHaveBeenCalledWith({ event: ObservabilityEventName.ROUTING, metadata });
+    });
+
+    it('is recorded on the timeline like every other event', () => {
+      const bus = new ObservabilityBus();
+
+      bus.trackRoutingDecision({ executionId: 'exec-1', candidatesConsidered: [] });
+
+      expect(bus.getTimeline().map((e) => e.event)).toEqual([ObservabilityEventName.ROUTING]);
+    });
+
+    it('handles an empty candidatesConsidered list and an absent selected candidate', () => {
+      const bus = new ObservabilityBus();
+      const handler = vi.fn();
+      bus.subscribe(handler);
+
+      bus.trackRoutingDecision({ executionId: 'exec-1', candidatesConsidered: [] });
+
+      expect(handler).toHaveBeenCalledWith({
+        event: ObservabilityEventName.ROUTING,
+        metadata: { executionId: 'exec-1', candidatesConsidered: [] },
+      });
+    });
+  });
+
+  describe('trackAttempt()', () => {
+    function makeAttempt(overrides: Partial<AttemptMetadata> = {}): AttemptMetadata {
+      return {
+        executionId: 'exec-1',
+        candidate: { providerType: 'gemini', modelId: 'a' },
+        outcome: 'success',
+        durationMs: 120,
+        startedAt: '2026-08-21T00:00:00.000Z',
+        ...overrides,
+      };
+    }
+
+    it('emits an attempt event carrying the full metadata unchanged', () => {
+      const bus = new ObservabilityBus();
+      const handler = vi.fn();
+      bus.subscribe(handler);
+      const metadata = makeAttempt();
+
+      bus.trackAttempt(metadata);
+
+      expect(handler).toHaveBeenCalledWith({ event: ObservabilityEventName.ATTEMPT, metadata });
+    });
+
+    it.each(['success', 'retry', 'fallback', 'exhausted'] as const)(
+      'records a "%s" outcome exactly as given',
+      (outcome) => {
+        const bus = new ObservabilityBus();
+        const handler = vi.fn();
+        bus.subscribe(handler);
+
+        bus.trackAttempt(makeAttempt({ outcome }));
+
+        expect(handler).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ outcome }) }));
+      }
+    );
+
+    it('correlates multiple attempts under one executionId, including a retry followed by a fallback', () => {
+      const bus = new ObservabilityBus();
+
+      bus.trackAttempt(makeAttempt({ outcome: 'retry', attempt: 1 }));
+      bus.trackAttempt(makeAttempt({ outcome: 'fallback', attempt: 2 }));
+      bus.trackAttempt(makeAttempt({ candidate: { providerType: 'openai', modelId: 'b' }, outcome: 'success', attempt: 1 }));
+
+      const attempts = bus.getTimeline().filter((e) => e.event === ObservabilityEventName.ATTEMPT);
+      expect(attempts).toHaveLength(3);
+      expect(attempts.every((e) => e.metadata?.executionId === 'exec-1')).toBe(true);
+      expect(attempts.map((e) => e.metadata?.outcome)).toEqual(['retry', 'fallback', 'success']);
+    });
+
+    it('does not cross-contaminate events from a concurrent, different executionId', () => {
+      const bus = new ObservabilityBus();
+
+      bus.trackAttempt(makeAttempt({ executionId: 'exec-1' }));
+      bus.trackAttempt(makeAttempt({ executionId: 'exec-2' }));
+
+      const forExec1 = bus.getTimeline().filter((e) => e.metadata?.executionId === 'exec-1');
+      expect(forExec1).toHaveLength(1);
+    });
+
+    it('preserves the optional errorType/retryable/attempt fields when given', () => {
+      const bus = new ObservabilityBus();
+      const handler = vi.fn();
+      bus.subscribe(handler);
+
+      bus.trackAttempt(makeAttempt({ outcome: 'retry', errorType: 'ProviderRateLimitError', retryable: true, attempt: 2 }));
+
+      expect(handler).toHaveBeenCalledWith(
+        expect.objectContaining({
+          metadata: expect.objectContaining({ errorType: 'ProviderRateLimitError', retryable: true, attempt: 2 }),
+        })
+      );
+    });
+
+    it('leaves optional fields simply absent, not defaulted, when omitted', () => {
+      const bus = new ObservabilityBus();
+      const handler = vi.fn();
+      bus.subscribe(handler);
+
+      bus.trackAttempt(makeAttempt());
+
+      const [call] = handler.mock.calls;
+      expect(call[0].metadata).not.toHaveProperty('errorType');
+      expect(call[0].metadata).not.toHaveProperty('retryable');
+      expect(call[0].metadata).not.toHaveProperty('attempt');
+    });
+
+    it('records timing fields (durationMs, startedAt) exactly as given', () => {
+      const bus = new ObservabilityBus();
+      const handler = vi.fn();
+      bus.subscribe(handler);
+
+      bus.trackAttempt(makeAttempt({ durationMs: 4321, startedAt: '2026-08-21T12:34:56.000Z' }));
+
+      expect(handler).toHaveBeenCalledWith(
+        expect.objectContaining({
+          metadata: expect.objectContaining({ durationMs: 4321, startedAt: '2026-08-21T12:34:56.000Z' }),
+        })
+      );
+    });
+
+    it('produces an identical event for identical input — deterministic, no hidden auto-generated fields', () => {
+      const bus = new ObservabilityBus();
+      const handlerA = vi.fn();
+      const handlerB = vi.fn();
+      bus.subscribe(handlerA);
+
+      const metadata = makeAttempt();
+      bus.trackAttempt(metadata);
+      const busTwo = new ObservabilityBus();
+      busTwo.subscribe(handlerB);
+      busTwo.trackAttempt(metadata);
+
+      expect(handlerA.mock.calls[0]).toEqual(handlerB.mock.calls[0]);
+    });
+  });
+
+  describe('secret safety — routing/attempt tracking', () => {
+    it('RoutingDecisionMetadata/AttemptMetadata have no field whose name suggests a credential, prompt, or document payload', () => {
+      const routingKeys = Object.keys({
+        executionId: '',
+        candidatesConsidered: [],
+        selected: undefined,
+      } satisfies RoutingDecisionMetadata);
+      const attemptKeys = Object.keys({
+        executionId: '',
+        candidate: { providerType: '', modelId: '' },
+        outcome: 'success',
+        durationMs: 0,
+        startedAt: '',
+      } satisfies AttemptMetadata);
+
+      const suspicious = /\b(apikey|secret|password|credential|config|prompt|content|document|payload)\b/i;
+      for (const key of [...routingKeys, ...attemptKeys]) {
+        expect(key.toLowerCase()).not.toMatch(suspicious);
+      }
+    });
+
+    it('a candidate carries only providerType + modelId, never a connectionId or config', () => {
+      const bus = new ObservabilityBus();
+      const handler = vi.fn();
+      bus.subscribe(handler);
+
+      bus.trackAttempt({
+        executionId: 'exec-1',
+        candidate: { providerType: 'gemini', modelId: 'a' },
+        outcome: 'success',
+        durationMs: 1,
+        startedAt: '2026-08-21T00:00:00.000Z',
+      });
+
+      const [call] = handler.mock.calls;
+      const candidate = call[0].metadata.candidate;
+      expect(Object.keys(candidate).sort()).toEqual(['modelId', 'providerType']);
     });
   });
 });

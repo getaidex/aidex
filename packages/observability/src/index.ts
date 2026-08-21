@@ -5,3 +5,9 @@ export type { CostEstimate, CostEstimateInput } from './cost/CostEstimator.js';
 export { ExecutionLogger } from './logger/ExecutionLogger.js';
 export type { ObservabilityEvent } from './types/ObservabilityEvent.js';
 export { ObservabilityBus, ObservabilityEventName } from './bus/ObservabilityBus.js';
+export type {
+  RoutingCandidateInfo,
+  AttemptOutcome,
+  AttemptMetadata,
+  RoutingDecisionMetadata,
+} from './types/RoutingObservability.js';

@@ -3,6 +3,7 @@ import { estimateCost } from '../cost/CostEstimator.js';
 import type { ExecutionMetrics } from '../metrics/ExecutionMetrics.js';
 import { Timeline } from '../timeline/Timeline.js';
 import type { ObservabilityEvent } from '../types/ObservabilityEvent.js';
+import type { AttemptMetadata, RoutingDecisionMetadata } from '../types/RoutingObservability.js';
 
 /**
  * The well-known event names this bus tracks. Plain string constants, not a
@@ -19,6 +20,8 @@ export const ObservabilityEventName = {
   WORKFLOW: 'workflow',
   ERROR: 'error',
   RETRY: 'retry',
+  ROUTING: 'routing',
+  ATTEMPT: 'attempt',
 } as const;
 
 export type ObservabilityEventName =
@@ -97,5 +100,26 @@ export class ObservabilityBus {
 
   trackRetry(metadata: Record<string, unknown>): void {
     this.emit({ event: ObservabilityEventName.RETRY, metadata });
+  }
+
+  /**
+   * The initial ranked candidate set and (once execution finishes) which
+   * one was actually selected. `executionId` is mandatory — unlike every
+   * other track*() method's free-form bag, a routing decision with no
+   * correlation id can't be tied back to the request it belongs to.
+   */
+  trackRoutingDecision(metadata: RoutingDecisionMetadata): void {
+    this.emit({ event: ObservabilityEventName.ROUTING, metadata });
+  }
+
+  /**
+   * One candidate's outcome — covers an individual provider attempt, a
+   * retry, and a fallback as facets of the same event (distinguished by
+   * `metadata.outcome`), matching how @aidex/gateway's own AttemptRecord
+   * already unifies them. `executionId` is mandatory, same reasoning as
+   * trackRoutingDecision().
+   */
+  trackAttempt(metadata: AttemptMetadata): void {
+    this.emit({ event: ObservabilityEventName.ATTEMPT, metadata });
   }
 }

@@ -55,3 +55,15 @@ export type {
   GatewayExecuteParams,
   GatewayExecuteWithGuardrailsResult,
 } from './execution/types.js';
+
+/**
+ * Typed, stable, versioned trace shapes for a Gateway execution (Milestone
+ * 12 / "Observability correlation upgrade") — not yet produced by
+ * GatewayExecutor itself; that wiring is a later milestone. Lives here
+ * rather than in @aidex/observability because it references
+ * RoutingCandidate, and @aidex/observability must stay provider/gateway-
+ * agnostic (see that package's own RoutingDecisionMetadata/AttemptMetadata,
+ * a structurally-compatible but independently-defined counterpart with no
+ * cross-package dependency in either direction).
+ */
+export type { RoutingTrace, AttemptRecord } from './observability/RoutingTrace.js';
