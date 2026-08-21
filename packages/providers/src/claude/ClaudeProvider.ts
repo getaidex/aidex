@@ -10,6 +10,8 @@ import {
   createProviderCapabilities,
   type ProviderCapabilities,
   type CapableProvider,
+  type ModalityAwareProvider,
+  type ModalityCapabilities,
 } from '../capabilities/index.js';
 
 export interface ClaudePricing {
@@ -29,7 +31,7 @@ export interface ClaudeProviderConfig {
 const DEFAULT_MODEL = 'claude-haiku-4-5-20251001';
 const DEFAULT_MAX_OUTPUT_TOKENS = 1024;
 
-export class ClaudeProvider implements Provider, CapableProvider {
+export class ClaudeProvider implements Provider, CapableProvider, ModalityAwareProvider {
   readonly name = 'claude';
 
   private readonly client: Anthropic;
@@ -38,6 +40,12 @@ export class ClaudeProvider implements Provider, CapableProvider {
   private readonly pricing?: ClaudePricing;
   private readonly observability?: ObservabilityBus;
   private readonly capabilities = createProviderCapabilities([ProviderCapability.TextGeneration]);
+  // Mirrors what toClaudeRequest()/mapping.ts actually accept.
+  private readonly modalityCapabilities: ModalityCapabilities = {
+    text: { supported: true },
+    image: { supported: true, mimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] },
+    file: { supported: true, mimeTypes: ['application/pdf'] },
+  };
 
   constructor(config: ClaudeProviderConfig = {}) {
     this.client = new Anthropic({ apiKey: config.apiKey });
@@ -75,6 +83,10 @@ export class ClaudeProvider implements Provider, CapableProvider {
 
   getCapabilities(): ProviderCapabilities {
     return this.capabilities;
+  }
+
+  getModalityCapabilities(): ModalityCapabilities {
+    return this.modalityCapabilities;
   }
 
   private recordSuccess(metrics: ExecutionMetrics, response: ProviderResponse, executionId?: string): void {
