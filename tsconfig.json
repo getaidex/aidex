@@ -23,6 +23,7 @@
     { "path": "packages/sdk" },
     { "path": "packages/providers" },
     { "path": "packages/gateway" },
+    { "path": "packages/guardrails" },
     { "path": "packages/strategies" },
     { "path": "packages/adapters" },
     { "path": "packages/cli" },
