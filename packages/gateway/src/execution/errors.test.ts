@@ -1,8 +1,8 @@
 import { AidexError } from '@aidex/core';
-import { ProviderRateLimitError, ProviderUnavailableError } from '@aidex/providers';
+import { ProviderError, ProviderRateLimitError, ProviderUnavailableError } from '@aidex/providers';
 import { describe, expect, it } from 'vitest';
 import type { RoutingCandidate } from '../routing/types.js';
-import { GatewayExhaustedError, NoCapableCandidateError } from './errors.js';
+import { GatewayExhaustedError, GuardrailDeniedError, NoCapableCandidateError } from './errors.js';
 
 const A: RoutingCandidate = { providerType: 'gemini', modelId: 'a' };
 const B: RoutingCandidate = { providerType: 'openai', modelId: 'b' };
@@ -50,5 +50,29 @@ describe('GatewayExhaustedError', () => {
   it('carries an empty attempts array without throwing', () => {
     const error = new GatewayExhaustedError([]);
     expect(error.attempts).toEqual([]);
+  });
+});
+
+describe('GuardrailDeniedError', () => {
+  it('is an AidexError carrying the guardrail\'s reason and code', () => {
+    const error = new GuardrailDeniedError('content is too large', 'content_too_large');
+
+    expect(error).toBeInstanceOf(AidexError);
+    expect(error).toBeInstanceOf(Error);
+    expect(error.name).toBe('GuardrailDeniedError');
+    expect(error.reason).toBe('content is too large');
+    expect(error.code).toBe('content_too_large');
+    expect(error.message).toContain('content is too large');
+  });
+
+  it('works without a code', () => {
+    const error = new GuardrailDeniedError('denied for an unspecified reason');
+    expect(error.code).toBeUndefined();
+  });
+
+  it('is never a ProviderError — a guardrail denial must not be misclassified as a retryable provider failure', () => {
+    const error = new GuardrailDeniedError('denied');
+    expect(error).not.toBeInstanceOf(ProviderError);
+    expect((error as unknown as { retryable?: boolean }).retryable).toBeUndefined();
   });
 });

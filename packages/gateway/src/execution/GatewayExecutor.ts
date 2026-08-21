@@ -1,4 +1,5 @@
-import type { ProviderResponse } from '@aidex/core';
+import { randomUUID } from 'node:crypto';
+import type { Prompt, ProviderResponse } from '@aidex/core';
 import {
   AbortedError,
   ProviderAuthenticationError,
@@ -6,9 +7,15 @@ import {
   ProviderInvalidRequestError,
   TimeoutError,
 } from '@aidex/providers';
+import { composeGuardrails, type Guardrail, type GuardrailWarning } from '@aidex/guardrails';
 import type { RoutingCandidate } from '../routing/types.js';
-import { GatewayExhaustedError, NoCapableCandidateError } from './errors.js';
-import type { GatewayExecuteParams, GatewayExecutorAttempt, GatewayExecutorConfig } from './types.js';
+import { GatewayExhaustedError, GuardrailDeniedError, NoCapableCandidateError } from './errors.js';
+import type {
+  GatewayExecuteParams,
+  GatewayExecuteWithGuardrailsResult,
+  GatewayExecutorAttempt,
+  GatewayExecutorConfig,
+} from './types.js';
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -90,6 +97,30 @@ function raceAgainstSignal<T>(promise: Promise<T>, signal: AbortSignal | undefin
 }
 
 /**
+ * Runs `guardrails` (via @aidex/guardrails' own composeGuardrails — never
+ * reimplemented here) against `subject`, throwing GuardrailDeniedError on
+ * the first deny. Undefined/empty guardrails is a no-op pass-through, so
+ * omitting input/outputGuardrails behaves exactly like no guardrails were
+ * ever configured.
+ */
+async function applyGuardrails<T>(
+  guardrails: readonly Guardrail<T>[] | undefined,
+  subject: T,
+  executionId: string,
+  stage: 'input' | 'output'
+): Promise<{ readonly value: T; readonly warnings: readonly GuardrailWarning[] }> {
+  if (!guardrails || guardrails.length === 0) {
+    return { value: subject, warnings: [] };
+  }
+
+  const outcome = await composeGuardrails(guardrails, subject, { executionId, stage });
+  if (outcome.result.decision === 'deny') {
+    throw new GuardrailDeniedError(outcome.result.reason, outcome.result.code);
+  }
+  return { value: outcome.value, warnings: outcome.warnings };
+}
+
+/**
  * Dispatches a request against ranked RoutingCandidates: retries the same
  * candidate per RetryPolicy, falls back to the next candidate per
  * FallbackPolicy once retries are exhausted or the error is fallback-
@@ -112,6 +143,36 @@ export class GatewayExecutor {
     } finally {
       cleanup();
     }
+  }
+
+  /**
+   * Wraps execute() with the configured input/output guardrails — never
+   * duplicated inline in execute() itself, so a caller that never
+   * configures guardrails (or calls execute() directly) is completely
+   * unaffected. Runs guardrails exactly once per Gateway request: input
+   * guardrails before routing/dispatch even starts, output guardrails
+   * once after the provider has already succeeded — never per retry or
+   * fallback attempt, since the entire retry/fallback loop lives inside
+   * execute(), between these two guardrail stages. A deny at either stage
+   * throws GuardrailDeniedError — never a ProviderError, never something
+   * the retry/fallback loop can see or act on, since an input deny never
+   * reaches execute() at all and an output deny only runs after execute()
+   * has already returned.
+   */
+  async executeWithGuardrails(params: GatewayExecuteParams): Promise<GatewayExecuteWithGuardrailsResult> {
+    const executionId = params.options?.executionId ?? randomUUID();
+
+    const input = await applyGuardrails(this.config.inputGuardrails, params.prompt.content, executionId, 'input');
+
+    const promptForExecution: Prompt = { ...params.prompt, content: input.value };
+    const response = await this.execute({ ...params, prompt: promptForExecution });
+
+    const output = await applyGuardrails(this.config.outputGuardrails, response.content, executionId, 'output');
+
+    return {
+      response: { ...response, content: output.value },
+      warnings: [...input.warnings, ...output.warnings],
+    };
   }
 
   private async runLoop(params: GatewayExecuteParams, signal: AbortSignal | undefined): Promise<ProviderResponse> {

@@ -1,5 +1,6 @@
-import type { AidexOptions, Prompt, Provider } from '@aidex/core';
+import type { AidexOptions, Prompt, Provider, ProviderResponse } from '@aidex/core';
 import type { ProviderError } from '@aidex/providers';
+import type { Guardrail, GuardrailWarning } from '@aidex/guardrails';
 import type { RoutingCandidate } from '../routing/types.js';
 
 /**
@@ -48,10 +49,32 @@ export interface GatewayExecutorConfig {
    * @aidex/connections and never resolves a candidate itself.
    */
   readonly resolveProvider: (candidate: RoutingCandidate) => Provider;
+  /**
+   * Run once, before routing/dispatch even starts — never per retry or
+   * fallback attempt (the retry/fallback loop is entirely self-contained
+   * inside execute(), between these two guardrail stages). Operates on
+   * the full multimodal Prompt.content union, matching what a Prompt
+   * actually is. Only consulted by executeWithGuardrails(), never by
+   * execute() itself. Omit for existing execute()-only behavior.
+   */
+  readonly inputGuardrails?: readonly Guardrail<Prompt['content']>[];
+  /**
+   * Run once, after the provider has already succeeded — operates on the
+   * flattened ProviderResponse.content text surface (never the full
+   * ContentPart union: a provider's response is always plain text at this
+   * layer). Only consulted by executeWithGuardrails().
+   */
+  readonly outputGuardrails?: readonly Guardrail<string>[];
 }
 
 export interface GatewayExecuteParams {
   readonly candidates: readonly RoutingCandidate[];
   readonly prompt: Prompt;
   readonly options?: AidexOptions;
+}
+
+export interface GatewayExecuteWithGuardrailsResult {
+  readonly response: ProviderResponse;
+  /** Every warning collected from both input and output guardrails, in the order they were raised. */
+  readonly warnings: readonly GuardrailWarning[];
 }

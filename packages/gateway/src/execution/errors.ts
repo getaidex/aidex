@@ -26,3 +26,26 @@ export class GatewayExhaustedError extends AidexError {
     Object.setPrototypeOf(this, GatewayExhaustedError.prototype);
   }
 }
+
+/**
+ * Thrown by GatewayExecutor.executeWithGuardrails() when a configured
+ * input or output guardrail denies the request. Deliberately an
+ * AidexError, never a ProviderError subclass — a guardrail denial is not
+ * a provider failure, has no `retryable` signal, and must never be
+ * classified by the retry/fallback loop (which only ever inspects
+ * ProviderError instances). An input denial is thrown before any
+ * provider is dispatched; an output denial is thrown after the provider
+ * already succeeded, so neither can trigger a retry or fallback.
+ */
+export class GuardrailDeniedError extends AidexError {
+  readonly reason: string;
+  readonly code?: string;
+
+  constructor(reason: string, code?: string) {
+    super(`Guardrail denied the request: ${reason}`, { code });
+    this.name = 'GuardrailDeniedError';
+    this.reason = reason;
+    this.code = code;
+    Object.setPrototypeOf(this, GuardrailDeniedError.prototype);
+  }
+}

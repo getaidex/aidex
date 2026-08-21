@@ -469,6 +469,9 @@ importers:
       '@aidex/core':
         specifier: workspace:*
         version: link:../core
+      '@aidex/guardrails':
+        specifier: workspace:*
+        version: link:../guardrails
       '@aidex/providers':
         specifier: workspace:*
         version: link:../providers
