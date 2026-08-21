@@ -6,6 +6,7 @@ import { ConnectionNotFoundError } from '../errors/ConnectionNotFoundError.js';
 import { DisabledConnectionError } from '../errors/DisabledConnectionError.js';
 import { InvalidConnectionConfigError } from '../errors/InvalidConnectionConfigError.js';
 import { ProviderFactoryNotFoundError } from '../errors/ProviderFactoryNotFoundError.js';
+import type { ConnectionStore } from '../store/ConnectionStore.js';
 
 interface StoredConnection {
   connection: Connection;
@@ -20,6 +21,16 @@ export interface UpdateConnectionInput {
 
 export interface ResolveOptions {
   executionId?: string;
+}
+
+export interface ConnectionManagerConfig {
+  /**
+   * Optional persistence backend. Omitting it preserves exactly today's
+   * in-memory-only behavior — every existing sync method is completely
+   * unaffected by whether a store is configured. See load()/persist()/
+   * persistRemoval() for the store-backed operations.
+   */
+  store?: ConnectionStore;
 }
 
 /**
@@ -39,6 +50,11 @@ export class ConnectionManager {
   // still show up via console.log/util.inspect on the manager instance.
   readonly #connections = new Map<string, StoredConnection>();
   private readonly factories = new Map<string, ProviderFactory>();
+  private readonly store?: ConnectionStore;
+
+  constructor(config: ConnectionManagerConfig = {}) {
+    this.store = config.store;
+  }
 
   registerProviderFactory(providerType: string, factory: ProviderFactory): void {
     this.factories.set(providerType, factory);
@@ -121,6 +137,67 @@ export class ConnectionManager {
     }
 
     return factory(stored.config);
+  }
+
+  /**
+   * Hydrates in-memory state from the configured store, overwriting any
+   * existing entry with the same id — the store is authoritative for a
+   * load(). A no-op (resolves immediately) when no store was configured.
+   */
+  async load(): Promise<void> {
+    if (!this.store) {
+      return;
+    }
+
+    const records = await this.store.list();
+    for (const record of records) {
+      this.#connections.set(record.id, {
+        connection: {
+          id: record.id,
+          providerType: record.providerType,
+          enabled: record.enabled,
+          metadata: record.metadata,
+        },
+        config: record.config,
+      });
+    }
+  }
+
+  /**
+   * Writes the current in-memory state for `id` to the configured store.
+   * Always validates `id` is registered first (throws
+   * ConnectionNotFoundError otherwise, regardless of whether a store
+   * exists) — a no-op after that check when no store was configured.
+   */
+  async persist(id: string): Promise<void> {
+    const stored = this.#connections.get(id);
+    if (!stored) {
+      throw new ConnectionNotFoundError(id);
+    }
+
+    if (!this.store) {
+      return;
+    }
+
+    await this.store.save({
+      id: stored.connection.id,
+      providerType: stored.connection.providerType,
+      config: stored.config,
+      enabled: stored.connection.enabled,
+      metadata: stored.connection.metadata,
+    });
+  }
+
+  /**
+   * Removes `id` from the configured store only — does not touch in-memory
+   * state; pair with the existing sync remove() for that. Resolves to
+   * false (nothing to remove) when no store was configured.
+   */
+  async persistRemoval(id: string): Promise<boolean> {
+    if (!this.store) {
+      return false;
+    }
+    return this.store.remove(id);
   }
 
   private validateRegistration(input: RegisterConnectionInput): void {
