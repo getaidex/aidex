@@ -10,6 +10,8 @@ import {
   createProviderCapabilities,
   type ProviderCapabilities,
   type CapableProvider,
+  type ModalityAwareProvider,
+  type ModalityCapabilities,
 } from '../capabilities/index.js';
 
 export interface OpenAIPricing {
@@ -28,7 +30,7 @@ export interface OpenAIProviderConfig {
 
 const DEFAULT_MODEL = 'gpt-5-nano';
 
-export class OpenAIProvider implements Provider, CapableProvider {
+export class OpenAIProvider implements Provider, CapableProvider, ModalityAwareProvider {
   readonly name = 'openai';
 
   private client?: OpenAI;
@@ -37,6 +39,12 @@ export class OpenAIProvider implements Provider, CapableProvider {
   private readonly pricing?: OpenAIPricing;
   private readonly observability?: ObservabilityBus;
   private readonly capabilities = createProviderCapabilities([ProviderCapability.TextGeneration]);
+  // Mirrors what toOpenAIRequest()/mapping.ts actually accept.
+  private readonly modalityCapabilities: ModalityCapabilities = {
+    text: { supported: true },
+    image: { supported: true, mimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] },
+    file: { supported: true, mimeTypes: ['application/pdf'] },
+  };
 
   constructor(config: OpenAIProviderConfig = {}) {
     this.openAIConfig = { apiKey: config.apiKey, baseURL: config.baseURL };
@@ -80,6 +88,10 @@ export class OpenAIProvider implements Provider, CapableProvider {
 
   getCapabilities(): ProviderCapabilities {
     return this.capabilities;
+  }
+
+  getModalityCapabilities(): ModalityCapabilities {
+    return this.modalityCapabilities;
   }
 
   private recordSuccess(metrics: ExecutionMetrics, response: ProviderResponse, executionId?: string): void {

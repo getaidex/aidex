@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { UnsupportedContentError } from '../shared/errors.js';
 import { fromOpenAIResponse, toOpenAIRequest } from './mapping.js';
 import type OpenAI from 'openai';
 
@@ -9,6 +10,77 @@ describe('toOpenAIRequest', () => {
       model: 'gpt-5-nano',
       messages: [{ role: 'user', content: 'hello there' }],
     });
+  });
+
+  it('maps an inline image ContentPart to an image_url data URI', () => {
+    const request = toOpenAIRequest(
+      { content: [{ type: 'image', source: { kind: 'inline', data: 'BASE64DATA' }, mimeType: 'image/png' }] },
+      'gpt-5-nano'
+    );
+
+    expect(request.messages).toEqual([
+      { role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,BASE64DATA' } }] },
+    ]);
+  });
+
+  it('maps a url-sourced image ContentPart to image_url with the url passed through', () => {
+    const request = toOpenAIRequest(
+      {
+        content: [
+          { type: 'image', source: { kind: 'url', url: 'https://example.com/a.png' }, mimeType: 'image/png' },
+        ],
+      },
+      'gpt-5-nano'
+    );
+
+    expect(request.messages).toEqual([
+      { role: 'user', content: [{ type: 'image_url', image_url: { url: 'https://example.com/a.png' } }] },
+    ]);
+  });
+
+  it('maps an inline PDF file ContentPart to a file content part with file_data', () => {
+    const request = toOpenAIRequest(
+      {
+        content: [
+          {
+            type: 'file',
+            source: { kind: 'inline', data: 'PDFBASE64' },
+            mimeType: 'application/pdf',
+            filename: 'resume.pdf',
+          },
+        ],
+      },
+      'gpt-5-nano'
+    );
+
+    expect(request.messages).toEqual([
+      {
+        role: 'user',
+        content: [{ type: 'file', file: { file_data: 'data:application/pdf;base64,PDFBASE64', filename: 'resume.pdf' } }],
+      },
+    ]);
+  });
+
+  it('throws UnsupportedContentError for a url-sourced file', () => {
+    expect(() =>
+      toOpenAIRequest(
+        {
+          content: [
+            { type: 'file', source: { kind: 'url', url: 'https://example.com/a.pdf' }, mimeType: 'application/pdf' },
+          ],
+        },
+        'gpt-5-nano'
+      )
+    ).toThrow(UnsupportedContentError);
+  });
+
+  it('throws UnsupportedContentError for an unimplemented modality', () => {
+    expect(() =>
+      toOpenAIRequest(
+        { content: [{ type: 'audio', source: { kind: 'inline', data: 'AUDIO' }, mimeType: 'audio/mp3' }] },
+        'gpt-5-nano'
+      )
+    ).toThrow(UnsupportedContentError);
   });
 });
 

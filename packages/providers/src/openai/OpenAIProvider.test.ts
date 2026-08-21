@@ -167,6 +167,18 @@ describe('OpenAIProvider', () => {
     });
   });
 
+  describe('getModalityCapabilities()', () => {
+    it('reports inline+url image and inline PDF file support, matching mapping.ts', () => {
+      const provider = new OpenAIProvider({ apiKey: 'test-key' });
+
+      expect(provider.getModalityCapabilities()).toEqual({
+        text: { supported: true },
+        image: { supported: true, mimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] },
+        file: { supported: true, mimeTypes: ['application/pdf'] },
+      });
+    });
+  });
+
   describe('secret safety', () => {
     it('never includes the apiKey in a translated error message', async () => {
       const SECRET = 'TEST_SECRET_SHOULD_NEVER_APPEAR';
