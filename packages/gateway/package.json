@@ -1,7 +1,7 @@
 {
   "name": "@aidex/gateway",
   "version": "0.1.0",
-  "description": "Aidex Gateway — cross-provider selection/routing built on @aidex/catalog's ModelCatalog. No execution, no retry/fallback, no connection resolution (see the package's own README/architecture docs for the layer boundary).",
+  "description": "Aidex Gateway — cross-provider selection/routing and retry/fallback execution built on @aidex/catalog's ModelCatalog and @aidex/providers' ProviderError hierarchy. No connection resolution — callers supply how a candidate becomes a live Provider (see the package's own README/architecture docs for the layer boundary).",
   "keywords": [
     "ai",
     "gateway",
@@ -53,7 +53,8 @@
   },
   "dependencies": {
     "@aidex/core": "workspace:*",
-    "@aidex/catalog": "workspace:*"
+    "@aidex/catalog": "workspace:*",
+    "@aidex/providers": "workspace:*"
   },
   "engines": {
     "node": ">=20.19.0",
