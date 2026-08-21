@@ -1,5 +1,6 @@
 import { Aidex, type AidexRequest, type Strategy } from '@aidex/core';
 import { EngineRegistry } from '@aidex/engines';
+import { GatewayExecutor } from '@aidex/gateway';
 import { StubProvider } from '@aidex/providers';
 import { Workflow, WorkflowRegistry } from '@aidex/workflow';
 import { PromptRegistry } from '@aidex/prompts';
@@ -7,6 +8,14 @@ import { EngineCatalog } from '@aidex/catalog';
 import { ToolRegistry } from '@aidex/tools';
 import { describe, expect, it } from 'vitest';
 import { AI } from './AI.js';
+
+function makeGatewayExecutor(): GatewayExecutor {
+  return new GatewayExecutor({
+    retryPolicy: { maxAttempts: 1, shouldRetry: () => false, nextDelayMs: () => 0 },
+    fallbackPolicy: { nextCandidate: () => undefined },
+    resolveProvider: () => new StubProvider(),
+  });
+}
 
 function makeRecordingStrategy(name: string): {
   strategy: Strategy<string>;
@@ -220,6 +229,35 @@ describe('AI', () => {
       const ai = new AI(kernel, undefined, undefined, undefined, undefined, undefined, toolRegistry);
 
       expect(ai.tools()).toBe(toolRegistry);
+    });
+  });
+
+  describe('gateway()', () => {
+    it('throws a clear error when the AI was constructed without a GatewayExecutor', () => {
+      const kernel = new Aidex({ provider: new StubProvider() });
+      const ai = new AI(kernel);
+
+      expect(() => ai.gateway()).toThrow(/requires an AI built with Gateway configuration/i);
+    });
+
+    it('returns the exact GatewayExecutor instance the AI was constructed with', () => {
+      const kernel = new Aidex({ provider: new StubProvider() });
+      const executor = makeGatewayExecutor();
+      const ai = new AI(kernel, undefined, undefined, undefined, undefined, undefined, undefined, executor);
+
+      expect(ai.gateway()).toBe(executor);
+    });
+
+    it('the returned GatewayExecutor actually executes — SDK does not wrap or alter GatewayExecutor behavior', async () => {
+      const kernel = new Aidex({ provider: new StubProvider() });
+      const executor = makeGatewayExecutor();
+      const ai = new AI(kernel, undefined, undefined, undefined, undefined, undefined, undefined, executor);
+
+      const result = await ai
+        .gateway()
+        .execute({ candidates: [{ providerType: 'stub', modelId: 'a' }], prompt: { content: 'hello' } });
+
+      expect(result.content).toBe('stub:hello');
     });
   });
 });

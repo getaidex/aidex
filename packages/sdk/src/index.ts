@@ -64,3 +64,21 @@ export type { EngineMetadata, EngineCatalog } from '@aidex/catalog';
 // precedent as every other domain error in this file; callers who need
 // instanceof on these import @aidex/tools directly.
 export type { Tool, ToolRegistry } from '@aidex/tools';
+
+// GatewayExecutorConfig is a direct parameter type of AIBuilder.gateway();
+// GatewayExecutor is the direct return type of AI.gateway(). RoutingCandidate
+// and GatewayExecuteParams are direct parameter types of
+// GatewayExecutor.execute()/.executeWithGuardrails(), and
+// GatewayExecuteWithGuardrailsResult is executeWithGuardrails()'s direct
+// return type — a caller cannot meaningfully call the GatewayExecutor this
+// SDK hands back without typing all four. NoCapableCandidateError,
+// GatewayExhaustedError, and GuardrailDeniedError are deliberately NOT
+// re-exported — same precedent as every other domain error in this file;
+// callers who need instanceof on these import @aidex/gateway directly.
+export type {
+  RoutingCandidate,
+  GatewayExecuteParams,
+  GatewayExecutorConfig,
+  GatewayExecuteWithGuardrailsResult,
+} from '@aidex/gateway';
+export { GatewayExecutor } from '@aidex/gateway';

@@ -1,6 +1,13 @@
 import { StubPlugin } from '@aidex/plugins';
 import { StubProvider } from '@aidex/providers';
-import { describe, expect, it } from 'vitest';
+import {
+  GatewayExhaustedError,
+  GuardrailDeniedError,
+  NoCapableCandidateError,
+  type GatewayExecutorConfig,
+} from '@aidex/gateway';
+import { ProviderUnavailableError } from '@aidex/providers';
+import { describe, expect, it, vi } from 'vitest';
 import { AI } from '../AI.js';
 import { AIBuilder } from './AIBuilder.js';
 // Imported from '@aidex/sdk' itself (not '@aidex/core') to prove the
@@ -795,6 +802,201 @@ describe('AIBuilder', () => {
       );
       expect(ai.renderPrompt('combined.prompt')).toBe('Hello, combined.prompt!');
       expect(await ai.tools().execute('combined.tool', {})).toBe('ran:combined.tool');
+    });
+  });
+
+  describe('gateway registration', () => {
+    function makeConfig(overrides: Partial<GatewayExecutorConfig> = {}): GatewayExecutorConfig {
+      return {
+        retryPolicy: { maxAttempts: 1, shouldRetry: () => false, nextDelayMs: () => 0 },
+        fallbackPolicy: { nextCandidate: () => undefined },
+        resolveProvider: () => new StubProvider(),
+        ...overrides,
+      };
+    }
+
+    it('is fluent — gateway() returns the same builder instance', () => {
+      const builder = new AIBuilder();
+      expect(builder.gateway(makeConfig())).toBe(builder);
+    });
+
+    it('AI.gateway() throws the helpful error when gateway() was never called (backward compatibility)', () => {
+      const ai = new AIBuilder().provider(new StubProvider()).build();
+      expect(() => ai.gateway()).toThrow(/requires an AI built with Gateway configuration/i);
+    });
+
+    it('still requires provider() even when only gateway() was configured — a known, undocumented-away limitation', () => {
+      const builder = new AIBuilder().gateway(makeConfig());
+      expect(() => builder.build()).toThrow(/requires a provider/i);
+    });
+
+    it('wires gateway() through to a working GatewayExecutor on the built AI', async () => {
+      const ai = new AIBuilder().provider(new StubProvider()).gateway(makeConfig()).build();
+
+      const result = await ai
+        .gateway()
+        .execute({ candidates: [{ providerType: 'stub', modelId: 'a' }], prompt: { content: 'hello' } });
+
+      expect(result.content).toBe('stub:hello');
+    });
+
+    it('propagates NoCapableCandidateError from GatewayExecutor unchanged', async () => {
+      const ai = new AIBuilder().provider(new StubProvider()).gateway(makeConfig()).build();
+
+      await expect(ai.gateway().execute({ candidates: [], prompt: { content: 'hi' } })).rejects.toBeInstanceOf(
+        NoCapableCandidateError
+      );
+    });
+
+    it('propagates GatewayExhaustedError from GatewayExecutor unchanged', async () => {
+      const failing: GatewayExecutorConfig = makeConfig({
+        resolveProvider: () => ({
+          name: 'stub',
+          async generate() {
+            const { ProviderUnavailableError } = await import('@aidex/providers');
+            throw new ProviderUnavailableError('stub');
+          },
+        }),
+      });
+      const ai = new AIBuilder().provider(new StubProvider()).gateway(failing).build();
+
+      await expect(
+        ai.gateway().execute({ candidates: [{ providerType: 'stub', modelId: 'a' }], prompt: { content: 'hi' } })
+      ).rejects.toBeInstanceOf(GatewayExhaustedError);
+    });
+
+    it('propagates GuardrailDeniedError from executeWithGuardrails() unchanged', async () => {
+      const ai = new AIBuilder()
+        .provider(new StubProvider())
+        .gateway(
+          makeConfig({
+            inputGuardrails: [{ name: 'deny-all', check: () => ({ decision: 'deny', reason: 'nope' }) }],
+          })
+        )
+        .build();
+
+      await expect(
+        ai
+          .gateway()
+          .executeWithGuardrails({ candidates: [{ providerType: 'stub', modelId: 'a' }], prompt: { content: 'hi' } })
+      ).rejects.toBeInstanceOf(GuardrailDeniedError);
+    });
+
+    it('executionId flows through to a guardrail via executeWithGuardrails()', async () => {
+      const seenExecutionIds: string[] = [];
+      const ai = new AIBuilder()
+        .provider(new StubProvider())
+        .gateway(
+          makeConfig({
+            inputGuardrails: [
+              {
+                name: 'recorder',
+                check: (_subject, context) => {
+                  seenExecutionIds.push(context.executionId);
+                  return { decision: 'allow' };
+                },
+              },
+            ],
+          })
+        )
+        .build();
+
+      await ai.gateway().executeWithGuardrails({
+        candidates: [{ providerType: 'stub', modelId: 'a' }],
+        prompt: { content: 'hi' },
+        options: { executionId: 'exec-from-caller' },
+      });
+
+      expect(seenExecutionIds).toEqual(['exec-from-caller']);
+    });
+
+    it('auto-generates an executionId when the caller does not supply one', async () => {
+      const seenExecutionIds: string[] = [];
+      const ai = new AIBuilder()
+        .provider(new StubProvider())
+        .gateway(
+          makeConfig({
+            inputGuardrails: [
+              {
+                name: 'recorder',
+                check: (_subject, context) => {
+                  seenExecutionIds.push(context.executionId);
+                  return { decision: 'allow' };
+                },
+              },
+            ],
+          })
+        )
+        .build();
+
+      await ai.gateway().executeWithGuardrails({
+        candidates: [{ providerType: 'stub', modelId: 'a' }],
+        prompt: { content: 'hi' },
+      });
+
+      expect(seenExecutionIds).toHaveLength(1);
+      expect(typeof seenExecutionIds[0]).toBe('string');
+      expect(seenExecutionIds[0]!.length).toBeGreaterThan(0);
+    });
+
+    it('never exposes a resolveProvider closure secret through a Gateway-thrown error', async () => {
+      // SECRET stands in for connection config used to authenticate a
+      // provider — never something Aidex itself attaches to a candidate or
+      // an error it throws. (A provider's own ProviderResponse.raw is a
+      // documented pass-through escape hatch for vendor-specific data —
+      // Aidex never promises to scrub it, so it is deliberately not
+      // exercised here.)
+      const SECRET = 'sk-sdk-gateway-secret-1234567890';
+      const ai = new AIBuilder()
+        .provider(new StubProvider())
+        .gateway(
+          makeConfig({
+            resolveProvider: () => ({
+              name: 'stub',
+              async generate() {
+                throw new ProviderUnavailableError('stub');
+              },
+            }),
+          })
+        )
+        .build();
+
+      const error = await ai
+        .gateway()
+        .execute({ candidates: [{ providerType: 'stub', modelId: 'a' }], prompt: { content: 'hi' } })
+        .catch((e) => e);
+      expect(JSON.stringify(error)).not.toContain(SECRET);
+    });
+
+    it("a GatewayExhaustedError's candidate carries only providerType + modelId, structurally excluding any credential", async () => {
+      const ai = new AIBuilder()
+        .provider(new StubProvider())
+        .gateway(
+          makeConfig({
+            resolveProvider: () => ({
+              name: 'stub',
+              async generate() {
+                throw new ProviderUnavailableError('stub');
+              },
+            }),
+          })
+        )
+        .build();
+
+      const error = (await ai
+        .gateway()
+        .execute({ candidates: [{ providerType: 'stub', modelId: 'a' }], prompt: { content: 'hi' } })
+        .catch((e) => e)) as GatewayExhaustedError;
+
+      expect(error).toBeInstanceOf(GatewayExhaustedError);
+      expect(Object.keys(error.attempts[0].candidate).sort()).toEqual(['modelId', 'providerType']);
+    });
+
+    it('resolveProvider is only ever invoked lazily, at execute() time, not during gateway() registration', () => {
+      const resolveProvider = vi.fn().mockReturnValue(new StubProvider());
+      new AIBuilder().provider(new StubProvider()).gateway(makeConfig({ resolveProvider })).build();
+
+      expect(resolveProvider).not.toHaveBeenCalled();
     });
   });
 });

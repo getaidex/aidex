@@ -609,6 +609,9 @@ importers:
       '@aidex/engines':
         specifier: workspace:*
         version: link:../engines
+      '@aidex/gateway':
+        specifier: workspace:*
+        version: link:../gateway
       '@aidex/plugins':
         specifier: workspace:*
         version: link:../plugins

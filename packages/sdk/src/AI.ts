@@ -1,5 +1,6 @@
 import type { Aidex, AidexConfig, AidexRequest } from '@aidex/core';
 import type { EngineRegistry } from '@aidex/engines';
+import type { GatewayExecutor } from '@aidex/gateway';
 import type { WorkflowRegistry } from '@aidex/workflow';
 import type { PromptRegistry } from '@aidex/prompts';
 import type { EngineCatalog } from '@aidex/catalog';
@@ -14,12 +15,16 @@ import { WorkflowHandle } from './workflow/WorkflowHandle.js';
  * name every AIBuilder-assembled kernel registers: "text-generation".
  *
  * `engineRegistry`/`config`/`workflowRegistry`/`promptRegistry`/
- * `engineCatalog`/`toolRegistry` are all optional so `new AI(kernel)` and
- * `new AI(kernel, engineRegistry, config)` and every other existing call
- * shape — keep compiling and behaving identically. `AIBuilder.build()`
- * always supplies all six; `.engine()`/`.workflow()`/`.renderPrompt()`/
- * `.prompts()`/`.catalog()`/`.tools()` are capabilities that naturally need
- * the fuller construction path.
+ * `engineCatalog`/`toolRegistry`/`gatewayExecutor` are all optional so
+ * `new AI(kernel)` and `new AI(kernel, engineRegistry, config)` and every
+ * other existing call shape — keep compiling and behaving identically.
+ * `AIBuilder.build()` always supplies the first six; `gatewayExecutor` is
+ * supplied only when `.gateway(config)` was called, since — unlike every
+ * other capability here — Gateway execution is independent of this AI's
+ * kernel/provider entirely (GatewayExecutor takes its own candidates +
+ * resolveProvider per call). `.engine()`/`.workflow()`/`.renderPrompt()`/
+ * `.prompts()`/`.catalog()`/`.tools()`/`.gateway()` are capabilities that
+ * naturally need the fuller construction path.
  */
 export class AI {
   constructor(
@@ -29,7 +34,8 @@ export class AI {
     private readonly workflowRegistry?: WorkflowRegistry,
     private readonly promptRegistry?: PromptRegistry,
     private readonly engineCatalog?: EngineCatalog,
-    private readonly toolRegistry?: ToolRegistry
+    private readonly toolRegistry?: ToolRegistry,
+    private readonly gatewayExecutor?: GatewayExecutor
   ) {}
 
   execute<TResult = unknown, TContext = unknown>(
@@ -111,5 +117,26 @@ export class AI {
       );
     }
     return this.toolRegistry;
+  }
+
+  /**
+   * Returns the underlying GatewayExecutor unwrapped — no SDK-side handle,
+   * no glue logic, unlike engine()/workflow(). GatewayExecutor already
+   * takes everything it needs (candidates, prompt, options) directly at
+   * call time; there's nothing from this AI's own kernel/config for a
+   * wrapper to inject, so execute()/executeWithGuardrails() and their
+   * existing retry/fallback/guardrail/error behavior are exactly what a
+   * caller gets, unchanged.
+   */
+  gateway(): GatewayExecutor {
+    if (!this.gatewayExecutor) {
+      throw new Error(
+        'AI.gateway() requires an AI built with Gateway configuration — ' +
+          'build this AI via AIBuilder.gateway(config) (which wires it automatically), or pass a ' +
+          'GatewayExecutor explicitly to ' +
+          'new AI(kernel, engineRegistry, config, workflowRegistry, promptRegistry, catalog, toolRegistry, gatewayExecutor).'
+      );
+    }
+    return this.gatewayExecutor;
   }
 }

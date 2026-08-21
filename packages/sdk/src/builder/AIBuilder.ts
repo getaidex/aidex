@@ -1,5 +1,6 @@
 import { Aidex, DuplicateRegistrationError, type AidexConfig, type Plugin, type Provider, type Strategy } from '@aidex/core';
 import { EngineRegistry, type Engine } from '@aidex/engines';
+import { GatewayExecutor, type GatewayExecutorConfig } from '@aidex/gateway';
 import { TextGenerationStrategy } from '@aidex/strategies';
 import { WorkflowRegistry, type Workflow } from '@aidex/workflow';
 import { PromptRegistry, type PromptTemplate } from '@aidex/prompts';
@@ -57,6 +58,14 @@ import type { FeaturePackage } from '../featurePackage/FeaturePackage.js';
  * onto the kernel, in insertion order, right after the auto-registered
  * TextGenerationStrategy.
  *
+ * gateway() holds a single GatewayExecutorConfig (build() constructs the
+ * real GatewayExecutor from it) — unlike engine()/workflow()/tool(), it is
+ * not an accumulated registry, since an AI has exactly one Gateway
+ * execution path, not many identified by id. AI.gateway() returns that
+ * GatewayExecutor unwrapped; execute()/executeWithGuardrails() and their
+ * retry/fallback/guardrail/error behavior are unchanged from calling
+ * @aidex/gateway directly — this builder never reimplements any of it.
+ *
  * AIBuilder deliberately never instantiates @aidex/plugins' PluginManager:
  * PluginManager's constructor requires an already-built Aidex, which doesn't
  * exist until build() runs, and calling PluginManager.use() afterward would
@@ -70,6 +79,7 @@ import type { FeaturePackage } from '../featurePackage/FeaturePackage.js';
  */
 export class AIBuilder {
   private _provider?: Provider;
+  private _gatewayConfig?: GatewayExecutorConfig;
   private readonly _plugins: Plugin[];
   private readonly _engineRegistry = new EngineRegistry();
   private readonly _workflowRegistry = new WorkflowRegistry();
@@ -85,6 +95,25 @@ export class AIBuilder {
 
   provider(provider: Provider): this {
     this._provider = provider;
+    return this;
+  }
+
+  /**
+   * Configures GatewayExecutor for the AI this builder produces — a
+   * single value, like provider(), not an accumulated registry like
+   * engine()/workflow()/tool(): there is exactly one GatewayExecutor per
+   * AI. Takes the exact same config shape `new GatewayExecutor(config)`
+   * itself takes; this builder does not default retryPolicy/fallbackPolicy
+   * or otherwise reshape it — an application composes its own
+   * RetryPolicy/FallbackPolicy/guardrails exactly as it would calling
+   * @aidex/gateway directly. Still independent of provider(): Gateway
+   * execution never touches this AI's own kernel/provider (it takes
+   * candidates + resolveProvider per call), so build() validating a
+   * provider is a pre-existing, unrelated requirement, not something
+   * gateway() satisfies or bypasses.
+   */
+  gateway(config: GatewayExecutorConfig): this {
+    this._gatewayConfig = config;
     return this;
   }
 
@@ -170,7 +199,8 @@ export class AIBuilder {
       this._workflowRegistry,
       this._promptRegistry,
       this._catalog,
-      this._toolRegistry
+      this._toolRegistry,
+      this._gatewayConfig && new GatewayExecutor(this._gatewayConfig)
     );
   }
 }
