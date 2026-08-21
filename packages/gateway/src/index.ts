@@ -14,7 +14,11 @@
  * attempt, via the additive GatewayExecutor.executeWithGuardrails()
  * method. execute() itself is completely unaffected by guardrail
  * configuration — existing callers with no guardrails configured, or that
- * call execute() directly, see zero behavior change.
+ * call execute() directly, see zero behavior change. A deny emits a
+ * 'guardrail' event via @aidex/observability's ObservabilityBus
+ * (executionId + stage + a safe code classification only, never the
+ * guardrail's own free-form reason) before GuardrailDeniedError is thrown
+ * — see GuardrailDenialMetadata.
  *
  * This package deliberately does not:
  *   - store or resolve connections/credentials (that's @aidex/connections)

@@ -49,6 +49,16 @@ const sampleSnapshotWithRouting: AdminSnapshot = {
   ],
 };
 
+const sampleSnapshotWithGuardrailDenial: AdminSnapshot = {
+  ...sampleSnapshot,
+  executions: [
+    {
+      executionId: 'exec-1',
+      guardrailDenial: { stage: 'input', code: 'content_too_large' },
+    },
+  ],
+};
+
 describe('FileAdminSnapshotStore', () => {
   let dir: string;
 
@@ -102,5 +112,30 @@ describe('FileAdminSnapshotStore', () => {
 
     expect(loaded?.executions[0]).toEqual({ executionId: 'exec-old', provider: 'gemini', success: true });
     expect(loaded?.executions[0].routing).toBeUndefined();
+  });
+
+  it('save() then load() round-trips an execution carrying a guardrailDenial (Row 14B)', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'aidex-admin-snapshot-'));
+    const store = new FileAdminSnapshotStore(join(dir, 'snapshot.json'));
+
+    await store.save(sampleSnapshotWithGuardrailDenial);
+    const loaded = await store.load();
+
+    expect(loaded).toEqual(sampleSnapshotWithGuardrailDenial);
+  });
+
+  it('loads a pre-Row-14B snapshot file (executions with no guardrailDenial field) without throwing', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'aidex-admin-snapshot-'));
+    const filePath = join(dir, 'snapshot.json');
+    const preRow14BSnapshot = {
+      ...sampleSnapshot,
+      executions: [{ executionId: 'exec-old', provider: 'gemini', success: true }],
+    };
+    await import('node:fs/promises').then((fs) => fs.writeFile(filePath, JSON.stringify(preRow14BSnapshot), 'utf8'));
+    const store = new FileAdminSnapshotStore(filePath);
+
+    const loaded = await store.load();
+
+    expect(loaded?.executions[0].guardrailDenial).toBeUndefined();
   });
 });

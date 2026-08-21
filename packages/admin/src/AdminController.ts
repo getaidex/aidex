@@ -8,6 +8,7 @@ import type { AIControlState, AIFeatureControl } from '@aidex/ai-control';
 import {
   ObservabilityEventName,
   type AttemptOutcome,
+  type GuardrailDenialStage,
   type ObservabilityBus,
   type ObservabilityEvent,
   type RoutingCandidateInfo,
@@ -16,6 +17,7 @@ import type { CapableProvider, RoutingMode } from '@aidex/providers';
 import { AdminConfigurationError } from './errors/AdminConfigurationError.js';
 import type {
   AdminAttemptRecord,
+  AdminGuardrailDenial,
   AdminHealthStatus,
   AdminRoutingRecord,
   AdminSnapshot,
@@ -83,6 +85,12 @@ const ATTEMPT_OUTCOMES: readonly AttemptOutcome[] = ['success', 'retry', 'fallba
 
 function isAttemptOutcome(value: unknown): value is AttemptOutcome {
   return typeof value === 'string' && (ATTEMPT_OUTCOMES as readonly string[]).includes(value);
+}
+
+const GUARDRAIL_DENIAL_STAGES: readonly GuardrailDenialStage[] = ['input', 'output'];
+
+function isGuardrailDenialStage(value: unknown): value is GuardrailDenialStage {
+  return typeof value === 'string' && (GUARDRAIL_DENIAL_STAGES as readonly string[]).includes(value);
 }
 
 function isRoutingCandidateInfo(value: unknown): value is RoutingCandidateInfo {
@@ -181,6 +189,15 @@ function applyEventToExecutionRecord(record: Mutable<ExecutionRecord>, event: Ob
       };
       const routing: AdminRoutingRecord = record.routing ?? { candidatesConsidered: [], attempts: [] };
       record.routing = { ...routing, attempts: [...routing.attempts, attempt] };
+      break;
+    }
+    case ObservabilityEventName.GUARDRAIL: {
+      const stage = metadata?.stage;
+      if (!isGuardrailDenialStage(stage)) {
+        break;
+      }
+      const denial: AdminGuardrailDenial = { stage, code: readEventString(metadata, 'code') };
+      record.guardrailDenial = denial;
       break;
     }
     default:

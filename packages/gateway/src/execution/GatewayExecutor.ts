@@ -8,6 +8,7 @@ import {
   TimeoutError,
 } from '@aidex/providers';
 import { composeGuardrails, type Guardrail, type GuardrailWarning } from '@aidex/guardrails';
+import type { ObservabilityBus } from '@aidex/observability';
 import type { RoutingCandidate } from '../routing/types.js';
 import type { AttemptRecord, RoutingTrace } from '../observability/RoutingTrace.js';
 import { toAttemptMetadata, toRoutingDecisionMetadata } from '../observability/RoutingTrace.js';
@@ -103,13 +104,19 @@ function raceAgainstSignal<T>(promise: Promise<T>, signal: AbortSignal | undefin
  * reimplemented here) against `subject`, throwing GuardrailDeniedError on
  * the first deny. Undefined/empty guardrails is a no-op pass-through, so
  * omitting input/outputGuardrails behaves exactly like no guardrails were
- * ever configured.
+ * ever configured. When `bus` is supplied, a deny emits a 'guardrail'
+ * observability event — synchronously, before the throw — carrying only
+ * executionId/stage/code (never the guardrail's own free-form `reason`,
+ * never the denied subject itself; see GuardrailDenialMetadata). Omitting
+ * `bus` behaves exactly as before this event existed: no event, same
+ * thrown error.
  */
 async function applyGuardrails<T>(
   guardrails: readonly Guardrail<T>[] | undefined,
   subject: T,
   executionId: string,
-  stage: 'input' | 'output'
+  stage: 'input' | 'output',
+  bus: ObservabilityBus | undefined
 ): Promise<{ readonly value: T; readonly warnings: readonly GuardrailWarning[] }> {
   if (!guardrails || guardrails.length === 0) {
     return { value: subject, warnings: [] };
@@ -117,6 +124,7 @@ async function applyGuardrails<T>(
 
   const outcome = await composeGuardrails(guardrails, subject, { executionId, stage });
   if (outcome.result.decision === 'deny') {
+    bus?.trackGuardrailDenial({ executionId, stage, ...(outcome.result.code ? { code: outcome.result.code } : {}) });
     throw new GuardrailDeniedError(outcome.result.reason, outcome.result.code);
   }
   return { value: outcome.value, warnings: outcome.warnings };
@@ -165,7 +173,13 @@ export class GatewayExecutor {
   async executeWithGuardrails(params: GatewayExecuteParams): Promise<GatewayExecuteWithGuardrailsResult> {
     const executionId = params.options?.executionId ?? randomUUID();
 
-    const input = await applyGuardrails(this.config.inputGuardrails, params.prompt.content, executionId, 'input');
+    const input = await applyGuardrails(
+      this.config.inputGuardrails,
+      params.prompt.content,
+      executionId,
+      'input',
+      this.config.observability
+    );
 
     const promptForExecution: Prompt = { ...params.prompt, content: input.value };
     // Forwarded explicitly so execute() reuses this exact id instead of
@@ -175,7 +189,13 @@ export class GatewayExecutor {
     const optionsForExecution = { ...params.options, executionId };
     const response = await this.execute({ ...params, prompt: promptForExecution, options: optionsForExecution });
 
-    const output = await applyGuardrails(this.config.outputGuardrails, response.content, executionId, 'output');
+    const output = await applyGuardrails(
+      this.config.outputGuardrails,
+      response.content,
+      executionId,
+      'output',
+      this.config.observability
+    );
 
     return {
       response: { ...response, content: output.value },

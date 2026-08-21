@@ -157,11 +157,42 @@ Notes for anyone extending this:
   `-elements`/`-angular`/`-vue` — the new fields flow through the existing
   `AdminSnapshot` type those bindings already consume structurally.
 
-**Known follow-up, not addressed here:** `GatewayExecutor.executeWithGuardrails()`
-throws `GuardrailDeniedError` without emitting any observability event, so
-a guardrail denial is currently invisible to Admin. Wiring that emission is
-Gateway-side work for a future milestone, not something this package can
-address on its own.
+## Guardrail denial observability (Row 14B)
+
+The same shared-bus wiring above also surfaces a guardrail denial —
+`GatewayExecutor.executeWithGuardrails()` now emits a `'guardrail'`
+observability event, synchronously, before `GuardrailDeniedError` is
+thrown:
+
+```ts
+await executor.executeWithGuardrails({ candidates, prompt }); // throws GuardrailDeniedError
+
+admin.getSnapshot().executions[0].guardrailDenial;
+// { stage: 'input' | 'output', code?: string }
+```
+
+- **`code` only — never the guardrail's `reason`.** A denying guardrail's
+  `reason` is a free-form string an application-supplied guardrail could in
+  principle put anything into; `code` is a short, structural classification
+  token by every built-in guardrail's own convention (`"content_too_large"`,
+  `"invalid_json"`, ...). This mirrors `AttemptMetadata.errorType` (a class
+  name, never `error.message`) exactly. The thrown `GuardrailDeniedError`
+  itself is completely unchanged — it still carries the full `reason`/`code`
+  to the caller; only the *observability event* is more conservative.
+- **No guardrail name/identity is attached**, because `@aidex/guardrails`'
+  own `composeGuardrails()` doesn't track which guardrail (by `.name`)
+  produced a `deny` (unlike its `warn` path, which does) — nothing was
+  invented to fill that gap.
+- **At most one per execution.** An input denial happens before any
+  provider is dispatched; an output denial only runs after a provider
+  already succeeded — `executeWithGuardrails()` can never produce both for
+  the same call, so `guardrailDenial` is a single optional field, not a
+  collection.
+- Same `executionId` correlation, same order tolerance, same 50-execution
+  retention bound, same zero-new-dependency approach as the routing/attempt
+  work above — `GuardrailDenialMetadata`/`ObservabilityEventName.GUARDRAIL`
+  live in `@aidex/observability`, which both `@aidex/gateway` and
+  `@aidex/admin` already depended on.
 
 **Not built here:** the AI Control Center dashboard/UI itself. This section
 documents the data foundation that UI will eventually consume.
@@ -195,6 +226,9 @@ documents the data foundation that UI will eventually consume.
   `@aidex/gateway` was needed: the metadata shapes (`RoutingDecisionMetadata`/
   `AttemptMetadata`/`RoutingCandidateInfo`/`AttemptOutcome`) already live in
   `@aidex/observability`, which `@aidex/admin` already depended on.
+- **Guardrail denials** follow the same derivation too — see "Guardrail
+  denial observability" above. `guardrailDenial` carries only `stage`/`code`,
+  never the guardrail's own free-form `reason`.
 - **Every mutating command emits an audit-friendly `'admin'` observability
   event** (`{ action, actor, ...detail }`) when an `ObservabilityBus` is
   wired — one single-notify path (`commit()`), so subscribers still fire

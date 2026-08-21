@@ -1,7 +1,7 @@
 import type { AIControlState } from '@aidex/ai-control';
 import type { Connection } from '@aidex/connections';
 import type { ProviderCapabilities, RoutingMode } from '@aidex/providers';
-import type { AttemptOutcome, RoutingCandidateInfo } from '@aidex/observability';
+import type { AttemptOutcome, GuardrailDenialStage, RoutingCandidateInfo } from '@aidex/observability';
 
 /**
  * Aggregated, derived-only observability numbers — never the raw event
@@ -92,6 +92,21 @@ export interface AdminRoutingRecord {
 }
 
 /**
+ * A guardrail denied this execution — carried through unchanged from
+ * @aidex/observability's own GuardrailDenialMetadata (stage + a safe
+ * classification `code` only; never the guardrail's free-form `reason`,
+ * never the denied prompt/response — see that type's doc comment for the
+ * full reasoning). An execution can have at most one: an input denial
+ * happens before any provider dispatch and stops the call immediately; an
+ * output denial only runs after a provider already succeeded — Gateway's
+ * `executeWithGuardrails()` can never produce both for the same call.
+ */
+export interface AdminGuardrailDenial {
+  readonly stage: GuardrailDenialStage;
+  readonly code?: string;
+}
+
+/**
  * One execution's requested-vs-actual routing and outcome, reduced from
  * every ObservabilityBus event sharing the same `metadata.executionId`
  * (populated by every @aidex/providers implementation on `trackProvider`/
@@ -127,6 +142,8 @@ export interface ExecutionRecord {
   readonly errorCode?: string;
   /** Gateway routing/attempt detail for this execution, when present. See AdminRoutingRecord. */
   readonly routing?: AdminRoutingRecord;
+  /** A guardrail denial for this execution, when one occurred. See AdminGuardrailDenial. */
+  readonly guardrailDenial?: AdminGuardrailDenial;
 }
 
 /**

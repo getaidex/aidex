@@ -4,6 +4,7 @@ import type { ExecutionMetrics } from '../metrics/ExecutionMetrics.js';
 import { Timeline } from '../timeline/Timeline.js';
 import type { ObservabilityEvent } from '../types/ObservabilityEvent.js';
 import type { AttemptMetadata, RoutingDecisionMetadata } from '../types/RoutingObservability.js';
+import type { GuardrailDenialMetadata } from '../types/GuardrailObservability.js';
 
 /**
  * The well-known event names this bus tracks. Plain string constants, not a
@@ -22,6 +23,7 @@ export const ObservabilityEventName = {
   RETRY: 'retry',
   ROUTING: 'routing',
   ATTEMPT: 'attempt',
+  GUARDRAIL: 'guardrail',
 } as const;
 
 export type ObservabilityEventName =
@@ -121,5 +123,17 @@ export class ObservabilityBus {
    */
   trackAttempt(metadata: AttemptMetadata): void {
     this.emit({ event: ObservabilityEventName.ATTEMPT, metadata });
+  }
+
+  /**
+   * A guardrail denied the request — input (before any provider dispatch)
+   * or output (after a provider already succeeded). `executionId` is
+   * mandatory, same reasoning as trackRoutingDecision()/trackAttempt().
+   * Only `code` (a safe classification token) is carried, never the
+   * guardrail's free-form `reason` — see GuardrailDenialMetadata's own
+   * doc comment.
+   */
+  trackGuardrailDenial(metadata: GuardrailDenialMetadata): void {
+    this.emit({ event: ObservabilityEventName.GUARDRAIL, metadata });
   }
 }

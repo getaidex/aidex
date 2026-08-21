@@ -11,3 +11,4 @@ export type {
   AttemptMetadata,
   RoutingDecisionMetadata,
 } from './types/RoutingObservability.js';
+export type { GuardrailDenialStage, GuardrailDenialMetadata } from './types/GuardrailObservability.js';

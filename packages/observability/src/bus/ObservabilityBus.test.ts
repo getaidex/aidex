@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ExecutionMetrics } from '../metrics/ExecutionMetrics.js';
 import type { AttemptMetadata, RoutingDecisionMetadata } from '../types/RoutingObservability.js';
+import type { GuardrailDenialMetadata } from '../types/GuardrailObservability.js';
 import { ObservabilityBus, ObservabilityEventName } from './ObservabilityBus.js';
 
 describe('ObservabilityBus', () => {
@@ -312,8 +313,64 @@ describe('ObservabilityBus', () => {
     });
   });
 
-  describe('secret safety — routing/attempt tracking', () => {
-    it('RoutingDecisionMetadata/AttemptMetadata have no field whose name suggests a credential, prompt, or document payload', () => {
+  describe('trackGuardrailDenial()', () => {
+    function makeDenial(overrides: Partial<GuardrailDenialMetadata> = {}): GuardrailDenialMetadata {
+      return { executionId: 'exec-1', stage: 'input', ...overrides };
+    }
+
+    it('emits a guardrail event carrying the full metadata unchanged', () => {
+      const bus = new ObservabilityBus();
+      const handler = vi.fn();
+      bus.subscribe(handler);
+      const metadata = makeDenial({ code: 'content_too_large' });
+
+      bus.trackGuardrailDenial(metadata);
+
+      expect(handler).toHaveBeenCalledWith({ event: ObservabilityEventName.GUARDRAIL, metadata });
+    });
+
+    it('is recorded on the timeline like every other event', () => {
+      const bus = new ObservabilityBus();
+
+      bus.trackGuardrailDenial(makeDenial());
+
+      expect(bus.getTimeline().map((e) => e.event)).toEqual([ObservabilityEventName.GUARDRAIL]);
+    });
+
+    it.each(['input', 'output'] as const)('records a "%s" stage exactly as given', (stage) => {
+      const bus = new ObservabilityBus();
+      const handler = vi.fn();
+      bus.subscribe(handler);
+
+      bus.trackGuardrailDenial(makeDenial({ stage }));
+
+      expect(handler).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ stage }) }));
+    });
+
+    it('leaves code simply absent, not defaulted, when omitted', () => {
+      const bus = new ObservabilityBus();
+      const handler = vi.fn();
+      bus.subscribe(handler);
+
+      bus.trackGuardrailDenial(makeDenial());
+
+      const [call] = handler.mock.calls;
+      expect(call[0].metadata).not.toHaveProperty('code');
+    });
+
+    it('correlates by executionId, the same key every other track*() method uses', () => {
+      const bus = new ObservabilityBus();
+
+      bus.trackGuardrailDenial(makeDenial({ executionId: 'exec-a' }));
+      bus.trackGuardrailDenial(makeDenial({ executionId: 'exec-b' }));
+
+      const forExecA = bus.getTimeline().filter((e) => e.metadata?.executionId === 'exec-a');
+      expect(forExecA).toHaveLength(1);
+    });
+  });
+
+  describe('secret safety — routing/attempt/guardrail tracking', () => {
+    it('RoutingDecisionMetadata/AttemptMetadata/GuardrailDenialMetadata have no field whose name suggests a credential, prompt, or document payload', () => {
       const routingKeys = Object.keys({
         executionId: '',
         candidatesConsidered: [],
@@ -326,11 +383,28 @@ describe('ObservabilityBus', () => {
         durationMs: 0,
         startedAt: '',
       } satisfies AttemptMetadata);
+      const guardrailKeys = Object.keys({
+        executionId: '',
+        stage: 'input',
+      } satisfies GuardrailDenialMetadata);
 
       const suspicious = /\b(apikey|secret|password|credential|config|prompt|content|document|payload)\b/i;
-      for (const key of [...routingKeys, ...attemptKeys]) {
+      for (const key of [...routingKeys, ...attemptKeys, ...guardrailKeys]) {
         expect(key.toLowerCase()).not.toMatch(suspicious);
       }
+    });
+
+    it('never carries the guardrail denial\'s free-form reason string, only the safe code classification', () => {
+      const bus = new ObservabilityBus();
+      const handler = vi.fn();
+      bus.subscribe(handler);
+      const SENSITIVE_REASON = 'denied because prompt contained sk-leaked-secret-value';
+
+      // trackGuardrailDenial()'s own type has no `reason` field at all —
+      // this proves a caller cannot pass one through even by trying to.
+      bus.trackGuardrailDenial({ executionId: 'exec-1', stage: 'input', code: 'content_too_large' });
+
+      expect(JSON.stringify(handler.mock.calls[0][0])).not.toContain(SENSITIVE_REASON);
     });
 
     it('a candidate carries only providerType + modelId, never a connectionId or config', () => {

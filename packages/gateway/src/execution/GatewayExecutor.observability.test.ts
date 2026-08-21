@@ -271,7 +271,7 @@ describe('GatewayExecutor observability emission', () => {
     expect(attemptMetadata(attemptEvents(bus)[0]).outcome).toBe('success');
   });
 
-  it('an input guardrail denial creates no fake attempt or routing events', async () => {
+  it('an input guardrail denial creates no fake attempt or routing events (only the real guardrail-denial event, added in Row 14B)', async () => {
     const bus = new ObservabilityBus();
     const generate = vi.fn().mockResolvedValue({ content: 'should never happen' } satisfies ProviderResponse);
     const executor = makeExecutor(
@@ -287,7 +287,7 @@ describe('GatewayExecutor observability emission', () => {
     ).rejects.toThrow(GuardrailDeniedError);
 
     expect(generate).not.toHaveBeenCalled();
-    expect(bus.getTimeline()).toEqual([]);
+    expect(bus.getTimeline().map((e) => e.event)).toEqual(['guardrail']);
   });
 
   it('an output guardrail denial still reflects the real provider attempt that already happened, without a second fake attempt', async () => {

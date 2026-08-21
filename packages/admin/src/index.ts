@@ -8,6 +8,7 @@ export type {
   ExecutionRecord,
   AdminRoutingRecord,
   AdminAttemptRecord,
+  AdminGuardrailDenial,
 } from './types/AdminSnapshot.js';
 export { AdminConfigurationError } from './errors/AdminConfigurationError.js';
 
@@ -23,8 +24,9 @@ export type { AIControlState } from '@aidex/ai-control';
 export type { ProviderCapabilities, RoutingMode } from '@aidex/providers';
 // Re-exported for the same reason: AdminRoutingRecord.candidatesConsidered/
 // .selected and AdminAttemptRecord.candidate are typed with
-// RoutingCandidateInfo; AdminAttemptRecord.outcome with AttemptOutcome.
-export type { RoutingCandidateInfo, AttemptOutcome } from '@aidex/observability';
+// RoutingCandidateInfo; AdminAttemptRecord.outcome with AttemptOutcome;
+// AdminGuardrailDenial.stage with GuardrailDenialStage.
+export type { RoutingCandidateInfo, AttemptOutcome, GuardrailDenialStage } from '@aidex/observability';
 
 export type { AdminSnapshotStore } from './persistence/AdminSnapshotStore.js';
 export { MemoryAdminSnapshotStore } from './persistence/MemoryAdminSnapshotStore.js';

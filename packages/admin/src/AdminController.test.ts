@@ -880,6 +880,142 @@ describe('AdminController — Gateway routing/attempt integration (Row 14A)', ()
       expect(admin.getSnapshot().executions[0].routing).toBeUndefined();
     });
   });
+
+  describe('guardrail denials (Row 14B)', () => {
+    it('a GUARDRAIL event creates guardrailDenial on the correlated execution', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackGuardrailDenial({ executionId: 'exec-1', stage: 'input', code: 'content_too_large' });
+
+      const [record] = admin.getSnapshot().executions;
+      expect(record.executionId).toBe('exec-1');
+      expect(record.guardrailDenial).toEqual({ stage: 'input', code: 'content_too_large' });
+    });
+
+    it('preserves stage:"output" exactly as given', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackGuardrailDenial({ executionId: 'exec-1', stage: 'output' });
+
+      expect(admin.getSnapshot().executions[0].guardrailDenial?.stage).toBe('output');
+    });
+
+    it('code is undefined when the underlying event carried none', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackGuardrailDenial({ executionId: 'exec-1', stage: 'input' });
+
+      expect(admin.getSnapshot().executions[0].guardrailDenial?.code).toBeUndefined();
+    });
+
+    it('is exposed through the Admin snapshot (executions[].guardrailDenial)', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackGuardrailDenial({ executionId: 'exec-1', stage: 'input', code: 'content_too_large' });
+
+      expect(admin.getSnapshot().executions[0]).toMatchObject({
+        guardrailDenial: { stage: 'input', code: 'content_too_large' },
+      });
+    });
+
+    it('never retains a sensitive/extraneous value that isn\'t stage or code, even if present on the raw event metadata', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+      const SECRET = 'sk-guardrail-admin-secret-should-never-appear';
+
+      observability.emit({
+        event: 'guardrail',
+        metadata: { executionId: 'exec-1', stage: 'input', code: 'content_too_large', reason: SECRET, prompt: SECRET },
+      });
+
+      expect(JSON.stringify(admin.getSnapshot())).not.toContain(SECRET);
+      expect(admin.getSnapshot().executions[0].guardrailDenial).toEqual({ stage: 'input', code: 'content_too_large' });
+    });
+
+    it('ignores a GUARDRAIL event with an invalid stage rather than throwing', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.emit({ event: 'guardrail', metadata: { executionId: 'exec-1', stage: 'not-a-real-stage' } });
+
+      expect(admin.getSnapshot().executions[0].guardrailDenial).toBeUndefined();
+    });
+
+    it('a GUARDRAIL event combines correctly with ROUTING/ATTEMPT events on the same execution (output denial after a successful attempt)', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackAttempt(attempt({ outcome: 'success' }));
+      observability.trackRoutingDecision(routingDecision());
+      observability.trackGuardrailDenial({ executionId: 'exec-1', stage: 'output', code: 'output_too_large' });
+
+      const [record] = admin.getSnapshot().executions;
+      expect(record.routing?.attempts).toHaveLength(1);
+      expect(record.routing?.selected).toEqual(CANDIDATE_A);
+      expect(record.guardrailDenial).toEqual({ stage: 'output', code: 'output_too_large' });
+    });
+
+    it('event ordering does not matter — GUARDRAIL arriving before ROUTING/ATTEMPT still correlates correctly', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackGuardrailDenial({ executionId: 'exec-1', stage: 'input', code: 'content_too_large' });
+      observability.trackProvider({ provider: 'gemini', success: false, executionId: 'exec-1' });
+
+      const [record] = admin.getSnapshot().executions;
+      expect(record.guardrailDenial).toEqual({ stage: 'input', code: 'content_too_large' });
+      expect(record.provider).toBe('gemini');
+    });
+
+    it('separate executionIds keep separate guardrailDenial state', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackGuardrailDenial({ executionId: 'exec-a', stage: 'input', code: 'content_too_large' });
+      observability.trackGuardrailDenial({ executionId: 'exec-b', stage: 'output', code: 'output_too_large' });
+
+      const byId = new Map(admin.getSnapshot().executions.map((r) => [r.executionId, r]));
+      expect(byId.get('exec-a')?.guardrailDenial).toEqual({ stage: 'input', code: 'content_too_large' });
+      expect(byId.get('exec-b')?.guardrailDenial).toEqual({ stage: 'output', code: 'output_too_large' });
+    });
+
+    it('does not duplicate guardrailDenial across repeated getSnapshot() calls', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackGuardrailDenial({ executionId: 'exec-1', stage: 'input', code: 'content_too_large' });
+
+      admin.getSnapshot();
+      const second = admin.getSnapshot();
+
+      expect(second.executions).toHaveLength(1);
+      expect(second.executions[0].guardrailDenial).toEqual({ stage: 'input', code: 'content_too_large' });
+    });
+
+    it('fires Admin subscribers on a GUARDRAIL event, same as every other observability event', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+      const listener = vi.fn();
+      admin.subscribe(listener);
+
+      observability.trackGuardrailDenial({ executionId: 'exec-1', stage: 'input' });
+
+      expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    it('an execution with no GUARDRAIL event has no guardrailDenial field', () => {
+      const observability = new ObservabilityBus();
+      const admin = new AdminController({ connectionManager: makeConnectionManager(), aiControl: new InMemoryAIFeatureControl(), observability });
+
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+
+      expect(admin.getSnapshot().executions[0].guardrailDenial).toBeUndefined();
+    });
+  });
 });
 
 describe('AdminController — audit-friendly admin events (commit())', () => {
