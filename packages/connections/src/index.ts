@@ -3,6 +3,8 @@ export type {
   UpdateConnectionInput,
   ResolveOptions,
   ConnectionManagerConfig,
+  ConnectionHealthCheckOptions,
+  ConnectionHealthCheckResult,
 } from './manager/ConnectionManager.js';
 export type { Connection } from './types/Connection.js';
 export type { RegisterConnectionInput } from './types/RegisterConnectionInput.js';

@@ -7,6 +7,7 @@ import { DisabledConnectionError } from '../errors/DisabledConnectionError.js';
 import { InvalidConnectionConfigError } from '../errors/InvalidConnectionConfigError.js';
 import { ProviderFactoryNotFoundError } from '../errors/ProviderFactoryNotFoundError.js';
 import type { ConnectionStore } from '../store/ConnectionStore.js';
+import { isHealthCheckableProvider, type ProviderHealth } from '@aidex/providers';
 
 interface StoredConnection {
   connection: Connection;
@@ -22,6 +23,24 @@ export interface UpdateConnectionInput {
 export interface ResolveOptions {
   executionId?: string;
 }
+
+export interface ConnectionHealthCheckOptions {
+  executionId?: string;
+  signal?: AbortSignal;
+}
+
+/**
+ * The artifact specifies HealthCheckableProvider/ProviderHealth but never
+ * a ConnectionManager-level return shape — this wrapper fills that gap.
+ * `supported: false` is deliberately not a ProviderHealthState value: it
+ * means "we never got to ask" (the provider has no checkHealth() at all),
+ * which is a different question from `supported: true` wrapping a
+ * ProviderHealth whose own state may still be 'unknown' (the provider DID
+ * run a check but couldn't determine anything more specific).
+ */
+export type ConnectionHealthCheckResult =
+  | { readonly supported: true; readonly health: ProviderHealth }
+  | { readonly supported: false; readonly reason: string };
 
 export interface ConnectionManagerConfig {
   /**
@@ -137,6 +156,41 @@ export class ConnectionManager {
     }
 
     return factory(stored.config);
+  }
+
+  /**
+   * Tests a registered connection's underlying provider, without requiring
+   * it to be enabled — checking a disabled or newly-registered connection
+   * before flipping it enabled is exactly what "connection testing" is
+   * for, so this deliberately does not enforce the enabled check resolve()
+   * does. Never mutates connection state, never persists anything, and
+   * never exposes config/secrets (the store's own structural guarantee
+   * carries over unchanged). A rejection from the provider's own
+   * checkHealth() (cancellation, or any error it didn't classify itself)
+   * propagates as-is — never caught, never swallowed, never turned into a
+   * fabricated "unhealthy" result.
+   */
+  async checkHealth(id: string, options: ConnectionHealthCheckOptions = {}): Promise<ConnectionHealthCheckResult> {
+    const stored = this.#connections.get(id);
+    if (!stored) {
+      throw new ConnectionNotFoundError(id, options.executionId);
+    }
+
+    const factory = this.factories.get(stored.connection.providerType);
+    if (!factory) {
+      throw new ProviderFactoryNotFoundError(stored.connection.providerType, options.executionId);
+    }
+
+    const provider = factory(stored.config);
+    if (!isHealthCheckableProvider(provider)) {
+      return {
+        supported: false,
+        reason: `provider "${provider.name}" does not implement HealthCheckableProvider`,
+      };
+    }
+
+    const health = await provider.checkHealth({ signal: options.signal });
+    return { supported: true, health };
   }
 
   /**

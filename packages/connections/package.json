@@ -1,7 +1,7 @@
 {
   "name": "@aidex/connections",
   "version": "1.0.1",
-  "description": "Aidex Connection Manager — framework-agnostic management of named AI-provider connection configurations, resolved into Provider instances.",
+  "description": "Aidex Connection Manager — framework-agnostic management of named AI-provider connection configurations, resolved into Provider instances, with optional persistence and health-check support.",
   "keywords": [
     "ai",
     "connection",
@@ -51,7 +51,8 @@
     "prepack": "node ../../scripts/assert-pnpm.cjs"
   },
   "dependencies": {
-    "@aidex/core": "workspace:*"
+    "@aidex/core": "workspace:*",
+    "@aidex/providers": "workspace:*"
   },
   "engines": {
     "node": ">=20.19.0",

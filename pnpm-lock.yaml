@@ -360,6 +360,9 @@ importers:
       '@aidex/core':
         specifier: workspace:*
         version: link:../core
+      '@aidex/providers':
+        specifier: workspace:*
+        version: link:../providers
 
   packages/content:
     dependencies:

@@ -19,6 +19,12 @@ export type {
   ModalityInputSupport,
   ModalityAwareProvider,
 } from './capabilities/index.js';
+export type {
+  ProviderHealthState,
+  ProviderHealth,
+  HealthCheckableProvider,
+} from './health/HealthCheckableProvider.js';
+export { isHealthCheckableProvider } from './health/HealthCheckableProvider.js';
 export {
   ProviderError,
   ProviderAuthenticationError,

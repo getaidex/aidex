@@ -9,6 +9,14 @@ import type { ConnectionStore } from '../store/ConnectionStore.js';
 import { InMemoryConnectionStore } from '../store/InMemoryConnectionStore.js';
 import { ConnectionManager } from './ConnectionManager.js';
 import type { RegisterConnectionInput } from '../types/RegisterConnectionInput.js';
+import type { HealthCheckableProvider, ProviderHealth } from '@aidex/providers';
+
+function makeHealthCheckableProvider(
+  name: string,
+  checkHealth: HealthCheckableProvider['checkHealth']
+): HealthCheckableProvider {
+  return { name, async generate(prompt) { return { content: prompt.content }; }, checkHealth };
+}
 
 function makeInput(overrides: Partial<RegisterConnectionInput> = {}): RegisterConnectionInput {
   return {
@@ -768,6 +776,158 @@ describe('ConnectionManager', () => {
 
       expect(manager.get('conn-1')).not.toHaveProperty('config');
       expect(JSON.stringify(manager.list())).not.toContain(SECRET);
+    });
+  });
+
+  describe('checkHealth()', () => {
+    const HEALTHY: ProviderHealth = { state: 'healthy', checkedAt: '2026-08-21T00:00:00.000Z' };
+
+    it('throws ConnectionNotFoundError for an unregistered id', async () => {
+      const manager = new ConnectionManager();
+      await expect(manager.checkHealth('missing')).rejects.toBeInstanceOf(ConnectionNotFoundError);
+    });
+
+    it('attaches options.executionId to ConnectionNotFoundError, matching resolve()\'s convention', async () => {
+      const manager = new ConnectionManager();
+      await expect(manager.checkHealth('missing', { executionId: 'exec-1' })).rejects.toMatchObject({
+        executionId: 'exec-1',
+      });
+    });
+
+    it('throws ProviderFactoryNotFoundError when no factory is registered for the providerType', async () => {
+      const manager = new ConnectionManager();
+      manager.register(makeInput());
+      await expect(manager.checkHealth('conn-1')).rejects.toBeInstanceOf(ProviderFactoryNotFoundError);
+    });
+
+    it('reports supported: false for a provider that does not implement HealthCheckableProvider', async () => {
+      const manager = new ConnectionManager();
+      manager.register(makeInput());
+      manager.registerProviderFactory('gemini', () => makeStubProvider());
+
+      const result = await manager.checkHealth('conn-1');
+
+      expect(result).toMatchObject({ supported: false });
+      if (!result.supported) {
+        expect(result.reason).toContain('does not implement HealthCheckableProvider');
+      }
+    });
+
+    it('reports supported: true with the provider\'s healthy result for a health-capable provider', async () => {
+      const manager = new ConnectionManager();
+      manager.register(makeInput());
+      manager.registerProviderFactory('gemini', () =>
+        makeHealthCheckableProvider('gemini', async () => HEALTHY)
+      );
+
+      const result = await manager.checkHealth('conn-1');
+
+      expect(result).toEqual({ supported: true, health: HEALTHY });
+    });
+
+    it('reports supported: true with an unhealthy/error state exactly as the provider returned it', async () => {
+      const unavailable: ProviderHealth = {
+        state: 'unavailable',
+        detail: 'vendor 503',
+        checkedAt: '2026-08-21T00:00:01.000Z',
+      };
+      const manager = new ConnectionManager();
+      manager.register(makeInput());
+      manager.registerProviderFactory('gemini', () =>
+        makeHealthCheckableProvider('gemini', async () => unavailable)
+      );
+
+      const result = await manager.checkHealth('conn-1');
+
+      expect(result).toEqual({ supported: true, health: unavailable });
+    });
+
+    it('works for a disabled connection — testing a connection is independent of its enabled flag', async () => {
+      const manager = new ConnectionManager();
+      manager.register(makeInput({ enabled: false }));
+      manager.registerProviderFactory('gemini', () =>
+        makeHealthCheckableProvider('gemini', async () => HEALTHY)
+      );
+
+      await expect(manager.checkHealth('conn-1')).resolves.toEqual({ supported: true, health: HEALTHY });
+    });
+
+    it('propagates a rejection from checkHealth() (e.g. cancellation) rather than converting it to a result', async () => {
+      const boom = new Error('cancelled');
+      const manager = new ConnectionManager();
+      manager.register(makeInput());
+      manager.registerProviderFactory('gemini', () =>
+        makeHealthCheckableProvider('gemini', async () => {
+          throw boom;
+        })
+      );
+
+      await expect(manager.checkHealth('conn-1')).rejects.toBe(boom);
+    });
+
+    it('forwards an AbortSignal through to the provider\'s checkHealth()', async () => {
+      const controller = new AbortController();
+      let seenSignal: AbortSignal | undefined;
+      const manager = new ConnectionManager();
+      manager.register(makeInput());
+      manager.registerProviderFactory('gemini', () =>
+        makeHealthCheckableProvider('gemini', async (options) => {
+          seenSignal = options?.signal;
+          return HEALTHY;
+        })
+      );
+
+      await manager.checkHealth('conn-1', { signal: controller.signal });
+
+      expect(seenSignal).toBe(controller.signal);
+    });
+
+    it('never exposes the connection config/secret in the returned result', async () => {
+      const SECRET = 'sk-health-check-secret-1234567890';
+      const manager = new ConnectionManager();
+      manager.register(makeInput({ config: { apiKey: SECRET } }));
+      manager.registerProviderFactory('gemini', () =>
+        makeHealthCheckableProvider('gemini', async () => HEALTHY)
+      );
+
+      const result = await manager.checkHealth('conn-1');
+
+      expect(JSON.stringify(result)).not.toContain(SECRET);
+    });
+
+    it('does not mutate the connection\'s enabled state', async () => {
+      const manager = new ConnectionManager();
+      manager.register(makeInput({ enabled: true }));
+      manager.registerProviderFactory('gemini', () =>
+        makeHealthCheckableProvider('gemini', async () => ({
+          state: 'unavailable' as const,
+          checkedAt: '2026-08-21T00:00:00.000Z',
+        }))
+      );
+
+      await manager.checkHealth('conn-1');
+
+      expect(manager.get('conn-1')?.enabled).toBe(true);
+    });
+
+    it('does not persist anything, even when a store is configured', async () => {
+      const store = new InMemoryConnectionStore();
+      const manager = new ConnectionManager({ store });
+      manager.register(makeInput());
+      manager.registerProviderFactory('gemini', () =>
+        makeHealthCheckableProvider('gemini', async () => HEALTHY)
+      );
+
+      await manager.checkHealth('conn-1');
+
+      expect(await store.list()).toEqual([]);
+    });
+
+    it('coexists with every existing sync method, which remain unaffected by health-check support', () => {
+      const manager = new ConnectionManager();
+      const connection = manager.register(makeInput());
+      expect(connection).toEqual({ id: 'conn-1', providerType: 'gemini', enabled: true, metadata: undefined });
+      expect(manager.list()).toEqual([connection]);
     });
   });
 });
