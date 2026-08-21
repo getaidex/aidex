@@ -86,6 +86,112 @@ describe('OpenAIProvider', () => {
     });
   });
 
+  describe('generateWithTools()', () => {
+    const GET_WEATHER = {
+      name: 'get_weather',
+      description: 'Get current weather',
+      parameters: { type: 'object' as const, properties: { location: { type: 'string' as const } } },
+    };
+    const USER_TURN = { role: 'user' as const, content: [{ type: 'text' as const, text: 'weather in nyc?' }] };
+
+    it('declares the given tools and sends the turn history', async () => {
+      createMock.mockResolvedValue({ model: 'gpt-5-nano', choices: [{ message: { content: 'ok' } }] });
+
+      await new OpenAIProvider({ apiKey: 'test-key' }).generateWithTools([USER_TURN], [GET_WEATHER]);
+
+      expect(createMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tools: [expect.objectContaining({ type: 'function', function: expect.objectContaining({ name: 'get_weather' }) })],
+        }),
+        expect.anything()
+      );
+    });
+
+    it('populates ProviderResponse.toolCalls, parsing JSON arguments, when the model returns a tool_call', async () => {
+      createMock.mockResolvedValue({
+        model: 'gpt-5-nano',
+        choices: [
+          {
+            message: {
+              content: null,
+              tool_calls: [
+                { id: 'call_1', type: 'function', function: { name: 'get_weather', arguments: '{"location":"nyc"}' } },
+              ],
+            },
+          },
+        ],
+      });
+
+      const response = await new OpenAIProvider({ apiKey: 'test-key' }).generateWithTools([USER_TURN], [GET_WEATHER]);
+
+      expect(response.toolCalls).toEqual([
+        { type: 'tool_use', id: 'call_1', name: 'get_weather', input: { location: 'nyc' } },
+      ]);
+    });
+
+    it('still returns a normal text response when the model does not call a tool', async () => {
+      createMock.mockResolvedValue({ model: 'gpt-5-nano', choices: [{ message: { content: 'no tool needed' } }] });
+
+      const response = await new OpenAIProvider({ apiKey: 'test-key' }).generateWithTools([USER_TURN], [GET_WEATHER]);
+
+      expect(response.content).toBe('no tool needed');
+      expect(response.toolCalls).toBeUndefined();
+    });
+
+    it('rejects with ToolCallArgumentsParseError on malformed JSON arguments, not a silently-unparsed string', async () => {
+      const { ToolCallArgumentsParseError } = await import('../tool-calling/errors.js');
+      createMock.mockResolvedValue({
+        model: 'gpt-5-nano',
+        choices: [
+          {
+            message: {
+              content: null,
+              tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'get_weather', arguments: '{bad' } }],
+            },
+          },
+        ],
+      });
+
+      await expect(
+        new OpenAIProvider({ apiKey: 'test-key' }).generateWithTools([USER_TURN], [GET_WEATHER])
+      ).rejects.toBeInstanceOf(ToolCallArgumentsParseError);
+    });
+
+    it('supports a caller sending a tool-result turn as a continuation, one message per result', async () => {
+      createMock.mockResolvedValue({ model: 'gpt-5-nano', choices: [{ message: { content: 'it is sunny' } }] });
+      const assistantTurn = {
+        role: 'assistant' as const,
+        content: [{ type: 'tool_use' as const, id: 'call_1', name: 'get_weather', input: { location: 'nyc' } }],
+      };
+      const toolTurn = {
+        role: 'tool' as const,
+        content: [{ type: 'tool_result' as const, toolUseId: 'call_1', content: '72F and sunny' }],
+      };
+
+      const response = await new OpenAIProvider({ apiKey: 'test-key' }).generateWithTools(
+        [USER_TURN, assistantTurn, toolTurn],
+        [GET_WEATHER]
+      );
+
+      expect(response.content).toBe('it is sunny');
+      expect(createMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          messages: expect.arrayContaining([{ role: 'tool', tool_call_id: 'call_1', content: '72F and sunny' }]),
+        }),
+        expect.anything()
+      );
+    });
+
+    it('translates vendor errors the same way generate() does', async () => {
+      const OpenAIModule = await import('openai');
+      createMock.mockRejectedValue(new OpenAIModule.default.APIError(401, { message: 'bad key' }, 'bad key', undefined));
+
+      await expect(
+        new OpenAIProvider({ apiKey: 'test-key' }).generateWithTools([USER_TURN], [GET_WEATHER])
+      ).rejects.toBeInstanceOf(ProviderAuthenticationError);
+    });
+  });
+
   describe('generate() — error handling', () => {
     it('translates a 401 APIError into ProviderAuthenticationError', async () => {
       const OpenAIModule = await import('openai');
@@ -149,7 +255,7 @@ describe('OpenAIProvider', () => {
   });
 
   describe('getCapabilities()', () => {
-    it('reports only text-generation as supported', () => {
+    it('reports text-generation and function-calling as supported — tool-calling (provider-native/agentic) and structured-output remain false', () => {
       expect(new OpenAIProvider({ apiKey: 'test-key' }).getCapabilities()).toEqual({
         'text-generation': true,
         'structured-output': false,
@@ -158,7 +264,7 @@ describe('OpenAIProvider', () => {
         embeddings: false,
         streaming: false,
         'tool-calling': false,
-        'function-calling': false,
+        'function-calling': true,
         'json-output': false,
         'multimodal-input': false,
         'model-routing': false,

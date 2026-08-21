@@ -7,8 +7,11 @@ import {
   StructuredOutputUnsupportedError,
   StructuredOutputValidationError,
   isStructuredOutputProvider,
+  isToolCallingProvider,
   ProviderCapability,
+  type ConversationTurn,
   type JsonSchema,
+  type ToolDeclaration,
 } from './index.js';
 
 const schema: JsonSchema = {
@@ -78,5 +81,35 @@ describe('@aidex/providers public API (via package barrel)', () => {
   it('exports routing primitives', async () => {
     const mod = await import('./index.js');
     expect(mod.resolveRouting).toBeDefined();
+  });
+
+  it('reports GeminiProvider as FunctionCalling-capable via isToolCallingProvider and getCapabilities, and StubProvider as not', () => {
+    const gemini = new GeminiProvider({ apiKey: 'test-key' });
+    const stub = new StubProvider();
+
+    expect(isToolCallingProvider(gemini)).toBe(true);
+    expect(gemini.getCapabilities()[ProviderCapability.FunctionCalling]).toBe(true);
+    expect(isToolCallingProvider(stub)).toBe(false);
+    expect(stub.getCapabilities()[ProviderCapability.FunctionCalling]).toBe(false);
+  });
+
+  it('ToolDeclaration/ConversationTurn compose through the barrel into a real ToolCallingProvider method call shape', () => {
+    const tool: ToolDeclaration = {
+      name: 'get_weather',
+      description: 'Get current weather',
+      parameters: { type: 'object', properties: { location: { type: 'string' } } },
+    };
+    const turns: readonly ConversationTurn[] = [
+      { role: 'user', content: [{ type: 'text', text: 'weather in nyc?' }] },
+    ];
+    const gemini = new GeminiProvider({ apiKey: 'test-key' });
+
+    expect(turns).toHaveLength(1);
+    expect(isToolCallingProvider(gemini)).toBe(true);
+    // Not invoked — no mocked client in this suite, and the point here is
+    // only that the barrel's exported types/guard compose into a real
+    // ToolCallingProvider call shape (this line is a compile-time check as
+    // much as a runtime one).
+    expect(typeof gemini.generateWithTools).toBe('function');
   });
 });

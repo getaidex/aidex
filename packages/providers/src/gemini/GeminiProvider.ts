@@ -5,7 +5,13 @@ import { GoogleGenAI } from '@google/genai';
 import { AbortedError, rejectOnAbort, throwIfAborted, withTimeoutSignal } from '../shared/withAbort.js';
 import type { ProviderResponseMetadata } from '../shared/ProviderResponseMetadata.js';
 import { translateGeminiError } from './errors.js';
-import { fromGeminiResponse, toGeminiRequest, toGeminiStructuredRequest } from './mapping.js';
+import {
+  fromGeminiResponse,
+  fromGeminiToolCallResponse,
+  toGeminiRequest,
+  toGeminiStructuredRequest,
+  toGeminiToolsRequest,
+} from './mapping.js';
 import {
   ProviderCapability,
   createProviderCapabilities,
@@ -20,6 +26,7 @@ import type {
   StructuredOutputRequest,
   StructuredOutputResult,
 } from '../structured-output/types.js';
+import type { ConversationTurn, ToolCallingProvider, ToolDeclaration } from '../tool-calling/types.js';
 
 export interface GeminiPricing {
   readonly inputPricePerMillion: number;
@@ -38,7 +45,7 @@ export interface GeminiProviderConfig {
 const DEFAULT_MODEL = 'gemini-2.0-flash';
 
 export class GeminiProvider
-  implements Provider, CapableProvider, StructuredOutputProvider, ModalityAwareProvider
+  implements Provider, CapableProvider, StructuredOutputProvider, ModalityAwareProvider, ToolCallingProvider
 {
   readonly name = 'gemini';
 
@@ -46,13 +53,18 @@ export class GeminiProvider
   private readonly model: string;
   private readonly pricing?: GeminiPricing;
   private readonly observability?: ObservabilityBus;
-  // Reflects what generate()/generateStructured()/mapping.ts below actually
-  // wire up today, not the Gemini API's full theoretical surface — flip a
-  // capability to true only once the matching implementation genuinely
-  // exists.
+  // Reflects what generate()/generateStructured()/generateWithTools()/
+  // mapping.ts below actually wire up today, not the Gemini API's full
+  // theoretical surface — flip a capability to true only once the matching
+  // implementation genuinely exists. FunctionCalling (never ToolCalling,
+  // which means Gemini's own built-in/agentic tools) is set because
+  // generateWithTools() genuinely translates caller-supplied
+  // ToolDeclarations into Gemini's functionDeclarations and parses
+  // functionCall responses back — see tool-calling/types.ts.
   private readonly capabilities = createProviderCapabilities([
     ProviderCapability.TextGeneration,
     ProviderCapability.StructuredOutput,
+    ProviderCapability.FunctionCalling,
   ]);
   // Mirrors what toGeminiRequest()/mapping.ts actually accept — inline
   // base64 only, no arbitrary source URL (see mapping.ts's comment on why).
@@ -128,6 +140,34 @@ export class GeminiProvider
     );
 
     return { data, metadata: response.metadata, raw: response.raw };
+  }
+
+  async generateWithTools(
+    turns: readonly ConversationTurn[],
+    tools: readonly ToolDeclaration[],
+    options?: AidexOptions
+  ): Promise<ProviderResponse> {
+    const signal = withTimeoutSignal(options?.timeout, options?.signal);
+    throwIfAborted(signal);
+
+    const request = toGeminiToolsRequest(turns, tools, this.model, signal);
+    const metrics = new ExecutionMetrics();
+    metrics.recordStart();
+
+    let sdkResponse: GenerateContentResponse;
+    try {
+      sdkResponse = await rejectOnAbort(this.client.models.generateContent(request), signal);
+    } catch (error) {
+      metrics.recordEnd();
+      this.recordFailure(metrics, error, options?.executionId);
+      throw error instanceof AbortedError ? error : translateGeminiError(error, this.name);
+    }
+
+    metrics.recordEnd();
+    const response = fromGeminiToolCallResponse(sdkResponse, this.name, this.model);
+    this.recordSuccess(metrics, response, options?.executionId);
+
+    return response;
   }
 
   getCapabilities(): ProviderCapabilities {

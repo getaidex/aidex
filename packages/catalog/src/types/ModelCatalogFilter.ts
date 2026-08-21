@@ -13,6 +13,7 @@ export interface ModelCatalogFilter {
   readonly providerType?: string;
   readonly modalities?: readonly ('text' | 'image' | 'file' | 'audio' | 'video')[];
   readonly structuredOutput?: boolean;
+  /** See ModelCatalogEntry.toolCalling — caller-supplied function calling, not a provider's own built-in/agentic tools. */
   readonly toolCalling?: boolean;
   readonly streaming?: boolean;
   readonly status?: ModelLifecycleStatus;

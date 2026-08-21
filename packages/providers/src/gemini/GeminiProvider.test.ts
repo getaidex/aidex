@@ -240,6 +240,103 @@ describe('GeminiProvider', () => {
     });
   });
 
+  describe('generateWithTools()', () => {
+    const GET_WEATHER = {
+      name: 'get_weather',
+      description: 'Get current weather',
+      parameters: { type: 'object' as const, properties: { location: { type: 'string' as const } } },
+    };
+    const USER_TURN = { role: 'user' as const, content: [{ type: 'text' as const, text: 'weather in nyc?' }] };
+
+    it('declares the given tools and sends the turn history', async () => {
+      generateContentMock.mockResolvedValue({ text: 'ok', candidates: [] });
+      const provider = new GeminiProvider({ apiKey: 'test-key' });
+
+      await provider.generateWithTools([USER_TURN], [GET_WEATHER]);
+
+      expect(generateContentMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          contents: [{ role: 'user', parts: [{ text: 'weather in nyc?' }] }],
+          config: expect.objectContaining({
+            tools: [{ functionDeclarations: [expect.objectContaining({ name: 'get_weather' })] }],
+          }),
+        })
+      );
+    });
+
+    it('populates ProviderResponse.toolCalls when the model returns a functionCall', async () => {
+      generateContentMock.mockResolvedValue({
+        text: '',
+        modelVersion: 'gemini-2.0-flash',
+        candidates: [{ content: { parts: [{ functionCall: { id: 'call_1', name: 'get_weather', args: { location: 'nyc' } } }] } }],
+      });
+      const provider = new GeminiProvider({ apiKey: 'test-key' });
+
+      const response = await provider.generateWithTools([USER_TURN], [GET_WEATHER]);
+
+      expect(response.toolCalls).toEqual([
+        { type: 'tool_use', id: 'call_1', name: 'get_weather', input: { location: 'nyc' } },
+      ]);
+    });
+
+    it('still returns a normal text response when the model does not call a tool', async () => {
+      generateContentMock.mockResolvedValue({ text: 'no tool needed', candidates: [] });
+      const provider = new GeminiProvider({ apiKey: 'test-key' });
+
+      const response = await provider.generateWithTools([USER_TURN], [GET_WEATHER]);
+
+      expect(response.content).toBe('no tool needed');
+      expect(response.toolCalls).toBeUndefined();
+    });
+
+    it('supports a caller sending a tool-result turn as a continuation', async () => {
+      generateContentMock.mockResolvedValue({ text: 'it is sunny', candidates: [] });
+      const provider = new GeminiProvider({ apiKey: 'test-key' });
+      const assistantTurn = {
+        role: 'assistant' as const,
+        content: [{ type: 'tool_use' as const, id: 'call_1', name: 'get_weather', input: { location: 'nyc' } }],
+      };
+      const toolTurn = {
+        role: 'tool' as const,
+        content: [{ type: 'tool_result' as const, toolUseId: 'call_1', content: '72F and sunny' }],
+      };
+
+      const response = await provider.generateWithTools([USER_TURN, assistantTurn, toolTurn], [GET_WEATHER]);
+
+      expect(response.content).toBe('it is sunny');
+      expect(generateContentMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          contents: [
+            { role: 'user', parts: [{ text: 'weather in nyc?' }] },
+            { role: 'model', parts: [{ functionCall: { id: 'call_1', name: 'get_weather', args: { location: 'nyc' } } }] },
+            { role: 'user', parts: [{ functionResponse: { id: 'call_1', response: { output: '72F and sunny' } } }] },
+          ],
+        })
+      );
+    });
+
+    it('translates vendor errors the same way generate() does', async () => {
+      generateContentMock.mockRejectedValue(new ApiError({ message: 'bad key', status: 401 }));
+      const provider = new GeminiProvider({ apiKey: 'test-key' });
+
+      await expect(provider.generateWithTools([USER_TURN], [GET_WEATHER])).rejects.toBeInstanceOf(
+        ProviderAuthenticationError
+      );
+    });
+
+    it('records provider/duration observability on a successful call', async () => {
+      generateContentMock.mockResolvedValue({ text: 'ok', candidates: [] });
+      const bus = new ObservabilityBus();
+      const events: { event: string }[] = [];
+      bus.subscribe((e) => events.push(e));
+      const provider = new GeminiProvider({ apiKey: 'test-key', observability: bus });
+
+      await provider.generateWithTools([USER_TURN], [GET_WEATHER]);
+
+      expect(events.map((e) => e.event)).toEqual(expect.arrayContaining(['provider', 'duration']));
+    });
+  });
+
   describe('generate() — error handling (translation)', () => {
     it('translates an ApiError(401) into ProviderAuthenticationError', async () => {
       const apiError = new ApiError({ message: 'bad key', status: 401 });
@@ -522,7 +619,7 @@ describe('GeminiProvider', () => {
   });
 
   describe('getCapabilities()', () => {
-    it('reports text-generation and structured-output as supported — nothing else is wired up today', () => {
+    it('reports text-generation, structured-output, and function-calling as supported — tool-calling (provider-native/agentic) remains false', () => {
       const provider = new GeminiProvider({ apiKey: 'test-key' });
 
       expect(provider.getCapabilities()).toEqual({
@@ -533,7 +630,7 @@ describe('GeminiProvider', () => {
         embeddings: false,
         streaming: false,
         'tool-calling': false,
-        'function-calling': false,
+        'function-calling': true,
         'json-output': false,
         'multimodal-input': false,
         'model-routing': false,
@@ -551,13 +648,15 @@ describe('GeminiProvider', () => {
       expect(Object.isFrozen(first)).toBe(true);
     });
 
-    it('does not share its capability object instance with StubProvider', async () => {
+    it('does not share its capability object instance with StubProvider, though both report the same capability vocabulary', async () => {
       const { StubProvider } = await import('../stub/StubProvider.js');
       const geminiProvider = new GeminiProvider({ apiKey: 'test-key' });
       const stubProvider = new StubProvider();
 
       expect(geminiProvider.getCapabilities()).not.toBe(stubProvider.getCapabilities());
-      expect(geminiProvider.getCapabilities()).toEqual(stubProvider.getCapabilities());
+      expect(Object.keys(geminiProvider.getCapabilities()).sort()).toEqual(
+        Object.keys(stubProvider.getCapabilities()).sort()
+      );
     });
   });
 

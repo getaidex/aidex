@@ -30,6 +30,17 @@ export interface ModelCatalogEntry {
   readonly aliases?: readonly string[];
   readonly modalities: ModalityCapabilities;
   readonly structuredOutput: boolean;
+  /**
+   * Caller-supplied function/tool calling — whether this model/provider
+   * pairing genuinely implements @aidex/providers' ToolCallingProvider
+   * (ProviderCapability.FunctionCalling: the model can be given caller-
+   * defined function schemas and requests they be invoked, returning
+   * structured tool_use calls for the caller to resolve). This is
+   * deliberately not ProviderCapability.ToolCalling, which means a
+   * provider's own built-in/agentic tools (e.g. code execution, retrieval)
+   * — something Aidex has no visibility into and this field says nothing
+   * about.
+   */
   readonly toolCalling: boolean;
   readonly streaming: boolean;
   readonly contextWindowTokens: number;

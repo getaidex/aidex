@@ -59,3 +59,6 @@ export type { StructuredOutputOptions } from './structured-output/StructuredOutp
  * anywhere in Aidex — resolves the Milestone 4 schema-validator deferral.
  */
 export { validateAgainstSchema } from './structured-output/validateJsonSchema.js';
+export type { ToolDeclaration, ConversationTurn, ToolCallingProvider } from './tool-calling/types.js';
+export { isToolCallingProvider } from './tool-calling/types.js';
+export { ToolCallArgumentsParseError } from './tool-calling/errors.js';

@@ -1,7 +1,14 @@
 import type { GenerateContentResponse } from '@google/genai';
 import { describe, expect, it } from 'vitest';
+import type { ConversationTurn, ToolDeclaration } from '../tool-calling/types.js';
 import { UnsupportedContentError } from '../shared/errors.js';
-import { fromGeminiResponse, toGeminiRequest } from './mapping.js';
+import { fromGeminiResponse, fromGeminiToolCallResponse, toGeminiRequest, toGeminiToolsRequest } from './mapping.js';
+
+const GET_WEATHER: ToolDeclaration = {
+  name: 'get_weather',
+  description: 'Get current weather for a location',
+  parameters: { type: 'object', properties: { location: { type: 'string' } }, required: ['location'] },
+};
 
 describe('toGeminiRequest', () => {
   it('maps prompt.content to contents and passes the model through', () => {
@@ -194,6 +201,174 @@ describe('fromGeminiResponse', () => {
 
     const response = fromGeminiResponse(sdkResponse, { content: 'q' }, 'gemini', 'gemini-2.0-flash');
 
+    expect(response.raw).toBe(sdkResponse);
+  });
+});
+
+describe('toGeminiToolsRequest', () => {
+  const USER_TURN: ConversationTurn = { role: 'user', content: [{ type: 'text', text: 'what is the weather?' }] };
+
+  it('maps a single user turn and declares the given tool as a functionDeclaration', () => {
+    const request = toGeminiToolsRequest([USER_TURN], [GET_WEATHER], 'gemini-2.0-flash');
+
+    expect(request).toEqual({
+      model: 'gemini-2.0-flash',
+      contents: [{ role: 'user', parts: [{ text: 'what is the weather?' }] }],
+      config: {
+        tools: [
+          {
+            functionDeclarations: [
+              {
+                name: 'get_weather',
+                description: 'Get current weather for a location',
+                parametersJsonSchema: GET_WEATHER.parameters,
+              },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
+  it('omits tools from config entirely when none are given', () => {
+    const request = toGeminiToolsRequest([USER_TURN], [], 'gemini-2.0-flash');
+    expect(request.config).toBeUndefined();
+  });
+
+  it('maps an assistant turn to role "model"', () => {
+    const assistantTurn: ConversationTurn = {
+      role: 'assistant',
+      content: [{ type: 'tool_use', id: 'call_0', name: 'get_weather', input: { location: 'nyc' } }],
+    };
+
+    const request = toGeminiToolsRequest([USER_TURN, assistantTurn], [GET_WEATHER], 'gemini-2.0-flash');
+
+    expect(request.contents).toEqual([
+      { role: 'user', parts: [{ text: 'what is the weather?' }] },
+      {
+        role: 'model',
+        parts: [{ functionCall: { id: 'call_0', name: 'get_weather', args: { location: 'nyc' } } }],
+      },
+    ]);
+  });
+
+  it('maps a tool-result turn to role "user" carrying a functionResponse part, correlated by id', () => {
+    const toolTurn: ConversationTurn = {
+      role: 'tool',
+      content: [{ type: 'tool_result', toolUseId: 'call_0', content: '72F and sunny' }],
+    };
+
+    const request = toGeminiToolsRequest([USER_TURN, toolTurn], [GET_WEATHER], 'gemini-2.0-flash');
+
+    expect(request.contents).toEqual([
+      { role: 'user', parts: [{ text: 'what is the weather?' }] },
+      { role: 'user', parts: [{ functionResponse: { id: 'call_0', response: { output: '72F and sunny' } } }] },
+    ]);
+  });
+
+  it('maps a tool_result with isError:true onto a functionResponse error field', () => {
+    const toolTurn: ConversationTurn = {
+      role: 'tool',
+      content: [{ type: 'tool_result', toolUseId: 'call_0', content: 'location not found', isError: true }],
+    };
+
+    const request = toGeminiToolsRequest([toolTurn], [], 'gemini-2.0-flash');
+
+    expect(request.contents).toEqual([
+      { role: 'user', parts: [{ functionResponse: { id: 'call_0', response: { error: 'location not found' } } }] },
+    ]);
+  });
+
+  it('attaches the abort signal onto config.abortSignal alongside tools', () => {
+    const controller = new AbortController();
+    const request = toGeminiToolsRequest([USER_TURN], [GET_WEATHER], 'gemini-2.0-flash', controller.signal);
+    expect(request.config?.abortSignal).toBe(controller.signal);
+  });
+});
+
+describe('fromGeminiToolCallResponse', () => {
+  it('parses a single functionCall part into ProviderResponse.toolCalls', () => {
+    const sdkResponse = {
+      text: '',
+      modelVersion: 'gemini-2.0-flash',
+      candidates: [
+        {
+          content: {
+            parts: [{ functionCall: { id: 'call_1', name: 'get_weather', args: { location: 'nyc' } } }],
+          },
+        },
+      ],
+    } as unknown as GenerateContentResponse;
+
+    const response = fromGeminiToolCallResponse(sdkResponse, 'gemini', 'gemini-2.0-flash');
+
+    expect(response.toolCalls).toEqual([
+      { type: 'tool_use', id: 'call_1', name: 'get_weather', input: { location: 'nyc' } },
+    ]);
+  });
+
+  it('synthesizes a deterministic positional id when Gemini omits FunctionCall.id', () => {
+    const sdkResponse = {
+      text: '',
+      candidates: [{ content: { parts: [{ functionCall: { name: 'get_weather', args: {} } }] } }],
+    } as unknown as GenerateContentResponse;
+
+    const response = fromGeminiToolCallResponse(sdkResponse, 'gemini', 'gemini-2.0-flash');
+
+    expect(response.toolCalls?.[0].id).toBe('call_0');
+  });
+
+  it('parses multiple functionCall parts from one response, all in order', () => {
+    const sdkResponse = {
+      text: '',
+      candidates: [
+        {
+          content: {
+            parts: [
+              { functionCall: { name: 'get_weather', args: { location: 'nyc' } } },
+              { functionCall: { name: 'get_time', args: { location: 'nyc' } } },
+            ],
+          },
+        },
+      ],
+    } as unknown as GenerateContentResponse;
+
+    const response = fromGeminiToolCallResponse(sdkResponse, 'gemini', 'gemini-2.0-flash');
+
+    expect(response.toolCalls).toEqual([
+      { type: 'tool_use', id: 'call_0', name: 'get_weather', input: { location: 'nyc' } },
+      { type: 'tool_use', id: 'call_1', name: 'get_time', input: { location: 'nyc' } },
+    ]);
+  });
+
+  it('leaves toolCalls undefined and content populated for a normal text-only response', () => {
+    const sdkResponse = {
+      text: 'the weather is nice',
+      candidates: [{ content: { parts: [{ text: 'the weather is nice' }] } }],
+    } as unknown as GenerateContentResponse;
+
+    const response = fromGeminiToolCallResponse(sdkResponse, 'gemini', 'gemini-2.0-flash');
+
+    expect(response.content).toBe('the weather is nice');
+    expect(response.toolCalls).toBeUndefined();
+  });
+
+  it('sets provider/requestedModel/actualModel metadata', () => {
+    const sdkResponse = { text: '', modelVersion: 'gemini-2.0-flash', candidates: [] } as unknown as GenerateContentResponse;
+
+    const response = fromGeminiToolCallResponse(sdkResponse, 'gemini', 'gemini-2.0-flash');
+
+    expect(response.metadata).toMatchObject({
+      provider: 'gemini',
+      model: 'gemini-2.0-flash',
+      requestedModel: 'gemini-2.0-flash',
+      actualModel: 'gemini-2.0-flash',
+    });
+  });
+
+  it('keeps the full native SDK response on raw', () => {
+    const sdkResponse = { text: '', candidates: [] } as unknown as GenerateContentResponse;
+    const response = fromGeminiToolCallResponse(sdkResponse, 'gemini', 'gemini-2.0-flash');
     expect(response.raw).toBe(sdkResponse);
   });
 });

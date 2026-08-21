@@ -89,6 +89,109 @@ describe('ClaudeProvider', () => {
     });
   });
 
+  describe('generateWithTools()', () => {
+    const GET_WEATHER = {
+      name: 'get_weather',
+      description: 'Get current weather',
+      parameters: { type: 'object' as const, properties: { location: { type: 'string' as const } } },
+    };
+    const USER_TURN = { role: 'user' as const, content: [{ type: 'text' as const, text: 'weather in nyc?' }] };
+
+    it('declares the given tools and sends the turn history', async () => {
+      createMock.mockResolvedValue({
+        id: 'msg_1',
+        model: 'claude-haiku-4-5-20251001',
+        content: [{ type: 'text', text: 'ok' }],
+      });
+
+      await new ClaudeProvider({ apiKey: 'test-key' }).generateWithTools([USER_TURN], [GET_WEATHER]);
+
+      expect(createMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tools: [expect.objectContaining({ name: 'get_weather' })],
+        }),
+        expect.anything()
+      );
+    });
+
+    it('populates ProviderResponse.toolCalls when the model returns a tool_use block', async () => {
+      createMock.mockResolvedValue({
+        id: 'msg_1',
+        model: 'claude-haiku-4-5-20251001',
+        content: [{ type: 'tool_use', id: 'toolu_1', name: 'get_weather', input: { location: 'nyc' } }],
+      });
+
+      const response = await new ClaudeProvider({ apiKey: 'test-key' }).generateWithTools([USER_TURN], [GET_WEATHER]);
+
+      expect(response.toolCalls).toEqual([
+        { type: 'tool_use', id: 'toolu_1', name: 'get_weather', input: { location: 'nyc' } },
+      ]);
+    });
+
+    it('still returns a normal text response when the model does not call a tool', async () => {
+      createMock.mockResolvedValue({
+        id: 'msg_1',
+        model: 'claude-haiku-4-5-20251001',
+        content: [{ type: 'text', text: 'no tool needed' }],
+      });
+
+      const response = await new ClaudeProvider({ apiKey: 'test-key' }).generateWithTools([USER_TURN], [GET_WEATHER]);
+
+      expect(response.content).toBe('no tool needed');
+      expect(response.toolCalls).toBeUndefined();
+    });
+
+    it('supports a caller sending a tool-result turn as a continuation', async () => {
+      createMock.mockResolvedValue({
+        id: 'msg_2',
+        model: 'claude-haiku-4-5-20251001',
+        content: [{ type: 'text', text: 'it is sunny' }],
+      });
+      const assistantTurn = {
+        role: 'assistant' as const,
+        content: [{ type: 'tool_use' as const, id: 'toolu_1', name: 'get_weather', input: { location: 'nyc' } }],
+      };
+      const toolTurn = {
+        role: 'tool' as const,
+        content: [{ type: 'tool_result' as const, toolUseId: 'toolu_1', content: '72F and sunny' }],
+      };
+
+      const response = await new ClaudeProvider({ apiKey: 'test-key' }).generateWithTools(
+        [USER_TURN, assistantTurn, toolTurn],
+        [GET_WEATHER]
+      );
+
+      expect(response.content).toBe('it is sunny');
+      expect(createMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          messages: [
+            { role: 'user', content: [{ type: 'text', text: 'weather in nyc?' }] },
+            {
+              role: 'assistant',
+              content: [{ type: 'tool_use', id: 'toolu_1', name: 'get_weather', input: { location: 'nyc' } }],
+            },
+            {
+              role: 'user',
+              content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content: '72F and sunny' }],
+            },
+          ],
+        }),
+        expect.anything()
+      );
+    });
+
+    it('translates vendor errors the same way generate() does', async () => {
+      const AnthropicModule = await import('@anthropic-ai/sdk');
+      createMock.mockRejectedValue(
+        new AnthropicModule.default.APIError(401, { message: 'bad key' }, 'bad key', undefined)
+      );
+
+      await expect(
+        new ClaudeProvider({ apiKey: 'test-key' }).generateWithTools([USER_TURN], [GET_WEATHER])
+      ).rejects.toBeInstanceOf(ProviderAuthenticationError);
+    });
+  });
+
   describe('generate() — error handling', () => {
     it('translates a 401 APIError into ProviderAuthenticationError', async () => {
       const AnthropicModule = await import('@anthropic-ai/sdk');
@@ -127,7 +230,7 @@ describe('ClaudeProvider', () => {
   });
 
   describe('getCapabilities()', () => {
-    it('reports only text-generation as supported', () => {
+    it('reports text-generation and function-calling as supported — tool-calling (provider-native/agentic) and structured-output remain false', () => {
       expect(new ClaudeProvider({ apiKey: 'test-key' }).getCapabilities()).toEqual({
         'text-generation': true,
         'structured-output': false,
@@ -136,7 +239,7 @@ describe('ClaudeProvider', () => {
         embeddings: false,
         streaming: false,
         'tool-calling': false,
-        'function-calling': false,
+        'function-calling': true,
         'json-output': false,
         'multimodal-input': false,
         'model-routing': false,

@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { UnsupportedContentError } from '../shared/errors.js';
-import { fromClaudeResponse, toClaudeRequest } from './mapping.js';
+import type { ConversationTurn, ToolDeclaration } from '../tool-calling/types.js';
+import {
+  fromClaudeResponse,
+  fromClaudeToolResponse,
+  toClaudeRequest,
+  toClaudeToolsRequest,
+} from './mapping.js';
 import type Anthropic from '@anthropic-ai/sdk';
+
+const GET_WEATHER: ToolDeclaration = {
+  name: 'get_weather',
+  description: 'Get current weather for a location',
+  parameters: { type: 'object', properties: { location: { type: 'string' } }, required: ['location'] },
+};
 
 describe('toClaudeRequest', () => {
   it('maps prompt.content into a single user message with model and max_tokens', () => {
@@ -151,5 +163,128 @@ describe('fromClaudeResponse', () => {
   it('populates raw with the full native SDK response', () => {
     const response = fromClaudeResponse(baseResponse, { content: 'hi' }, 'claude', 'claude-haiku-4-5-20251001');
     expect(response.raw).toBe(baseResponse);
+  });
+});
+
+describe('toClaudeToolsRequest', () => {
+  const USER_TURN: ConversationTurn = { role: 'user', content: [{ type: 'text', text: 'what is the weather?' }] };
+
+  it('maps a single user turn and declares the given tool as name/description/input_schema', () => {
+    const request = toClaudeToolsRequest([USER_TURN], [GET_WEATHER], 'claude-haiku-4-5-20251001', 1024);
+
+    expect(request).toEqual({
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 1024,
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'what is the weather?' }] }],
+      tools: [
+        {
+          name: 'get_weather',
+          description: 'Get current weather for a location',
+          input_schema: { type: 'object', properties: { location: { type: 'string' } }, required: ['location'] },
+        },
+      ],
+    });
+  });
+
+  it('omits tools entirely when none are given', () => {
+    const request = toClaudeToolsRequest([USER_TURN], [], 'claude-haiku-4-5-20251001', 1024);
+    expect(request.tools).toBeUndefined();
+  });
+
+  it('maps an assistant turn with a tool_use part to a tool_use content block', () => {
+    const assistantTurn: ConversationTurn = {
+      role: 'assistant',
+      content: [{ type: 'tool_use', id: 'toolu_1', name: 'get_weather', input: { location: 'nyc' } }],
+    };
+
+    const request = toClaudeToolsRequest([USER_TURN, assistantTurn], [GET_WEATHER], 'claude-haiku-4-5-20251001', 1024);
+
+    expect(request.messages[1]).toEqual({
+      role: 'assistant',
+      content: [{ type: 'tool_use', id: 'toolu_1', name: 'get_weather', input: { location: 'nyc' } }],
+    });
+  });
+
+  it('maps a tool-result turn to a user-role message with a tool_result block, preserving the id', () => {
+    const toolTurn: ConversationTurn = {
+      role: 'tool',
+      content: [{ type: 'tool_result', toolUseId: 'toolu_1', content: '72F and sunny' }],
+    };
+
+    const request = toClaudeToolsRequest([toolTurn], [], 'claude-haiku-4-5-20251001', 1024);
+
+    expect(request.messages).toEqual([
+      { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content: '72F and sunny' }] },
+    ]);
+  });
+
+  it('supports multiple tool_result blocks in a single tool turn', () => {
+    const toolTurn: ConversationTurn = {
+      role: 'tool',
+      content: [
+        { type: 'tool_result', toolUseId: 'toolu_1', content: '72F and sunny' },
+        { type: 'tool_result', toolUseId: 'toolu_2', content: 'clear skies', isError: false },
+      ],
+    };
+
+    const request = toClaudeToolsRequest([toolTurn], [], 'claude-haiku-4-5-20251001', 1024);
+
+    expect(request.messages[0].content).toEqual([
+      { type: 'tool_result', tool_use_id: 'toolu_1', content: '72F and sunny' },
+      { type: 'tool_result', tool_use_id: 'toolu_2', content: 'clear skies', is_error: false },
+    ]);
+  });
+});
+
+describe('fromClaudeToolResponse', () => {
+  it('parses a single tool_use block into ProviderResponse.toolCalls, preserving the id', () => {
+    const sdkResponse = {
+      model: 'claude-haiku-4-5-20251001',
+      stop_reason: 'tool_use',
+      content: [{ type: 'tool_use', id: 'toolu_1', name: 'get_weather', input: { location: 'nyc' } }],
+    } as unknown as Anthropic.Message;
+
+    const response = fromClaudeToolResponse(sdkResponse, 'claude', 'claude-haiku-4-5-20251001');
+
+    expect(response.toolCalls).toEqual([
+      { type: 'tool_use', id: 'toolu_1', name: 'get_weather', input: { location: 'nyc' } },
+    ]);
+  });
+
+  it('parses multiple tool_use blocks from one response, all in order', () => {
+    const sdkResponse = {
+      model: 'claude-haiku-4-5-20251001',
+      content: [
+        { type: 'tool_use', id: 'toolu_1', name: 'get_weather', input: { location: 'nyc' } },
+        { type: 'tool_use', id: 'toolu_2', name: 'get_time', input: { location: 'nyc' } },
+      ],
+    } as unknown as Anthropic.Message;
+
+    const response = fromClaudeToolResponse(sdkResponse, 'claude', 'claude-haiku-4-5-20251001');
+
+    expect(response.toolCalls?.map((c) => c.id)).toEqual(['toolu_1', 'toolu_2']);
+  });
+
+  it('leaves toolCalls undefined and content populated for a normal text-only response', () => {
+    const sdkResponse = {
+      model: 'claude-haiku-4-5-20251001',
+      content: [{ type: 'text', text: 'the weather is nice' }],
+    } as unknown as Anthropic.Message;
+
+    const response = fromClaudeToolResponse(sdkResponse, 'claude', 'claude-haiku-4-5-20251001');
+
+    expect(response.content).toBe('the weather is nice');
+    expect(response.toolCalls).toBeUndefined();
+  });
+
+  it('keeps the full native SDK response on raw', () => {
+    const sdkResponse = {
+      model: 'claude-haiku-4-5-20251001',
+      content: [{ type: 'text', text: 'ok' }],
+    } as unknown as Anthropic.Message;
+
+    const response = fromClaudeToolResponse(sdkResponse, 'claude', 'claude-haiku-4-5-20251001');
+
+    expect(response.raw).toBe(sdkResponse);
   });
 });

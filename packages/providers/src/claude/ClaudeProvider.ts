@@ -4,7 +4,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { AbortedError, rejectOnAbort, throwIfAborted, withTimeoutSignal } from '../shared/withAbort.js';
 import type { ProviderResponseMetadata } from '../shared/ProviderResponseMetadata.js';
 import { translateClaudeError } from './errors.js';
-import { fromClaudeResponse, toClaudeRequest } from './mapping.js';
+import { fromClaudeResponse, fromClaudeToolResponse, toClaudeRequest, toClaudeToolsRequest } from './mapping.js';
 import {
   ProviderCapability,
   createProviderCapabilities,
@@ -13,6 +13,7 @@ import {
   type ModalityAwareProvider,
   type ModalityCapabilities,
 } from '../capabilities/index.js';
+import type { ConversationTurn, ToolCallingProvider, ToolDeclaration } from '../tool-calling/types.js';
 
 export interface ClaudePricing {
   readonly inputPricePerMillion: number;
@@ -31,7 +32,7 @@ export interface ClaudeProviderConfig {
 const DEFAULT_MODEL = 'claude-haiku-4-5-20251001';
 const DEFAULT_MAX_OUTPUT_TOKENS = 1024;
 
-export class ClaudeProvider implements Provider, CapableProvider, ModalityAwareProvider {
+export class ClaudeProvider implements Provider, CapableProvider, ModalityAwareProvider, ToolCallingProvider {
   readonly name = 'claude';
 
   private readonly client: Anthropic;
@@ -39,7 +40,15 @@ export class ClaudeProvider implements Provider, CapableProvider, ModalityAwareP
   private readonly maxOutputTokens: number;
   private readonly pricing?: ClaudePricing;
   private readonly observability?: ObservabilityBus;
-  private readonly capabilities = createProviderCapabilities([ProviderCapability.TextGeneration]);
+  // FunctionCalling (never ToolCalling, which means a provider's own
+  // built-in/agentic tools) is set because generateWithTools() genuinely
+  // translates caller-supplied ToolDeclarations into Claude's tools/
+  // input_schema shape and parses tool_use blocks back — see
+  // tool-calling/types.ts.
+  private readonly capabilities = createProviderCapabilities([
+    ProviderCapability.TextGeneration,
+    ProviderCapability.FunctionCalling,
+  ]);
   // Mirrors what toClaudeRequest()/mapping.ts actually accept.
   private readonly modalityCapabilities: ModalityCapabilities = {
     text: { supported: true },
@@ -76,6 +85,34 @@ export class ClaudeProvider implements Provider, CapableProvider, ModalityAwareP
 
     metrics.recordEnd();
     const response = fromClaudeResponse(sdkResponse, prompt, this.name, this.model);
+    this.recordSuccess(metrics, response, options?.executionId);
+
+    return response;
+  }
+
+  async generateWithTools(
+    turns: readonly ConversationTurn[],
+    tools: readonly ToolDeclaration[],
+    options?: AidexOptions
+  ): Promise<ProviderResponse> {
+    const signal = withTimeoutSignal(options?.timeout, options?.signal);
+    throwIfAborted(signal);
+
+    const request = toClaudeToolsRequest(turns, tools, this.model, this.maxOutputTokens);
+    const metrics = new ExecutionMetrics();
+    metrics.recordStart();
+
+    let sdkResponse: Anthropic.Message;
+    try {
+      sdkResponse = await rejectOnAbort(this.client.messages.create(request, { signal }), signal);
+    } catch (error) {
+      metrics.recordEnd();
+      this.recordFailure(metrics, error, options?.executionId);
+      throw error instanceof AbortedError ? error : translateClaudeError(error, this.name);
+    }
+
+    metrics.recordEnd();
+    const response = fromClaudeToolResponse(sdkResponse, this.name, this.model);
     this.recordSuccess(metrics, response, options?.executionId);
 
     return response;

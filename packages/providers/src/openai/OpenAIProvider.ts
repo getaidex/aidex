@@ -4,7 +4,7 @@ import OpenAI from 'openai';
 import { AbortedError, rejectOnAbort, throwIfAborted, withTimeoutSignal } from '../shared/withAbort.js';
 import type { ProviderResponseMetadata } from '../shared/ProviderResponseMetadata.js';
 import { translateOpenAIError } from './errors.js';
-import { fromOpenAIResponse, toOpenAIRequest } from './mapping.js';
+import { fromOpenAIResponse, fromOpenAIToolResponse, toOpenAIRequest, toOpenAIToolsRequest } from './mapping.js';
 import {
   ProviderCapability,
   createProviderCapabilities,
@@ -13,6 +13,7 @@ import {
   type ModalityAwareProvider,
   type ModalityCapabilities,
 } from '../capabilities/index.js';
+import type { ConversationTurn, ToolCallingProvider, ToolDeclaration } from '../tool-calling/types.js';
 
 export interface OpenAIPricing {
   readonly inputPricePerMillion: number;
@@ -30,7 +31,7 @@ export interface OpenAIProviderConfig {
 
 const DEFAULT_MODEL = 'gpt-5-nano';
 
-export class OpenAIProvider implements Provider, CapableProvider, ModalityAwareProvider {
+export class OpenAIProvider implements Provider, CapableProvider, ModalityAwareProvider, ToolCallingProvider {
   readonly name = 'openai';
 
   private client?: OpenAI;
@@ -38,7 +39,15 @@ export class OpenAIProvider implements Provider, CapableProvider, ModalityAwareP
   private readonly model: string;
   private readonly pricing?: OpenAIPricing;
   private readonly observability?: ObservabilityBus;
-  private readonly capabilities = createProviderCapabilities([ProviderCapability.TextGeneration]);
+  // FunctionCalling (never ToolCalling, which means a provider's own
+  // built-in/agentic tools) is set because generateWithTools() genuinely
+  // translates caller-supplied ToolDeclarations into OpenAI's tools/
+  // function schema and parses tool_calls responses back — see
+  // tool-calling/types.ts.
+  private readonly capabilities = createProviderCapabilities([
+    ProviderCapability.TextGeneration,
+    ProviderCapability.FunctionCalling,
+  ]);
   // Mirrors what toOpenAIRequest()/mapping.ts actually accept.
   private readonly modalityCapabilities: ModalityCapabilities = {
     text: { supported: true },
@@ -81,6 +90,34 @@ export class OpenAIProvider implements Provider, CapableProvider, ModalityAwareP
 
     metrics.recordEnd();
     const response = fromOpenAIResponse(sdkResponse, prompt, this.name, this.model);
+    this.recordSuccess(metrics, response, options?.executionId);
+
+    return response;
+  }
+
+  async generateWithTools(
+    turns: readonly ConversationTurn[],
+    tools: readonly ToolDeclaration[],
+    options?: AidexOptions
+  ): Promise<ProviderResponse> {
+    const signal = withTimeoutSignal(options?.timeout, options?.signal);
+    throwIfAborted(signal);
+
+    const request = toOpenAIToolsRequest(turns, tools, this.model);
+    const metrics = new ExecutionMetrics();
+    metrics.recordStart();
+
+    let sdkResponse: OpenAI.Chat.Completions.ChatCompletion;
+    try {
+      sdkResponse = await rejectOnAbort(this.getClient().chat.completions.create(request, { signal }), signal);
+    } catch (error) {
+      metrics.recordEnd();
+      this.recordFailure(metrics, error, options?.executionId);
+      throw error instanceof AbortedError ? error : translateOpenAIError(error, this.name);
+    }
+
+    metrics.recordEnd();
+    const response = fromOpenAIToolResponse(sdkResponse, this.name, this.model);
     this.recordSuccess(metrics, response, options?.executionId);
 
     return response;
