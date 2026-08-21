@@ -1,7 +1,9 @@
 import type { ContentPart, Prompt } from '@aidex/core';
+import type { JsonSchema } from '@aidex/providers';
 import { describe, expect, it } from 'vitest';
 import { composeGuardrails } from './compose.js';
 import { MimeAllowlistGuardrail } from './guardrails/MimeAllowlistGuardrail.js';
+import { SchemaValidatorGuardrail } from './guardrails/SchemaValidatorGuardrail.js';
 import { SizeLimitGuardrail } from './guardrails/SizeLimitGuardrail.js';
 import type { GuardrailContext } from './types.js';
 
@@ -76,5 +78,51 @@ describe('SizeLimitGuardrail + MimeAllowlistGuardrail composed', () => {
     );
 
     expect(outcome.result).toEqual({ decision: 'allow' });
+  });
+});
+
+/**
+ * SizeLimitGuardrail + SchemaValidatorGuardrail composed at the output
+ * stage — the two guardrails a structured-output request would actually
+ * configure together: bound the response size, then validate it's
+ * schema-conformant JSON. Proves the Milestone 10 guardrail composes with
+ * an existing Milestone-Guardrails built-in, not just in isolation.
+ */
+describe('SizeLimitGuardrail + SchemaValidatorGuardrail composed (output stage)', () => {
+  const OUTPUT_CONTEXT: GuardrailContext = { executionId: 'exec-structured', stage: 'output' };
+  const SCHEMA: JsonSchema = {
+    type: 'object',
+    properties: { answer: { type: 'string' } },
+    required: ['answer'],
+  };
+
+  it('allows a small, schema-conformant response', async () => {
+    const outcome = await composeGuardrails(
+      [new SizeLimitGuardrail({ maxTotalBytes: 1000 }), new SchemaValidatorGuardrail({ schema: SCHEMA })],
+      JSON.stringify({ answer: 'yes' }),
+      OUTPUT_CONTEXT
+    );
+
+    expect(outcome.result).toEqual({ decision: 'allow' });
+  });
+
+  it('denies at the size stage before schema validation even runs, for an oversized response', async () => {
+    const outcome = await composeGuardrails(
+      [new SizeLimitGuardrail({ maxTotalBytes: 5 }), new SchemaValidatorGuardrail({ schema: SCHEMA })],
+      JSON.stringify({ answer: 'a much longer response than the byte limit allows' }),
+      OUTPUT_CONTEXT
+    );
+
+    expect(outcome.result).toMatchObject({ decision: 'deny', code: 'content_too_large' });
+  });
+
+  it('denies at the schema stage for a response within the size limit but violating the schema', async () => {
+    const outcome = await composeGuardrails(
+      [new SizeLimitGuardrail({ maxTotalBytes: 1000 }), new SchemaValidatorGuardrail({ schema: SCHEMA })],
+      JSON.stringify({ wrong: 'field' }),
+      OUTPUT_CONTEXT
+    );
+
+    expect(outcome.result).toMatchObject({ decision: 'deny', code: 'schema_validation_failed' });
   });
 });

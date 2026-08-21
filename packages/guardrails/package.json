@@ -1,7 +1,7 @@
 {
   "name": "@aidex/guardrails",
   "version": "0.1.0",
-  "description": "Aidex Guardrails — composable, provider-agnostic input/output validators for Aidex Gateway 1.1. No execution, no routing, no credentials.",
+  "description": "Aidex Guardrails — composable, provider-agnostic input/output validators for Aidex Gateway 1.1, including a JSON Schema validation guardrail built on @aidex/providers' canonical validator. No execution, no routing, no credentials.",
   "keywords": [
     "ai",
     "guardrails",
@@ -52,7 +52,8 @@
     "prepack": "node ../../scripts/assert-pnpm.cjs"
   },
   "dependencies": {
-    "@aidex/core": "workspace:*"
+    "@aidex/core": "workspace:*",
+    "@aidex/providers": "workspace:*"
   },
   "engines": {
     "node": ">=20.19.0",

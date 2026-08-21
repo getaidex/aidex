@@ -50,3 +50,12 @@ export {
 export type { SchemaValidationIssue } from './structured-output/errors.js';
 export { StructuredOutputStrategy } from './structured-output/StructuredOutputStrategy.js';
 export type { StructuredOutputOptions } from './structured-output/StructuredOutputStrategy.js';
+/**
+ * The canonical JSON Schema validator — previously internal-only
+ * (used by parseAndValidateStructuredOutput.ts for provider-side
+ * validation), now public so @aidex/guardrails' SchemaValidatorGuardrail
+ * can reuse it directly instead of duplicating validation logic. This is
+ * the single source of truth for JSON Schema structural validation
+ * anywhere in Aidex — resolves the Milestone 4 schema-validator deferral.
+ */
+export { validateAgainstSchema } from './structured-output/validateJsonSchema.js';
