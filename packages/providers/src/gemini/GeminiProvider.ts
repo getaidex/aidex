@@ -11,6 +11,8 @@ import {
   createProviderCapabilities,
   type ProviderCapabilities,
   type CapableProvider,
+  type ModalityAwareProvider,
+  type ModalityCapabilities,
 } from '../capabilities/index.js';
 import { parseAndValidateStructuredOutput } from '../structured-output/parseAndValidateStructuredOutput.js';
 import type {
@@ -35,7 +37,9 @@ export interface GeminiProviderConfig {
 
 const DEFAULT_MODEL = 'gemini-2.0-flash';
 
-export class GeminiProvider implements Provider, CapableProvider, StructuredOutputProvider {
+export class GeminiProvider
+  implements Provider, CapableProvider, StructuredOutputProvider, ModalityAwareProvider
+{
   readonly name = 'gemini';
 
   private readonly client: GoogleGenAI;
@@ -50,6 +54,13 @@ export class GeminiProvider implements Provider, CapableProvider, StructuredOutp
     ProviderCapability.TextGeneration,
     ProviderCapability.StructuredOutput,
   ]);
+  // Mirrors what toGeminiRequest()/mapping.ts actually accept — inline
+  // base64 only, no arbitrary source URL (see mapping.ts's comment on why).
+  private readonly modalityCapabilities: ModalityCapabilities = {
+    text: { supported: true },
+    image: { supported: true, mimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] },
+    file: { supported: true, mimeTypes: ['application/pdf'] },
+  };
 
   constructor(config: GeminiProviderConfig = {}) {
     this.client = new GoogleGenAI({ apiKey: config.apiKey });
@@ -121,6 +132,10 @@ export class GeminiProvider implements Provider, CapableProvider, StructuredOutp
 
   getCapabilities(): ProviderCapabilities {
     return this.capabilities;
+  }
+
+  getModalityCapabilities(): ModalityCapabilities {
+    return this.modalityCapabilities;
   }
 
   private recordSuccess(metrics: ExecutionMetrics, response: ProviderResponse, executionId?: string): void {

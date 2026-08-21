@@ -1,5 +1,6 @@
 import type { GenerateContentResponse } from '@google/genai';
 import { describe, expect, it } from 'vitest';
+import { UnsupportedContentError } from '../shared/errors.js';
 import { fromGeminiResponse, toGeminiRequest } from './mapping.js';
 
 describe('toGeminiRequest', () => {
@@ -20,6 +21,72 @@ describe('toGeminiRequest', () => {
   it('omits config entirely when no abort signal is given', () => {
     const request = toGeminiRequest({ content: 'hi' }, 'gemini-2.0-flash');
     expect(request.config).toBeUndefined();
+  });
+
+  it('maps an inline image ContentPart to inlineData', () => {
+    const request = toGeminiRequest(
+      { content: [{ type: 'image', source: { kind: 'inline', data: 'BASE64DATA' }, mimeType: 'image/png' }] },
+      'gemini-2.0-flash'
+    );
+
+    expect(request.contents).toEqual([{ inlineData: { data: 'BASE64DATA', mimeType: 'image/png' } }]);
+  });
+
+  it('maps an inline PDF file ContentPart to inlineData', () => {
+    const request = toGeminiRequest(
+      {
+        content: [
+          {
+            type: 'file',
+            source: { kind: 'inline', data: 'PDFBASE64' },
+            mimeType: 'application/pdf',
+            filename: 'resume.pdf',
+          },
+        ],
+      },
+      'gemini-2.0-flash'
+    );
+
+    expect(request.contents).toEqual([{ inlineData: { data: 'PDFBASE64', mimeType: 'application/pdf' } }]);
+  });
+
+  it('maps mixed text + image parts in order', () => {
+    const request = toGeminiRequest(
+      {
+        content: [
+          { type: 'text', text: 'Describe this image.' },
+          { type: 'image', source: { kind: 'inline', data: 'IMGDATA' }, mimeType: 'image/jpeg' },
+        ],
+      },
+      'gemini-2.0-flash'
+    );
+
+    expect(request.contents).toEqual([
+      { text: 'Describe this image.' },
+      { inlineData: { data: 'IMGDATA', mimeType: 'image/jpeg' } },
+    ]);
+  });
+
+  it('throws UnsupportedContentError for a url-sourced image', () => {
+    expect(() =>
+      toGeminiRequest(
+        {
+          content: [
+            { type: 'image', source: { kind: 'url', url: 'https://example.com/a.png' }, mimeType: 'image/png' },
+          ],
+        },
+        'gemini-2.0-flash'
+      )
+    ).toThrow(UnsupportedContentError);
+  });
+
+  it('throws UnsupportedContentError for an unimplemented modality', () => {
+    expect(() =>
+      toGeminiRequest(
+        { content: [{ type: 'audio', source: { kind: 'inline', data: 'AUDIO' }, mimeType: 'audio/mp3' }] },
+        'gemini-2.0-flash'
+      )
+    ).toThrow(UnsupportedContentError);
   });
 });
 

@@ -14,6 +14,11 @@ export { resolveRouting } from './routing/index.js';
 export type { RoutingMode, RoutingStrategy, RoutingConfig } from './routing/index.js';
 export { ProviderCapability, createProviderCapabilities } from './capabilities/index.js';
 export type { ProviderCapabilities, CapableProvider } from './capabilities/index.js';
+export type {
+  ModalityCapabilities,
+  ModalityInputSupport,
+  ModalityAwareProvider,
+} from './capabilities/index.js';
 export {
   ProviderError,
   ProviderAuthenticationError,

@@ -560,4 +560,16 @@ describe('GeminiProvider', () => {
       expect(geminiProvider.getCapabilities()).toEqual(stubProvider.getCapabilities());
     });
   });
+
+  describe('getModalityCapabilities()', () => {
+    it('reports inline image and PDF file support, matching mapping.ts', () => {
+      const provider = new GeminiProvider({ apiKey: 'test-key' });
+
+      expect(provider.getModalityCapabilities()).toEqual({
+        text: { supported: true },
+        image: { supported: true, mimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] },
+        file: { supported: true, mimeTypes: ['application/pdf'] },
+      });
+    });
+  });
 });
