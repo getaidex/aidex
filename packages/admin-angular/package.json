@@ -57,10 +57,12 @@
     "@angular/core": "^21.0.0"
   },
   "devDependencies": {
+    "@aidex/admin-elements": "workspace:*",
     "@aidex/ai-control": "workspace:*",
     "@aidex/connections": "workspace:*",
     "@aidex/observability": "workspace:*",
-    "@angular/core": "21.2.19"
+    "@angular/core": "21.2.19",
+    "jsdom": "^25.0.0"
   },
   "engines": {
     "node": ">=20.19.0",

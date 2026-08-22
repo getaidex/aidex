@@ -53,6 +53,54 @@ export class AdminPanelComponent {
 }
 ```
 
+## Rendering the AI Control Center
+
+`AdminService` is state-only — it has no visual components, and won't grow
+any. The AI Control Center's actual dashboard (Overview, Executions,
+Routing, Guardrails, Connections, Providers, AI Control, Observability)
+already exists as a framework-neutral Custom Element,
+`<aidex-control-center>`, in `@aidex/admin-elements`. Angular hosts it
+directly rather than receiving a second, duplicate implementation:
+
+```sh
+pnpm add @aidex/admin-elements
+```
+
+```ts
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, ElementRef, inject, viewChild } from '@angular/core';
+import { AdminController } from '@aidex/admin';
+import { AdminService } from '@aidex/admin-angular';
+import '@aidex/admin-elements'; // registers <aidex-control-center> and friends
+
+const admin = new AdminController({ connectionManager, aiControl, observability });
+
+@Component({
+  selector: 'app-control-center',
+  // CUSTOM_ELEMENTS_SCHEMA tells Angular's template compiler that
+  // <aidex-control-center> is a real, non-Angular element — no Angular
+  // wrapper component is needed for this.
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `<aidex-control-center #cc></aidex-control-center>`,
+})
+export class ControlCenterComponent {
+  // Same admin instance AdminService already wraps — one controller, one
+  // subscription per consumer, no second store.
+  protected readonly adminService = new AdminService(admin, inject(DestroyRef));
+  private readonly cc = viewChild.required<ElementRef<HTMLElement & { controller?: AdminController }>>('cc');
+
+  ngAfterViewInit(): void {
+    // `.controller` is a plain DOM property (a live object, not a string),
+    // the same assignment `@aidex/admin-react`/`@aidex/admin-vue` use.
+    this.cc().nativeElement.controller = admin;
+  }
+}
+```
+
+`AdminService` remains available alongside the hosted element for any
+template binding that wants direct, Angular-native signal access to
+`AdminSnapshot` (e.g. a custom header showing `adminService.snapshot().health`)
+without going through the Control Center's own UI.
+
 ## Design notes
 
 - **Not a singleton, not `providedIn: 'root'`.** `AdminService` is

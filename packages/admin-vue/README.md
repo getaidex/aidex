@@ -50,6 +50,59 @@ export default {
 </template>
 ```
 
+## Rendering the AI Control Center
+
+`useAdmin()` is state-only — it has no visual components, and won't grow
+any. The AI Control Center's actual dashboard (Overview, Executions,
+Routing, Guardrails, Connections, Providers, AI Control, Observability)
+already exists as a framework-neutral Custom Element,
+`<aidex-control-center>`, in `@aidex/admin-elements`. Vue hosts it
+directly rather than receiving a second, duplicate implementation:
+
+```sh
+pnpm add @aidex/admin-elements
+```
+
+Tell Vue's compiler that `aidex-*` tags are real custom elements, not
+unresolved Vue components (once, in your app's entry point — if you're on
+Vite, the equivalent option is `vue()`'s own
+`template.compilerOptions.isCustomElement` in `vite.config.ts`):
+
+```ts
+app.config.compilerOptions.isCustomElement = (tag) => tag.startsWith('aidex-');
+```
+
+```vue
+<script setup lang="ts">
+import { onMounted, useTemplateRef } from 'vue';
+import { AdminController } from '@aidex/admin';
+import { useAdmin } from '@aidex/admin-vue';
+import '@aidex/admin-elements'; // registers <aidex-control-center> and friends
+
+const admin = new AdminController({ connectionManager, aiControl, observability });
+
+// Same admin instance the hosted element below also receives — one
+// controller, one subscription per consumer, no second store.
+const snapshot = useAdmin(admin);
+
+const cc = useTemplateRef<HTMLElement & { controller?: AdminController }>('cc');
+onMounted(() => {
+  // `.controller` is a plain DOM property (a live object, not a string),
+  // the same assignment `@aidex/admin-react`/`@aidex/admin-angular` use.
+  cc.value!.controller = admin;
+});
+</script>
+
+<template>
+  <aidex-control-center ref="cc" />
+</template>
+```
+
+`useAdmin()` remains available alongside the hosted element for any
+template binding that wants direct, Vue-native reactive access to
+`AdminSnapshot` (e.g. a custom header showing `snapshot.health`) without
+going through the Control Center's own UI.
+
 ## Design notes
 
 - **No Context/provide-inject.** `controller` is passed to `useAdmin`

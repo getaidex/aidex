@@ -225,6 +225,9 @@ importers:
         specifier: workspace:*
         version: link:../admin
     devDependencies:
+      '@aidex/admin-elements':
+        specifier: workspace:*
+        version: link:../admin-elements
       '@aidex/ai-control':
         specifier: workspace:*
         version: link:../ai-control
@@ -237,6 +240,9 @@ importers:
       '@angular/core':
         specifier: 21.2.19
         version: 21.2.19(@angular/compiler@21.2.19)(rxjs@7.8.2)
+      jsdom:
+        specifier: ^25.0.0
+        version: 25.0.1(supports-color@7.2.0)
 
   packages/admin-elements:
     dependencies:
@@ -311,6 +317,9 @@ importers:
         specifier: workspace:*
         version: link:../admin
     devDependencies:
+      '@aidex/admin-elements':
+        specifier: workspace:*
+        version: link:../admin-elements
       '@aidex/ai-control':
         specifier: workspace:*
         version: link:../ai-control
@@ -320,6 +329,9 @@ importers:
       '@aidex/observability':
         specifier: workspace:*
         version: link:../observability
+      jsdom:
+        specifier: ^25.0.0
+        version: 25.0.1(supports-color@7.2.0)
       vue:
         specifier: ^3.5.0
         version: 3.5.41(typescript@5.9.3)
