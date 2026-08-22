@@ -324,4 +324,20 @@ describe('<aidex-recent-executions>', () => {
       element.remove();
     });
   });
+
+  describe('table header semantics (production patch #2)', () => {
+    it('every column header th has scope="col", matching @aidex/admin-react\'s <RecentExecutions>', () => {
+      const observability = new ObservabilityBus();
+      const { element } = mount(observability);
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+
+      const headers = [...(element.shadowRoot?.querySelectorAll('th') ?? [])];
+      expect(headers.length).toBeGreaterThan(0);
+      for (const header of headers) {
+        expect(header.getAttribute('scope')).toBe('col');
+      }
+
+      element.remove();
+    });
+  });
 });

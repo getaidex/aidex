@@ -162,8 +162,12 @@ describe('<aidex-execution-inspector>', () => {
 
     const routing = element.shadowRoot?.querySelector('aidex-routing-activity');
     expect(routing?.shadowRoot?.querySelector('button[aria-label="Inspect execution exec-routed"]')).toBeNull();
-    // The routing heading itself still renders — only the nested Inspect action is suppressed.
-    expect(routing?.shadowRoot?.querySelector('h2')?.textContent).toBe('Routing Activity');
+    // The routing heading itself still renders — only the nested Inspect
+    // action is suppressed. It's an h3 here (not h2), since nested inside
+    // the Inspector it sits alongside the Inspector's own h3 subsections
+    // (production patch #2 heading-hierarchy fix).
+    expect(routing?.shadowRoot?.querySelector('h2')).toBeNull();
+    expect(routing?.shadowRoot?.querySelector('h3')?.textContent).toBe('Routing Activity');
   });
 
   it('production fix: clicking anywhere in the composed routing view never dispatches aidex-navigate-to-execution, so an in-place inspector (e.g. opened from Overview) cannot be unexpectedly navigated away', () => {

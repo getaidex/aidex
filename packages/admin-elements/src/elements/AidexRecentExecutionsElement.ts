@@ -192,11 +192,11 @@ export class AidexRecentExecutionsElement extends AidexElement {
     }
 
     const header = el('tr', {}, [
-      el('th', { text: 'Execution' }),
-      el('th', { text: 'Model' }),
-      el('th', { text: 'Duration (ms)' }),
-      el('th', { text: 'Tokens / Cost' }),
-      el('th', { text: 'Status' }),
+      el('th', { text: 'Execution', attrs: { scope: 'col' } }),
+      el('th', { text: 'Model', attrs: { scope: 'col' } }),
+      el('th', { text: 'Duration (ms)', attrs: { scope: 'col' } }),
+      el('th', { text: 'Tokens / Cost', attrs: { scope: 'col' } }),
+      el('th', { text: 'Status', attrs: { scope: 'col' } }),
     ]);
 
     const rows = snapshot.executions.map((execution) => {

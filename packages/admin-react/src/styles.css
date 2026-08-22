@@ -308,7 +308,8 @@
   gap: var(--aidex-space-3, 12px);
   margin-bottom: var(--aidex-space-4, 16px);
 }
-.aidex-inspector-header .aidex-h2 {
+.aidex-inspector-header .aidex-h2,
+.aidex-inspector-header .aidex-h3 {
   margin: 0;
 }
 .aidex-inspector-section {

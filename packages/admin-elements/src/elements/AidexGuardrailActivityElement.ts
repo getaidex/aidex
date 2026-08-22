@@ -91,9 +91,9 @@ export class AidexGuardrailActivityElement extends AidexElement {
     });
 
     const header = el('tr', {}, [
-      el('th', { text: 'Execution' }),
-      el('th', { text: 'Stage' }),
-      el('th', { text: 'Code' }),
+      el('th', { text: 'Execution', attrs: { scope: 'col' } }),
+      el('th', { text: 'Stage', attrs: { scope: 'col' } }),
+      el('th', { text: 'Code', attrs: { scope: 'col' } }),
     ]);
 
     const rows = denied.map((execution) =>

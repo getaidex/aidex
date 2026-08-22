@@ -127,10 +127,13 @@ function GuardrailSection({ execution }: { execution: ExecutionRecord }) {
  * Routing is rendered by literally composing `RoutingDetail` with this
  * execution's id — `RoutingDetail` is already scoped to one execution,
  * so this is genuine reuse, not reimplementation; its own "Routing
- * Detail" heading serves as this section's heading. Guardrail denial
- * data cannot be reused the same way (`GuardrailActivity` lists every
- * denied execution, not one) — see `GuardrailSection` above for why that
- * one is a small, independently-scoped section instead.
+ * Activity" heading serves as this section's heading, demoted to h3
+ * (`headingLevel={3}`) since it now sits alongside this component's own
+ * h3 subsections (Overview/Execution Metadata/Error/Guardrail) rather
+ * than at the top level `RoutingDetail` uses standalone. Guardrail
+ * denial data cannot be reused the same way (`GuardrailActivity` lists
+ * every denied execution, not one) — see `GuardrailSection` above for
+ * why that one is a small, independently-scoped section instead.
  */
 export function ExecutionInspector({ controller, executionId, className, onClose }: ExecutionInspectorProps) {
   const snapshot = useAdmin(controller);
@@ -158,7 +161,9 @@ export function ExecutionInspector({ controller, executionId, className, onClose
           <OverviewSection execution={execution} />
           <MetadataSection execution={execution} />
           <ErrorSection execution={execution} />
-          {execution.routing && <RoutingDetail controller={controller} executionId={execution.executionId} />}
+          {execution.routing && (
+            <RoutingDetail controller={controller} executionId={execution.executionId} headingLevel={3} />
+          )}
           <GuardrailSection execution={execution} />
         </>
       )}

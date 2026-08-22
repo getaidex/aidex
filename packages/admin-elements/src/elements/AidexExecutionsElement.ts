@@ -27,13 +27,13 @@ function describeStatus(execution: ExecutionRecord): string {
 export class AidexExecutionsElement extends AidexElement {
   protected render(snapshot: AdminSnapshot): void {
     const header = el('tr', {}, [
-      el('th', { text: 'Execution' }),
-      el('th', { text: 'Requested' }),
-      el('th', { text: 'Actual' }),
-      el('th', { text: 'Duration (ms)' }),
-      el('th', { text: 'Tokens' }),
-      el('th', { text: 'Cost (USD)' }),
-      el('th', { text: 'Status' }),
+      el('th', { text: 'Execution', attrs: { scope: 'col' } }),
+      el('th', { text: 'Requested', attrs: { scope: 'col' } }),
+      el('th', { text: 'Actual', attrs: { scope: 'col' } }),
+      el('th', { text: 'Duration (ms)', attrs: { scope: 'col' } }),
+      el('th', { text: 'Tokens', attrs: { scope: 'col' } }),
+      el('th', { text: 'Cost (USD)', attrs: { scope: 'col' } }),
+      el('th', { text: 'Status', attrs: { scope: 'col' } }),
     ]);
 
     const rows = snapshot.executions.map((execution) =>

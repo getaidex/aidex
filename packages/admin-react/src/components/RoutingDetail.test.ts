@@ -275,4 +275,45 @@ describe('RoutingDetail', () => {
       expect(document.activeElement).toBe(button);
     });
   });
+
+  describe('headingLevel (production patch #2)', () => {
+    it('defaults to h2 + h3 subsections, matching standalone/section usage', () => {
+      const { controller, observability } = makeController();
+      act(() => observability.trackRoutingDecision(routingDecision({ executionId: 'exec-1' })));
+      render(React.createElement(RoutingDetail, { controller }));
+
+      expect(screen.getByRole('heading', { level: 2, name: 'Routing Activity' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: 'Candidates considered' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: 'Attempts' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: 'Selected' })).toBeInTheDocument();
+    });
+
+    it('headingLevel=3 renders h3 + h4 subsections, for composition inside a host that already has its own h2', () => {
+      const { controller, observability } = makeController();
+      act(() => observability.trackRoutingDecision(routingDecision({ executionId: 'exec-1' })));
+      render(React.createElement(RoutingDetail, { controller, headingLevel: 3 }));
+
+      expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: 'Routing Activity' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 4, name: 'Candidates considered' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 4, name: 'Attempts' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 4, name: 'Selected' })).toBeInTheDocument();
+    });
+
+    it('headingLevel=3 applies to the empty state\'s heading too', () => {
+      const { controller } = makeController();
+      render(React.createElement(RoutingDetail, { controller, headingLevel: 3 }));
+
+      expect(screen.getByRole('heading', { level: 3, name: 'Routing Activity' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
+    });
+
+    it('subsection headings keep the same visual class (aidex-h3) regardless of level, so headingLevel never changes rendered size', () => {
+      const { controller, observability } = makeController();
+      act(() => observability.trackRoutingDecision(routingDecision({ executionId: 'exec-1' })));
+      render(React.createElement(RoutingDetail, { controller, headingLevel: 3 }));
+
+      expect(screen.getByRole('heading', { level: 4, name: 'Candidates considered' })).toHaveClass('aidex-h3');
+    });
+  });
 });

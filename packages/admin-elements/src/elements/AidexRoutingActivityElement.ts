@@ -25,7 +25,8 @@ const EXTRA_STYLE = `
     gap: var(--aidex-space-3, 12px);
     margin-bottom: var(--aidex-space-4, 16px);
   }
-  .aidex-inspector-header h2 {
+  .aidex-inspector-header h2,
+  .aidex-inspector-header h3 {
     margin: 0;
   }
   .aidex-routing-section {
@@ -33,6 +34,19 @@ const EXTRA_STYLE = `
   }
   .aidex-routing-section:last-child {
     margin-bottom: 0;
+  }
+  /* Subsection headings ("Candidates considered"/"Attempts"/"Selected")
+     render as h3 standalone, h4 when headingLevel=3 (nested inside
+     <aidex-execution-inspector>) — baseStyle only styles bare h1/h2/h3
+     tags, so this class pins the exact same visual treatment as the
+     existing bare-h3 rule regardless of which tag is actually used,
+     the same tag/style decoupling Row 14N used for the shell's h1. */
+  .aidex-routing-subheading {
+    margin: 0 0 var(--aidex-space-3, 12px);
+    font-size: var(--aidex-font-size-base, 0.875rem);
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--aidex-text, #16181d);
   }
   .aidex-candidate-list {
     display: flex;
@@ -182,10 +196,21 @@ function inspectButton(executionId: string): HTMLButtonElement {
  * section even when the Inspector was opened in place (e.g. from
  * Overview). Standalone usage is unaffected — the button still renders
  * by default.
+ *
+ * `headingLevel` (defaults `2`) mirrors `showInspectAction`'s host-aware
+ * pattern for the same reason: standalone/section usage renders this
+ * element's own "Routing Activity" heading as h2 (with h3 subsections),
+ * since it serves as its own section's h2. `AidexExecutionInspectorElement`
+ * sets this to `3` on its composed instance (h3 + h4 subsections), since
+ * there it sits alongside the Inspector's own h3 subsections rather than
+ * at the top level — without this, two same-level h2s would exist in
+ * that composition. Visual size is unaffected either way; only the tag
+ * changes (see `.aidex-routing-subheading` above).
  */
 export class AidexRoutingActivityElement extends AidexElement {
   #executionId?: string;
   #showInspectAction = true;
+  #headingLevel: 2 | 3 = 2;
 
   get executionId(): string | undefined {
     return this.#executionId;
@@ -209,8 +234,21 @@ export class AidexRoutingActivityElement extends AidexElement {
     }
   }
 
+  get headingLevel(): 2 | 3 {
+    return this.#headingLevel;
+  }
+
+  set headingLevel(value: 2 | 3) {
+    this.#headingLevel = value;
+    if (this.controller) {
+      this.render(this.controller.getSnapshot());
+    }
+  }
+
   protected render(snapshot: AdminSnapshot): void {
-    const heading = el('h2', { text: 'Routing Activity' });
+    const headingTag = this.#headingLevel === 3 ? 'h3' : 'h2';
+    const subheadingTag = this.#headingLevel === 3 ? 'h4' : 'h3';
+    const heading = el(headingTag, { text: 'Routing Activity' });
 
     const target = this.#executionId
       ? snapshot.executions.find((execution) => execution.executionId === this.#executionId)
@@ -230,7 +268,7 @@ export class AidexRoutingActivityElement extends AidexElement {
     const routing = target.routing;
 
     const candidatesSection = el('div', { className: 'aidex-routing-section' }, [
-      el('h3', { text: 'Candidates considered' }),
+      el(subheadingTag, { className: 'aidex-routing-subheading', text: 'Candidates considered' }),
       el(
         'div',
         { className: 'aidex-candidate-list', attrs: { 'data-testid': 'aidex-routing-candidates' } },
@@ -239,7 +277,7 @@ export class AidexRoutingActivityElement extends AidexElement {
     ]);
 
     const attemptsSection = el('div', { className: 'aidex-routing-section' }, [
-      el('h3', { text: 'Attempts' }),
+      el(subheadingTag, { className: 'aidex-routing-subheading', text: 'Attempts' }),
       el(
         'ol',
         { className: 'aidex-attempt-list', attrs: { 'data-testid': 'aidex-routing-attempts' } },
@@ -248,7 +286,7 @@ export class AidexRoutingActivityElement extends AidexElement {
     ]);
 
     const selectedSection = el('div', { className: 'aidex-routing-section' }, [
-      el('h3', { text: 'Selected' }),
+      el(subheadingTag, { className: 'aidex-routing-subheading', text: 'Selected' }),
       routing.selected
         ? candidateChip(routing.selected, 'aidex-routing-selected')
         : noSelectionBadge(),

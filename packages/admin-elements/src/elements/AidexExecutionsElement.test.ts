@@ -84,4 +84,23 @@ describe('<aidex-executions>', () => {
 
     element.remove();
   });
+
+  it('every column header th has scope="col" (production patch #2)', () => {
+    const controller = new AdminController({
+      connectionManager: new ConnectionManager(),
+      aiControl: new InMemoryAIFeatureControl(),
+      observability: new ObservabilityBus(),
+    });
+    const element = new AidexExecutionsElement();
+    document.body.append(element);
+    element.controller = controller;
+
+    const headers = [...(element.shadowRoot?.querySelectorAll('th') ?? [])];
+    expect(headers.length).toBeGreaterThan(0);
+    for (const header of headers) {
+      expect(header.getAttribute('scope')).toBe('col');
+    }
+
+    element.remove();
+  });
 });

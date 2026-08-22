@@ -8,6 +8,20 @@ export interface RoutingDetailProps {
   className?: string;
   /** Rendered as an "Inspect" button for the currently-shown execution, only when supplied. */
   onInspectExecution?: (executionId: string) => void;
+  /**
+   * Heading level for this component's own "Routing Activity" heading and
+   * its subsection headings ("Candidates considered"/"Attempts"/"Selected"),
+   * one level below. Defaults to 2 (h2 + h3), matching standalone/section
+   * usage where this component's own heading serves as its section's h2
+   * (see `ControlCenter`'s "routing" case). Set to 3 (h3 + h4) when this
+   * component is composed inside another element that already provides its
+   * own h2 at that point in the document — currently only `ExecutionInspector`,
+   * whose own h2 ("Execution Inspector") must remain the sole h2 there.
+   * Visual size is unaffected either way — the subsection headings keep the
+   * same `aidex-h3` class regardless of level, same as `ExecutionInspector`'s
+   * own `.aidex-h2`/tag decoupling for its persistent shell h1 (Row 14N).
+   */
+  headingLevel?: 2 | 3;
 }
 
 /** Every real AttemptOutcome value, mapped to semantic tone — never a 5th invented state. */
@@ -59,9 +73,13 @@ function AttemptRow({ attempt, position }: { attempt: AdminAttemptRecord; positi
  * "inspect" means; this component only reports which real executionId
  * was actually being shown when the action was taken.
  */
-export function RoutingDetail({ controller, executionId, className, onInspectExecution }: RoutingDetailProps) {
+export function RoutingDetail({ controller, executionId, className, onInspectExecution, headingLevel = 2 }: RoutingDetailProps) {
   const snapshot = useAdmin(controller);
   const rootClassName = ['aidex-root', className].filter(Boolean).join(' ');
+
+  const Heading = headingLevel === 3 ? 'h3' : 'h2';
+  const headingClassName = headingLevel === 3 ? 'aidex-h3' : 'aidex-h2';
+  const Subheading = headingLevel === 3 ? 'h4' : 'h3';
 
   const target = executionId
     ? snapshot.executions.find((execution) => execution.executionId === executionId)
@@ -73,7 +91,7 @@ export function RoutingDetail({ controller, executionId, className, onInspectExe
       : 'No observed execution has gone through Gateway routing yet.';
     return (
       <section className={rootClassName} data-testid="routing-detail">
-        <h2 className="aidex-h2">Routing Activity</h2>
+        <Heading className={headingClassName}>Routing Activity</Heading>
         <div className="aidex-panel-muted" data-testid="routing-detail-empty">
           <p>No routing activity</p>
           <p>{reason}</p>
@@ -87,7 +105,7 @@ export function RoutingDetail({ controller, executionId, className, onInspectExe
   return (
     <section className={rootClassName} data-testid="routing-detail">
       <div className="aidex-inspector-header">
-        <h2 className="aidex-h2">Routing Activity</h2>
+        <Heading className={headingClassName}>Routing Activity</Heading>
         {onInspectExecution && (
           <button
             type="button"
@@ -101,7 +119,7 @@ export function RoutingDetail({ controller, executionId, className, onInspectExe
       </div>
 
       <div className="aidex-routing-section">
-        <h3 className="aidex-h3">Candidates considered</h3>
+        <Subheading className="aidex-h3">Candidates considered</Subheading>
         <div className="aidex-candidate-list" data-testid="routing-detail-candidates">
           {routing.candidatesConsidered.map((candidate, i) => (
             <span key={i} className="aidex-candidate-chip" data-testid={`routing-detail-candidate-${i}`}>
@@ -112,7 +130,7 @@ export function RoutingDetail({ controller, executionId, className, onInspectExe
       </div>
 
       <div className="aidex-routing-section">
-        <h3 className="aidex-h3">Attempts</h3>
+        <Subheading className="aidex-h3">Attempts</Subheading>
         <ol className="aidex-attempt-list" data-testid="routing-detail-attempts">
           {routing.attempts.map((attempt, i) => (
             <AttemptRow key={i} attempt={attempt} position={i + 1} />
@@ -121,7 +139,7 @@ export function RoutingDetail({ controller, executionId, className, onInspectExe
       </div>
 
       <div className="aidex-routing-section">
-        <h3 className="aidex-h3">Selected</h3>
+        <Subheading className="aidex-h3">Selected</Subheading>
         {routing.selected ? (
           <span className="aidex-candidate-chip" data-testid="routing-detail-selected">
             {candidateLabel(routing.selected)}

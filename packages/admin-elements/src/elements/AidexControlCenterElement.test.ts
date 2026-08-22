@@ -535,6 +535,79 @@ describe('<aidex-control-center>', () => {
     });
   });
 
+  describe('Execution Inspector nested Routing Activity heading hierarchy (production patch #2)', () => {
+    function openInspectorWithRouting() {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision({
+        executionId: 'exec-routed',
+        candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+        selected: { providerType: 'gemini', modelId: 'a' },
+      });
+      element.shadowRoot
+        ?.querySelector('aidex-overview')
+        ?.shadowRoot?.querySelector('aidex-recent-executions')
+        ?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-routed"]')
+        ?.click();
+      return { element, observability };
+    }
+
+    it('the Inspector has exactly one h2 — the nested Routing Activity heading is demoted to h3, not a second h2', () => {
+      const { element } = openInspectorWithRouting();
+
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector');
+      expect(inspector?.shadowRoot?.querySelectorAll('h2')).toHaveLength(1);
+      expect(inspector?.shadowRoot?.querySelector('h2')?.textContent).toBe('Execution Inspector');
+
+      const routing = inspector?.shadowRoot?.querySelector('aidex-routing-activity');
+      expect(routing?.shadowRoot?.querySelector('h2')).toBeNull();
+      expect(routing?.shadowRoot?.querySelector('h3')?.textContent).toBe('Routing Activity');
+    });
+
+    it('the nested Routing Activity\'s own subsections render as h4, one level below its own h3', () => {
+      const { element } = openInspectorWithRouting();
+
+      const routing = element.shadowRoot?.querySelector('aidex-execution-inspector')?.shadowRoot?.querySelector('aidex-routing-activity');
+      expect(routing?.shadowRoot?.querySelectorAll('h4')).toHaveLength(3);
+      expect(routing?.shadowRoot?.querySelector('h3')).not.toBeNull();
+      const h4Texts = [...(routing?.shadowRoot?.querySelectorAll('h4') ?? [])].map((h) => h.textContent);
+      expect(h4Texts).toEqual(['Candidates considered', 'Attempts', 'Selected']);
+    });
+
+    it('exactly one h1 exists in the assembled shell with the Inspector open, and no heading level ever jumps by more than one across the composed shadow trees', () => {
+      const { element } = openInspectorWithRouting();
+
+      expect(element.shadowRoot?.querySelectorAll('h1')).toHaveLength(1);
+
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector');
+      const inspectorHeadings = [...(inspector?.shadowRoot?.querySelectorAll('h1, h2, h3') ?? [])].map((h) =>
+        Number(h.tagName.slice(1))
+      );
+      const routing = inspector?.shadowRoot?.querySelector('aidex-routing-activity');
+      const routingHeadings = [...(routing?.shadowRoot?.querySelectorAll('h1, h2, h3, h4') ?? [])].map((h) =>
+        Number(h.tagName.slice(1))
+      );
+      // Inspector's own tree: h2 then h3s only (no h1). Routing's own nested tree: h3 then h4s only.
+      expect(inspectorHeadings.every((level) => level === 2 || level === 3)).toBe(true);
+      expect(routingHeadings[0]).toBe(3);
+      expect(routingHeadings.slice(1).every((level) => level === 4)).toBe(true);
+    });
+
+    it('standalone Routing (not nested in the Inspector) is unaffected — still h2 + h3, never demoted', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision({
+        executionId: 'exec-routed',
+        candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+        selected: { providerType: 'gemini', modelId: 'a' },
+      });
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-routing"]')?.click();
+
+      const routing = element.shadowRoot?.querySelector('aidex-routing-activity');
+      expect(routing?.shadowRoot?.querySelector('h2')?.textContent).toBe('Routing Activity');
+      expect(routing?.shadowRoot?.querySelectorAll('h3')).toHaveLength(3);
+      expect(routing?.shadowRoot?.querySelector('h4')).toBeNull();
+    });
+  });
+
   describe('responsive design-system consistency (Row 14O)', () => {
     it('establishes a named inline-size container on .aidex-shell-content, so descendant grids can query the actual sidebar-narrowed content width', () => {
       const { element } = mount();
@@ -749,6 +822,73 @@ describe('<aidex-control-center>', () => {
 
       expect(() => element.remove()).not.toThrow();
       expect(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))).not.toThrow();
+    });
+  });
+
+  describe('mobile drawer focus behavior (production patch #2)', () => {
+    it('A: opening the drawer moves focus to its first nav item', () => {
+      const { element } = mount();
+      const menuButton = element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-menu-button"]');
+      menuButton?.click();
+
+      const overviewButton = element.shadowRoot?.querySelector('[data-testid="aidex-control-center-nav-overview"]');
+      expect(element.shadowRoot?.activeElement).toBe(overviewButton);
+    });
+
+    it('B: Tab on the last nav item wraps focus back to the first — it does not escape the drawer', () => {
+      const { element } = mount();
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-menu-button"]')?.click();
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-observability"]')?.focus();
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+
+      const overviewButton = element.shadowRoot?.querySelector('[data-testid="aidex-control-center-nav-overview"]');
+      expect(element.shadowRoot?.activeElement).toBe(overviewButton);
+    });
+
+    it('C: Shift+Tab on the first nav item wraps focus back to the last — it does not escape the drawer', () => {
+      const { element } = mount();
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-menu-button"]')?.click();
+      const overviewButton = element.shadowRoot?.querySelector('[data-testid="aidex-control-center-nav-overview"]');
+      expect(element.shadowRoot?.activeElement).toBe(overviewButton);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }));
+
+      const observabilityButton = element.shadowRoot?.querySelector('[data-testid="aidex-control-center-nav-observability"]');
+      expect(element.shadowRoot?.activeElement).toBe(observabilityButton);
+    });
+
+    it('E: Escape restores real focus to the menu trigger, not just aria-expanded', () => {
+      const { element } = mount();
+      const menuButton = element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-menu-button"]');
+      menuButton?.click();
+      expect(element.shadowRoot?.activeElement).not.toBe(menuButton);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+      expect(element.shadowRoot?.activeElement).toBe(menuButton);
+    });
+
+    it('G: selecting a nav item while the drawer is open restores real focus to the menu trigger', () => {
+      const { element } = mount();
+      const menuButton = element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-menu-button"]');
+      menuButton?.click();
+
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-routing"]')?.click();
+
+      expect(element.shadowRoot?.activeElement).toBe(menuButton);
+    });
+
+    it('H: on desktop (drawer never opened), selecting a nav item does not steal focus to the menu trigger', () => {
+      const { element } = mount();
+      const menuButton = element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-menu-button"]');
+      const routingButton = element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-routing"]');
+
+      routingButton?.focus();
+      routingButton?.click();
+
+      expect(element.shadowRoot?.activeElement).toBe(routingButton);
+      expect(element.shadowRoot?.activeElement).not.toBe(menuButton);
     });
   });
 

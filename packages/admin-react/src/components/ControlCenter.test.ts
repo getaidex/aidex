@@ -483,6 +483,67 @@ describe('ControlCenter', () => {
     });
   });
 
+  describe('Execution Inspector nested Routing Activity heading hierarchy (production patch #2)', () => {
+    function openInspectorWithRouting() {
+      const { controller, observability } = makeController();
+      act(() =>
+        observability.trackRoutingDecision({
+          executionId: 'exec-routed',
+          candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+          selected: { providerType: 'gemini', modelId: 'a' },
+        })
+      );
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-routed' }));
+      return { controller, observability };
+    }
+
+    it('the Inspector has exactly one h2 — the nested Routing Activity heading is demoted to h3, not a second h2', () => {
+      openInspectorWithRouting();
+
+      expect(screen.getAllByRole('heading', { level: 2, name: 'Execution Inspector' })).toHaveLength(1);
+      expect(screen.queryByRole('heading', { level: 2, name: 'Routing Activity' })).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: 'Routing Activity' })).toBeInTheDocument();
+    });
+
+    it('the nested Routing Activity\'s own subsections render as h4, one level below its own h3', () => {
+      openInspectorWithRouting();
+
+      expect(screen.getByRole('heading', { level: 4, name: 'Candidates considered' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 4, name: 'Attempts' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 4, name: 'Selected' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { level: 3, name: 'Candidates considered' })).not.toBeInTheDocument();
+    });
+
+    it('exactly one h1 exists with the Inspector open, and no heading level ever jumps by more than one', () => {
+      openInspectorWithRouting();
+
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+
+      const levels = screen.getAllByRole('heading').map((heading) => Number(heading.tagName.slice(1)));
+      for (let i = 1; i < levels.length; i++) {
+        expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+      }
+    });
+
+    it('standalone Routing (not nested in the Inspector) is unaffected — still h2 + h3, never demoted', () => {
+      const { controller, observability } = makeController();
+      act(() =>
+        observability.trackRoutingDecision({
+          executionId: 'exec-routed',
+          candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+          selected: { providerType: 'gemini', modelId: 'a' },
+        })
+      );
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-routing'));
+
+      expect(screen.getByRole('heading', { level: 2, name: 'Routing Activity' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: 'Candidates considered' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { level: 4 })).not.toBeInTheDocument();
+    });
+  });
+
   it('clicking "Routing" renders the real RoutingDetail with real data', () => {
     const { controller, observability } = makeController();
     act(() =>
@@ -688,6 +749,78 @@ describe('ControlCenter', () => {
       fireEvent.click(screen.getByTestId('control-center-nav-routing'));
 
       expect(screen.getByRole('navigation')).toHaveAttribute('data-open', 'false');
+    });
+  });
+
+  describe('mobile drawer focus behavior (production patch #2)', () => {
+    it('A: opening the drawer moves focus to its first nav item', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      fireEvent.click(screen.getByTestId('control-center-menu-button'));
+
+      expect(document.activeElement).toBe(screen.getByTestId('control-center-nav-overview'));
+    });
+
+    it('B: Tab on the last nav item wraps focus back to the first — it does not escape the drawer', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      fireEvent.click(screen.getByTestId('control-center-menu-button'));
+      screen.getByTestId('control-center-nav-observability').focus();
+
+      fireEvent.keyDown(document, { key: 'Tab' });
+
+      expect(document.activeElement).toBe(screen.getByTestId('control-center-nav-overview'));
+    });
+
+    it('C: Shift+Tab on the first nav item wraps focus back to the last — it does not escape the drawer', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      fireEvent.click(screen.getByTestId('control-center-menu-button'));
+      expect(document.activeElement).toBe(screen.getByTestId('control-center-nav-overview'));
+
+      fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+
+      expect(document.activeElement).toBe(screen.getByTestId('control-center-nav-observability'));
+    });
+
+    it('E: Escape restores real focus to the menu trigger, not just aria-expanded', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+      const menuButton = screen.getByTestId('control-center-menu-button');
+
+      fireEvent.click(menuButton);
+      expect(document.activeElement).not.toBe(menuButton);
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+
+      expect(document.activeElement).toBe(menuButton);
+    });
+
+    it('G: selecting a nav item while the drawer is open restores real focus to the menu trigger (matches the Web Component)', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+      const menuButton = screen.getByTestId('control-center-menu-button');
+
+      fireEvent.click(menuButton);
+      fireEvent.click(screen.getByTestId('control-center-nav-routing'));
+
+      expect(document.activeElement).toBe(menuButton);
+    });
+
+    it('H: on desktop (drawer never opened), selecting a nav item does not steal focus to the menu trigger', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+      const menuButton = screen.getByTestId('control-center-menu-button');
+      const routingButton = screen.getByTestId('control-center-nav-routing');
+
+      routingButton.focus();
+      fireEvent.click(routingButton);
+
+      expect(document.activeElement).toBe(routingButton);
+      expect(document.activeElement).not.toBe(menuButton);
     });
   });
 

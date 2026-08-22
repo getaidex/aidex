@@ -201,6 +201,7 @@ export function ControlCenter({
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
   const sidebarId = useId();
 
   function selectSection(section: ControlCenterSection) {
@@ -208,7 +209,15 @@ export function ControlCenter({
       setUncontrolledSection(section);
     }
     onSectionChange?.(section);
+    // Only the mobile drawer needs its trigger refocused on close — on
+    // desktop the drawer was never open, so this stays a no-op there,
+    // matching the Web Component's identical `#closeMenu()` early-return
+    // guard (`if (!this.#menuOpen) return;`).
+    const wasOpen = menuOpen;
     setMenuOpen(false);
+    if (wasOpen) {
+      menuButtonRef.current?.focus();
+    }
   }
 
   /**
@@ -231,10 +240,45 @@ export function ControlCenter({
     menuButtonRef.current?.focus();
   }
 
+  // Moves focus into the drawer's first nav item the moment it opens —
+  // only runs on the false->true transition, since the effect dependency
+  // is `menuOpen` itself, not on every unrelated re-render while it stays
+  // open. Matches the Web Component's `#openMenu()` doing the same via
+  // `this.#sidebarEl?.querySelector('.aidex-shell-nav-item')?.focus()`.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const firstItem = sidebarRef.current?.querySelector<HTMLButtonElement>('.aidex-shell-nav-item');
+    firstItem?.focus();
+  }, [menuOpen]);
+
+  // Escape closes the drawer (and returns focus to the trigger, via
+  // closeMenu). Tab/Shift+Tab are contained to the drawer's own nav
+  // buttons while it's open — a minimal local focus trap (wrap-around at
+  // the first/last focusable item), not a third-party dependency. Both
+  // only engage while `menuOpen` is true, so ordinary desktop keyboard
+  // navigation (where the drawer is never open) is entirely unaffected.
   useEffect(() => {
     if (!menuOpen) return;
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') closeMenu();
+      if (event.key === 'Escape') {
+        closeMenu();
+        return;
+      }
+      if (event.key === 'Tab') {
+        const nav = sidebarRef.current;
+        if (!nav) return;
+        const focusable = Array.from(nav.querySelectorAll<HTMLButtonElement>('.aidex-shell-nav-item'));
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
@@ -267,6 +311,7 @@ export function ControlCenter({
 
       <div className="aidex-shell-body">
         <nav
+          ref={sidebarRef}
           id={sidebarId}
           className="aidex-shell-sidebar"
           aria-label="AI Control Center navigation"

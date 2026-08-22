@@ -302,7 +302,7 @@ export class AidexControlCenterElement extends AidexElement {
   #active: ControlCenterSection = 'overview';
   #menuOpen = false;
   #built = false;
-  #escapeListener?: (event: KeyboardEvent) => void;
+  #drawerKeydownListener?: (event: KeyboardEvent) => void;
   #selectedExecutionId?: string;
 
   #sidebarEl?: HTMLElement;
@@ -329,9 +329,9 @@ export class AidexControlCenterElement extends AidexElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
-    if (this.#escapeListener) {
-      document.removeEventListener('keydown', this.#escapeListener);
-      this.#escapeListener = undefined;
+    if (this.#drawerKeydownListener) {
+      document.removeEventListener('keydown', this.#drawerKeydownListener);
+      this.#drawerKeydownListener = undefined;
     }
     this.#menuOpen = false;
   }
@@ -615,10 +615,40 @@ export class AidexControlCenterElement extends AidexElement {
     this.#backdropEl?.setAttribute('data-open', 'true');
     this.#menuButtonEl?.setAttribute('aria-expanded', 'true');
     this.#menuButtonEl?.setAttribute('aria-label', 'Close navigation menu');
-    this.#escapeListener = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') this.#closeMenu();
+    // Escape closes the drawer (and returns focus to the trigger, via
+    // #closeMenu). Tab/Shift+Tab are contained to the drawer's own nav
+    // buttons while it's open — a minimal local focus trap (wrap-around
+    // at the first/last focusable item), not a third-party dependency.
+    this.#drawerKeydownListener = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        this.#closeMenu();
+        return;
+      }
+      if (event.key === 'Tab') {
+        this.#trapDrawerTab(event);
+      }
     };
-    document.addEventListener('keydown', this.#escapeListener);
+    document.addEventListener('keydown', this.#drawerKeydownListener);
+    this.#sidebarEl?.querySelector<HTMLButtonElement>('.aidex-shell-nav-item')?.focus();
+  }
+
+  #trapDrawerTab(event: KeyboardEvent): void {
+    const nav = this.#sidebarEl;
+    if (!nav) return;
+    const focusable = Array.from(nav.querySelectorAll<HTMLButtonElement>('.aidex-shell-nav-item'));
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    // `document.activeElement` retargets to the shadow HOST while focus is
+    // inside an open shadow root — `this.shadow.activeElement` is the
+    // actually-focused descendant within it.
+    if (event.shiftKey && this.shadow.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && this.shadow.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   #closeMenu(): void {
@@ -628,9 +658,9 @@ export class AidexControlCenterElement extends AidexElement {
     this.#backdropEl?.setAttribute('data-open', 'false');
     this.#menuButtonEl?.setAttribute('aria-expanded', 'false');
     this.#menuButtonEl?.setAttribute('aria-label', 'Open navigation menu');
-    if (this.#escapeListener) {
-      document.removeEventListener('keydown', this.#escapeListener);
-      this.#escapeListener = undefined;
+    if (this.#drawerKeydownListener) {
+      document.removeEventListener('keydown', this.#drawerKeydownListener);
+      this.#drawerKeydownListener = undefined;
     }
     if (this.isConnected) {
       this.#menuButtonEl?.focus();

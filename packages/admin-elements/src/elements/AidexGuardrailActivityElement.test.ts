@@ -221,4 +221,19 @@ describe('<aidex-guardrail-activity>', () => {
       element.remove();
     });
   });
+
+  describe('table header semantics (production patch #2)', () => {
+    it('every column header th has scope="col", matching @aidex/admin-react\'s <GuardrailActivity>', () => {
+      const { element, observability } = mount();
+      observability.trackGuardrailDenial({ executionId: 'exec-1', stage: 'input', code: 'content_too_large' });
+
+      const headers = [...(element.shadowRoot?.querySelectorAll('th') ?? [])];
+      expect(headers.length).toBeGreaterThan(0);
+      for (const header of headers) {
+        expect(header.getAttribute('scope')).toBe('col');
+      }
+
+      element.remove();
+    });
+  });
 });

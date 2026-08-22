@@ -328,4 +328,52 @@ describe('<aidex-routing-activity>', () => {
       element.remove();
     });
   });
+
+  describe('headingLevel (production patch #2)', () => {
+    it('defaults to 2 — h2 heading + h3 subsections, matching standalone/section usage', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision(routingDecision({ executionId: 'exec-1' }));
+
+      expect(element.headingLevel).toBe(2);
+      expect(element.shadowRoot?.querySelector('h2')?.textContent).toBe('Routing Activity');
+      expect(element.shadowRoot?.querySelectorAll('h3')).toHaveLength(3);
+      expect(element.shadowRoot?.querySelector('h4')).toBeNull();
+
+      element.remove();
+    });
+
+    it('headingLevel=3 renders h3 heading + h4 subsections, no h2 at all', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision(routingDecision({ executionId: 'exec-1' }));
+      element.headingLevel = 3;
+
+      expect(element.shadowRoot?.querySelector('h2')).toBeNull();
+      expect(element.shadowRoot?.querySelector('h3')?.textContent).toBe('Routing Activity');
+      expect(element.shadowRoot?.querySelectorAll('h4')).toHaveLength(3);
+
+      element.remove();
+    });
+
+    it('headingLevel=3 applies to the empty state\'s heading too', () => {
+      const { element } = mount();
+      element.headingLevel = 3;
+
+      expect(element.shadowRoot?.querySelector('h3')?.textContent).toBe('Routing Activity');
+      expect(element.shadowRoot?.querySelector('h2')).toBeNull();
+
+      element.remove();
+    });
+
+    it('subsection headings keep the same visual class (aidex-routing-subheading) regardless of level, so headingLevel never changes rendered size', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision(routingDecision({ executionId: 'exec-1' }));
+      element.headingLevel = 3;
+
+      const subheading = element.shadowRoot?.querySelector('h4');
+      expect(subheading).not.toBeNull();
+      expect(subheading?.className).toBe('aidex-routing-subheading');
+
+      element.remove();
+    });
+  });
 });

@@ -154,9 +154,12 @@ function emptyState(): HTMLDivElement {
  * Routing is rendered by literally composing `AidexRoutingActivityElement`
  * with this execution's id — that element is already scoped to one
  * execution, so this is genuine reuse, not reimplementation; its own
- * "Routing Activity" heading serves as this section's heading. Guardrail
- * denial data cannot be reused the same way (`AidexGuardrailActivityElement`
- * lists every denied execution, not one) — see `guardrailSection` above.
+ * "Routing Activity" heading serves as this section's heading, demoted
+ * to h3 (`headingLevel = 3`) since it now sits alongside this element's
+ * own h3 subsections rather than at the top level `AidexRoutingActivityElement`
+ * uses standalone. Guardrail denial data cannot be reused the same way
+ * (`AidexGuardrailActivityElement` lists every denied execution, not
+ * one) — see `guardrailSection` above.
  *
  * The composed `AidexRoutingActivityElement`'s own Inspect action is
  * explicitly suppressed (`showInspectAction = false`) — this element IS
@@ -172,6 +175,7 @@ export class AidexExecutionInspectorElement extends AidexElement {
   constructor() {
     super();
     this.#routing.showInspectAction = false;
+    this.#routing.headingLevel = 3;
   }
 
   get executionId(): string | undefined {
