@@ -11,6 +11,18 @@ const EXTRA_STYLE = `
     color: var(--aidex-text-secondary, #4b515c);
     margin: 0;
   }
+  /* Replicates baseStyle's bare h1 rule exactly (font-size/weight/line-height/
+     margin/color) — required only because the header's own heading is now an
+     h2 (Row 14N: ControlCenter owns the shell's single persistent h1, so this
+     one had to drop a semantic level), and an unstyled bare h2 would render
+     visibly smaller than the h1 it replaced. No visual change, no new token. */
+  .aidex-overview-header h2 {
+    font-size: calc(var(--aidex-font-size-lg, 1rem) * 1.75);
+    font-weight: 600;
+    line-height: 1.25;
+    margin: 0 0 var(--aidex-space-3, 12px);
+    color: var(--aidex-text, #16181d);
+  }
   .aidex-metric-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -156,6 +168,15 @@ export class AidexOverviewElement extends AidexElement {
   readonly #recentExecutions = new AidexRecentExecutionsElement();
   #built = false;
 
+  /** Forwarded straight to the embedded `<aidex-recent-executions>` — same settable-property pattern as `AidexRoutingActivityElement.executionId`. A host (e.g. `<aidex-control-center>`) pushes the shared selection down; the "Inspect" button's own `aidex-inspect-execution` CustomEvent already bubbles out of this element's shadow root unaided (composed:true), so no new event-dispatching code is needed here. */
+  get selectedExecutionId(): string | undefined {
+    return this.#recentExecutions.selectedExecutionId;
+  }
+
+  set selectedExecutionId(value: string | undefined) {
+    this.#recentExecutions.selectedExecutionId = value;
+  }
+
   protected render(snapshot: AdminSnapshot): void {
     const controller = this.controller;
     if (!controller) {
@@ -166,7 +187,14 @@ export class AidexOverviewElement extends AidexElement {
 
     if (!this.#built) {
       const header = el('div', { className: 'aidex-overview-header' }, [
-        el('h1', { text: 'AI Control Center' }),
+        // h2, not h1: <aidex-control-center> owns the shell's single
+        // persistent h1 ("AI Control Center" in the topbar) — this heading
+        // keeps the same visual size (see EXTRA_STYLE's h2 override above)
+        // but drops one semantic level so exactly one h1 exists per
+        // rendered Control Center state. Unchanged when this element is
+        // used standalone outside <aidex-control-center>, other than the
+        // tag itself.
+        el('h2', { text: 'AI Control Center' }),
         el('p', { text: "A real-time view of your AI system's current activity and status." }),
       ]);
 

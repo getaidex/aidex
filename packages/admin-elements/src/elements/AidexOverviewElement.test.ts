@@ -29,9 +29,10 @@ describe('<aidex-overview>', () => {
     expect(customElements.get('aidex-overview')).toBe(AidexOverviewElement);
   });
 
-  it('renders the "AI Control Center" title', () => {
+  it('renders the "AI Control Center" title as an h2 (Row 14N: <aidex-control-center> owns the shell\'s single persistent h1)', () => {
     const { element } = mount();
-    expect(element.shadowRoot?.querySelector('h1')?.textContent).toBe('AI Control Center');
+    expect(element.shadowRoot?.querySelector('h1')).toBeNull();
+    expect(element.shadowRoot?.querySelector('h2')?.textContent).toBe('AI Control Center');
     element.remove();
   });
 
@@ -215,5 +216,41 @@ describe('<aidex-overview>', () => {
     expect(before).toBe(after);
 
     element.remove();
+  });
+
+  describe('selectedExecutionId (Row 14N)', () => {
+    it('forwards to the embedded <aidex-recent-executions>, marking the matching row as selected', () => {
+      const observability = new ObservabilityBus();
+      const { element } = mount({ observability });
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+
+      element.selectedExecutionId = 'exec-1';
+
+      const recentExecutions = element.shadowRoot?.querySelector('aidex-recent-executions') as AidexRecentExecutionsElement;
+      expect(recentExecutions.selectedExecutionId).toBe('exec-1');
+      expect(
+        recentExecutions.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-1"]')?.getAttribute('aria-selected')
+      ).toBe('true');
+
+      element.remove();
+    });
+
+    it("the embedded row's Inspect button dispatches a bubbling, composed aidex-inspect-execution CustomEvent, unaided", () => {
+      const observability = new ObservabilityBus();
+      const { element } = mount({ observability });
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+
+      let detail: unknown;
+      document.addEventListener('aidex-inspect-execution', (event) => {
+        detail = (event as CustomEvent).detail;
+      });
+
+      const recentExecutions = element.shadowRoot?.querySelector('aidex-recent-executions') as AidexRecentExecutionsElement;
+      recentExecutions.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-1"]')?.click();
+
+      expect(detail).toEqual({ executionId: 'exec-1' });
+
+      element.remove();
+    });
   });
 });

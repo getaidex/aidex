@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { AdminController } from '@aidex/admin';
 import { Overview } from './Overview.js';
 import { RecentExecutions } from './RecentExecutions.js';
@@ -69,46 +70,60 @@ function labelFor(section: ControlCenterSection): string {
 }
 
 /**
- * Owns the "which execution is currently inspected" selection state —
- * purely local UI state, not a store: it holds one id, derived data comes
- * from `useAdmin(controller)` inside `RecentExecutions`/`ExecutionInspector`
- * themselves. Clicking "Inspect" again on the already-selected row clears
- * the selection (a natural toggle), matching the button's own "Inspecting"
- * label. The inspector renders inline, beside the list on wide viewports
- * and stacked below it on narrow ones (`.aidex-executions-workspace`,
- * CSS-only) — never an overlay/portal, so it needs no focus trap or
- * Escape handling of its own; `ExecutionInspector`'s "Close inspection"
- * button is the only dismissal affordance, by design.
+ * Wraps whichever list (`Overview` or `RecentExecutions`) with the shared
+ * `.aidex-executions-workspace` two-column layout and the `ExecutionInspector`
+ * itself — reused identically by both the Overview and Executions sections
+ * so "Inspect" behaves the same way regardless of which screen the user
+ * started from. `selectedExecutionId` is a single piece of state owned by
+ * `ControlCenter` (see below), not duplicated per section.
  */
-function ExecutionsSection({ controller }: { controller: AdminController }) {
-  const [selectedExecutionId, setSelectedExecutionId] = useState<string | undefined>(undefined);
-
+function ExecutionsWorkspace({
+  controller,
+  selectedExecutionId,
+  onCloseInspection,
+  children,
+}: {
+  controller: AdminController;
+  selectedExecutionId: string | undefined;
+  onCloseInspection: () => void;
+  children: ReactNode;
+}) {
   return (
     <div className="aidex-executions-workspace" data-has-selection={selectedExecutionId !== undefined}>
-      <RecentExecutions
-        controller={controller}
-        selectedExecutionId={selectedExecutionId}
-        onInspectExecution={(executionId) =>
-          setSelectedExecutionId((current) => (current === executionId ? undefined : executionId))
-        }
-      />
+      {children}
       {selectedExecutionId !== undefined && (
-        <ExecutionInspector
-          controller={controller}
-          executionId={selectedExecutionId}
-          onClose={() => setSelectedExecutionId(undefined)}
-        />
+        <ExecutionInspector controller={controller} executionId={selectedExecutionId} onClose={onCloseInspection} />
       )}
     </div>
   );
 }
 
-function SectionContent({ section, controller }: { section: ControlCenterSection; controller: AdminController }) {
+function SectionContent({
+  section,
+  controller,
+  selectedExecutionId,
+  onInspectExecution,
+  onCloseInspection,
+}: {
+  section: ControlCenterSection;
+  controller: AdminController;
+  selectedExecutionId: string | undefined;
+  onInspectExecution: (executionId: string) => void;
+  onCloseInspection: () => void;
+}) {
   switch (section) {
     case 'overview':
-      return <Overview controller={controller} />;
+      return (
+        <ExecutionsWorkspace controller={controller} selectedExecutionId={selectedExecutionId} onCloseInspection={onCloseInspection}>
+          <Overview controller={controller} selectedExecutionId={selectedExecutionId} onInspectExecution={onInspectExecution} />
+        </ExecutionsWorkspace>
+      );
     case 'executions':
-      return <ExecutionsSection controller={controller} />;
+      return (
+        <ExecutionsWorkspace controller={controller} selectedExecutionId={selectedExecutionId} onCloseInspection={onCloseInspection}>
+          <RecentExecutions controller={controller} selectedExecutionId={selectedExecutionId} onInspectExecution={onInspectExecution} />
+        </ExecutionsWorkspace>
+      );
     case 'routing':
       return <RoutingDetail controller={controller} />;
     case 'guardrails':
@@ -169,6 +184,18 @@ export function ControlCenter({
   const [uncontrolledSection, setUncontrolledSection] = useState<ControlCenterSection>(defaultActiveSection);
   const active = controlledSection ?? uncontrolledSection;
 
+  // Single piece of state, shared by Overview's and Executions' embedded
+  // Recent Executions tables (see ExecutionsWorkspace/SectionContent
+  // above) — not a second store, just where the two sections' shared
+  // "which execution is currently inspected" concern actually lives.
+  const [selectedExecutionId, setSelectedExecutionId] = useState<string | undefined>(undefined);
+  function toggleInspect(executionId: string) {
+    setSelectedExecutionId((current) => (current === executionId ? undefined : executionId));
+  }
+  function closeInspection() {
+    setSelectedExecutionId(undefined);
+  }
+
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const sidebarId = useId();
@@ -213,7 +240,8 @@ export function ControlCenter({
         >
           <span className="aidex-shell-hamburger" aria-hidden="true" />
         </button>
-        <p className="aidex-eyebrow">AI Control Center</p>
+        {/* The shell's one persistent h1 — present regardless of active section. Overview's own former h1 was demoted to h2 (Row 14N) so exactly one h1 exists per rendered state. */}
+        <h1 className="aidex-eyebrow">AI Control Center</h1>
         <span className="aidex-shell-topbar-section aidex-text-muted" data-testid="control-center-current-section">
           {labelFor(active)}
         </span>
@@ -256,7 +284,13 @@ export function ControlCenter({
         )}
 
         <main className="aidex-shell-content" data-testid="control-center-content">
-          <SectionContent section={active} controller={controller} />
+          <SectionContent
+            section={active}
+            controller={controller}
+            selectedExecutionId={selectedExecutionId}
+            onInspectExecution={toggleInspect}
+            onCloseInspection={closeInspection}
+          />
         </main>
       </div>
     </div>

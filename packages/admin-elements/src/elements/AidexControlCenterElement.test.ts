@@ -74,7 +74,9 @@ describe('<aidex-control-center>', () => {
     button?.click();
 
     expect(element.activeSection).toBe('executions');
-    expect((element.shadowRoot?.querySelector('aidex-overview') as HTMLElement).hidden).toBe(true);
+    expect((element.shadowRoot?.querySelector('[data-testid="aidex-control-center-overview-workspace"]') as HTMLElement).hidden).toBe(
+      true
+    );
     expect((element.shadowRoot?.querySelector('aidex-recent-executions') as HTMLElement).hidden).toBe(false);
     expect(button?.getAttribute('aria-current')).toBe('page');
   });
@@ -172,6 +174,148 @@ describe('<aidex-control-center>', () => {
       observability.trackDuration({ durationMs: 250, executionId: 'exec-1' });
 
       expect(inspector.shadowRoot?.textContent).toContain('250ms');
+    });
+  });
+
+  describe('no dead View routing/View guardrail controls (Row 14N)', () => {
+    it('never renders a "View routing" button anywhere in the assembled shell, even when routing data exists', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision({ executionId: 'exec-routed', candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }] });
+
+      expect(element.shadowRoot?.querySelector('button[aria-label^="View routing"]')).toBeNull();
+
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-executions"]')?.click();
+      expect(element.shadowRoot?.querySelector('button[aria-label^="View routing"]')).toBeNull();
+    });
+
+    it('never renders a "View guardrail" button anywhere in the assembled shell, even when a denial exists', () => {
+      const { element, observability } = mount();
+      observability.trackGuardrailDenial({ executionId: 'exec-denied', stage: 'input' });
+
+      expect(element.shadowRoot?.querySelector('button[aria-label^="View guardrail"]')).toBeNull();
+
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-executions"]')?.click();
+      expect(element.shadowRoot?.querySelector('button[aria-label^="View guardrail"]')).toBeNull();
+    });
+  });
+
+  describe('execution inspection from Overview (Row 14N)', () => {
+    it('renders an "Inspect" button on Overview\'s embedded Recent Executions', () => {
+      const { element, observability } = mount();
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+
+      const overview = element.shadowRoot?.querySelector('aidex-overview');
+      const recentExecutions = overview?.shadowRoot?.querySelector('aidex-recent-executions');
+      expect(
+        recentExecutions?.shadowRoot?.querySelector('button[aria-label="Inspect execution exec-1"]')
+      ).not.toBeNull();
+    });
+
+    it('clicking Inspect from Overview opens the same <aidex-execution-inspector>, showing the correct execution', () => {
+      const { element, observability } = mount();
+      observability.trackProvider({ provider: 'gemini', requestedModel: 'gemini-2.0-flash', success: true, executionId: 'exec-1' });
+
+      const overview = element.shadowRoot?.querySelector('aidex-overview');
+      const recentExecutions = overview?.shadowRoot?.querySelector('aidex-recent-executions');
+      recentExecutions?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-1"]')?.click();
+
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector') as HTMLElement;
+      expect(inspector.hidden).toBe(false);
+      expect(inspector.shadowRoot?.textContent).toContain('exec-1');
+      expect(inspector.shadowRoot?.textContent).toContain('gemini-2.0-flash');
+    });
+
+    it('routing and guardrail detail still appear through the Inspector when opened from Overview', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision({
+        executionId: 'exec-routed',
+        candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+        selected: { providerType: 'gemini', modelId: 'a' },
+      });
+
+      const overview = element.shadowRoot?.querySelector('aidex-overview');
+      const recentExecutions = overview?.shadowRoot?.querySelector('aidex-recent-executions');
+      recentExecutions?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-routed"]')?.click();
+
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector');
+      const routing = inspector?.shadowRoot?.querySelector('aidex-routing-activity');
+      expect(routing?.shadowRoot?.querySelector('[data-testid="aidex-routing-selected"]')?.textContent).toBe('gemini / a');
+    });
+
+    it('"Close inspection" from Overview closes the inspector', () => {
+      const { element, observability } = mount();
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+
+      const overview = element.shadowRoot?.querySelector('aidex-overview');
+      const recentExecutions = overview?.shadowRoot?.querySelector('aidex-recent-executions');
+      const inspectButton = recentExecutions?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-1"]');
+      expect(inspectButton?.tagName).toBe('BUTTON');
+      inspectButton?.click();
+
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector') as HTMLElement;
+      expect(inspector.hidden).toBe(false);
+
+      inspector.shadowRoot?.querySelector<HTMLButtonElement>('[aria-label="Close inspection"]')?.click();
+
+      expect(inspector.hidden).toBe(true);
+    });
+
+    it('selection made on Overview is still reflected after navigating to the Executions section', () => {
+      const { element, observability } = mount();
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+
+      const overview = element.shadowRoot?.querySelector('aidex-overview');
+      overview?.shadowRoot
+        ?.querySelector('aidex-recent-executions')
+        ?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-1"]')
+        ?.click();
+
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-executions"]')?.click();
+
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector') as HTMLElement;
+      expect(inspector.hidden).toBe(false);
+      expect(inspector.shadowRoot?.textContent).toContain('exec-1');
+      const executionsRecentExecutions = element.shadowRoot?.querySelector('aidex-recent-executions');
+      expect(
+        executionsRecentExecutions?.shadowRoot?.querySelector('button[aria-label="Inspecting execution exec-1"]')
+      ).not.toBeNull();
+    });
+
+    it('selection made on the Executions section is still reflected after navigating back to Overview', () => {
+      const { element, observability } = mount();
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-executions"]')?.click();
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+      element.shadowRoot
+        ?.querySelector('aidex-recent-executions')
+        ?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-1"]')
+        ?.click();
+
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-overview"]')?.click();
+
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector') as HTMLElement;
+      expect(inspector.hidden).toBe(false);
+      expect(inspector.shadowRoot?.textContent).toContain('exec-1');
+    });
+  });
+
+  describe('shell heading (Row 14N)', () => {
+    it.each(['overview', 'executions', 'routing', 'guardrails', 'connections', 'providers', 'ai-control', 'observability'] as const)(
+      'exactly one h1 exists when the %s section is active',
+      (section) => {
+        const { element } = mount();
+        element.shadowRoot?.querySelector<HTMLButtonElement>(`[data-testid="aidex-control-center-nav-${section}"]`)?.click();
+
+        expect(element.shadowRoot?.querySelectorAll('h1')).toHaveLength(1);
+      }
+    );
+
+    it('the persistent h1 reads "AI Control Center" and stays present across navigation', () => {
+      const { element } = mount();
+      expect(element.shadowRoot?.querySelector('h1')?.textContent).toBe('AI Control Center');
+
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-connections"]')?.click();
+
+      expect(element.shadowRoot?.querySelector('h1')?.textContent).toBe('AI Control Center');
     });
   });
 

@@ -155,6 +155,159 @@ describe('ControlCenter', () => {
     });
   });
 
+  describe('no dead View routing/View guardrail controls (Row 14N)', () => {
+    it('never renders a "View routing" button anywhere in the assembled Control Center, even when routing data exists', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      act(() =>
+        observability.trackRoutingDecision({ executionId: 'exec-routed', candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }] })
+      );
+
+      expect(screen.queryByRole('button', { name: /View routing/ })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId('control-center-nav-executions'));
+      expect(screen.queryByRole('button', { name: /View routing/ })).not.toBeInTheDocument();
+    });
+
+    it('never renders a "View guardrail" button anywhere in the assembled Control Center, even when a denial exists', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      act(() => observability.trackGuardrailDenial({ executionId: 'exec-denied', stage: 'input' }));
+
+      expect(screen.queryByRole('button', { name: /View guardrail/ })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId('control-center-nav-executions'));
+      expect(screen.queryByRole('button', { name: /View guardrail/ })).not.toBeInTheDocument();
+    });
+
+    it('Inspect remains the only row-level action, on both Overview and the dedicated Executions section', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+      act(() => {
+        observability.trackRoutingDecision({ executionId: 'exec-1', candidatesConsidered: [] });
+        observability.trackGuardrailDenial({ executionId: 'exec-1', stage: 'input' });
+      });
+
+      const overviewRow = screen.getByTestId('recent-executions-row-exec-1');
+      expect(overviewRow.querySelectorAll('button')).toHaveLength(1);
+      expect(overviewRow.querySelector('button')).toHaveTextContent('Inspect');
+
+      fireEvent.click(screen.getByTestId('control-center-nav-executions'));
+      const executionsRow = screen.getByTestId('recent-executions-row-exec-1');
+      expect(executionsRow.querySelectorAll('button')).toHaveLength(1);
+      expect(executionsRow.querySelector('button')).toHaveTextContent('Inspect');
+    });
+  });
+
+  describe('execution inspection from Overview (Row 14N)', () => {
+    it('renders an "Inspect" button on Overview\'s embedded Recent Executions', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' }));
+
+      expect(screen.getByRole('button', { name: 'Inspect execution exec-1' })).toBeInTheDocument();
+    });
+
+    it('clicking Inspect from Overview opens the same ExecutionInspector, showing the correct execution', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      act(() =>
+        observability.trackProvider({ provider: 'gemini', requestedModel: 'gemini-2.0-flash', success: true, executionId: 'exec-1' })
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-1' }));
+
+      expect(screen.getByTestId('execution-inspector')).toHaveTextContent('exec-1');
+      expect(screen.getByTestId('execution-inspector')).toHaveTextContent('gemini-2.0-flash');
+    });
+
+    it('routing and guardrail detail still appear through the Inspector when opened from Overview', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      act(() =>
+        observability.trackRoutingDecision({
+          executionId: 'exec-routed',
+          candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+          selected: { providerType: 'gemini', modelId: 'a' },
+        })
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-routed' }));
+
+      expect(screen.getByTestId('routing-detail-selected')).toHaveTextContent('gemini / a');
+    });
+
+    it('"Close inspection" from Overview closes the inspector and is keyboard accessible', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' }));
+      const inspectButton = screen.getByRole('button', { name: 'Inspect execution exec-1' });
+      expect(inspectButton.tagName).toBe('BUTTON');
+      fireEvent.click(inspectButton);
+      expect(screen.getByTestId('execution-inspector')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close inspection' }));
+
+      expect(screen.queryByTestId('execution-inspector')).not.toBeInTheDocument();
+    });
+
+    it('selection made on Overview is still reflected after navigating to the Executions section', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-1' }));
+      expect(screen.getByTestId('execution-inspector')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId('control-center-nav-executions'));
+
+      expect(screen.getByTestId('execution-inspector')).toHaveTextContent('exec-1');
+      expect(screen.getByRole('button', { name: 'Inspecting execution exec-1' })).toBeInTheDocument();
+    });
+
+    it('selection made on the Executions section is still reflected after navigating back to Overview', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-executions'));
+
+      act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-1' }));
+
+      fireEvent.click(screen.getByTestId('control-center-nav-overview'));
+
+      expect(screen.getByTestId('execution-inspector')).toHaveTextContent('exec-1');
+      expect(screen.getByRole('button', { name: 'Inspecting execution exec-1' })).toBeInTheDocument();
+    });
+  });
+
+  describe('shell heading (Row 14N)', () => {
+    it.each(['overview', 'executions', 'routing', 'guardrails', 'connections', 'providers', 'ai-control', 'observability'] as const)(
+      'exactly one h1 exists when the %s section is active',
+      (section) => {
+        const { controller } = makeController();
+        render(React.createElement(ControlCenter, { controller }));
+        fireEvent.click(screen.getByTestId(`control-center-nav-${section}`));
+
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+      }
+    );
+
+    it('the persistent h1 reads "AI Control Center" and stays present across navigation', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      expect(screen.getByRole('heading', { level: 1, name: 'AI Control Center' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId('control-center-nav-connections'));
+
+      expect(screen.getByRole('heading', { level: 1, name: 'AI Control Center' })).toBeInTheDocument();
+    });
+  });
+
   it('clicking "Routing" renders the real RoutingDetail with real data', () => {
     const { controller, observability } = makeController();
     act(() =>

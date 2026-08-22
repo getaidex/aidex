@@ -8,6 +8,10 @@ export interface OverviewProps {
   className?: string;
   onViewRouting?: (executionId: string) => void;
   onViewGuardrail?: (executionId: string) => void;
+  /** Rendered as an "Inspect" button on every Recent Executions row, only when supplied — same pass-through contract as onViewRouting/onViewGuardrail. */
+  onInspectExecution?: (executionId: string) => void;
+  /** The currently-inspected execution, if any — forwarded to the embedded Recent Executions table. */
+  selectedExecutionId?: string;
 }
 
 /** Same three real states as AdminHealthStatus — never a 4th, invented one. */
@@ -95,14 +99,22 @@ function UsageCard({ observability }: { observability: ObservabilitySummary }) {
  * richer screen would be a breaking semantic change, not just a type
  * change, so an additive new component is used instead.
  */
-export function Overview({ controller, className, onViewRouting, onViewGuardrail }: OverviewProps) {
+export function Overview({
+  controller,
+  className,
+  onViewRouting,
+  onViewGuardrail,
+  onInspectExecution,
+  selectedExecutionId,
+}: OverviewProps) {
   const snapshot = useAdmin(controller);
   const rootClassName = ['aidex-root', className].filter(Boolean).join(' ');
 
   return (
     <section className={rootClassName} data-testid="overview">
       <div className="aidex-overview-header">
-        <h1 className="aidex-h1">AI Control Center</h1>
+        {/* h2, not h1: ControlCenter owns the shell's single persistent h1 ("AI Control Center" in the topbar) — this heading keeps the same visual size (aidex-h1 class, unchanged) but drops one semantic level so exactly one h1 exists per rendered Control Center state. Unchanged when Overview is used standalone outside ControlCenter, other than the tag itself. */}
+        <h2 className="aidex-h1">AI Control Center</h2>
         <p className="aidex-text-secondary">A real-time view of your AI system&rsquo;s current activity and status.</p>
       </div>
       <div className="aidex-metric-grid" data-testid="overview-metric-grid">
@@ -111,7 +123,13 @@ export function Overview({ controller, className, onViewRouting, onViewGuardrail
         <ErrorsCard errorCount={snapshot.observability.errorCount} />
         <UsageCard observability={snapshot.observability} />
       </div>
-      <RecentExecutions controller={controller} onViewRouting={onViewRouting} onViewGuardrail={onViewGuardrail} />
+      <RecentExecutions
+        controller={controller}
+        onViewRouting={onViewRouting}
+        onViewGuardrail={onViewGuardrail}
+        onInspectExecution={onInspectExecution}
+        selectedExecutionId={selectedExecutionId}
+      />
     </section>
   );
 }

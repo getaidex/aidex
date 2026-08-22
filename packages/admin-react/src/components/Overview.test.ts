@@ -26,7 +26,8 @@ describe('Overview', () => {
     const { controller } = makeController();
     render(React.createElement(Overview, { controller }));
 
-    expect(screen.getByRole('heading', { level: 1, name: 'AI Control Center' })).toBeInTheDocument();
+    // h2, not h1 (Row 14N): ControlCenter owns the shell's single persistent h1; Overview's own heading is one level down when composed inside it.
+    expect(screen.getByRole('heading', { level: 2, name: 'AI Control Center' })).toBeInTheDocument();
     expect(screen.getByTestId('overview-metric-grid')).toBeInTheDocument();
     expect(screen.getByTestId('overview-health-value')).toBeInTheDocument();
     expect(screen.getByTestId('overview-executions-value')).toBeInTheDocument();

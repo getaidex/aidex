@@ -79,7 +79,7 @@ const EXTRA_STYLE = `
     padding: var(--aidex-space-3, 12px) var(--aidex-space-4, 16px);
     border-bottom: var(--aidex-border-width, 1px) solid var(--aidex-border, #e2e4e9);
   }
-  .aidex-shell-topbar p { margin: 0; }
+  .aidex-shell-topbar p, .aidex-shell-topbar h1 { margin: 0; }
   .aidex-shell-topbar-section {
     font-weight: 500;
     color: var(--aidex-text, #16181d);
@@ -256,13 +256,25 @@ let instanceCount = 0;
  * keeps its own live subscription and there's no rebuild flicker when
  * navigating back to a previously visited section.
  *
- * Row 14L: the Executions section composes `<aidex-recent-executions>`
- * and `<aidex-execution-inspector>` inside a `.aidex-executions-workspace`
- * wrapper (a two-column split once something is selected, on wide
- * viewports; stacked on narrow ones — CSS only). Selection is local to
- * this element (`#selectedExecutionId`), driven entirely by the existing
- * `aidex-inspect-execution`/`aidex-close-inspection` CustomEvents those
- * two elements already dispatch — no new store, no router.
+ * Row 14L/14N: both the Overview and Executions sections wrap their list
+ * (`<aidex-overview>` / `<aidex-recent-executions>`) in an identical
+ * `.aidex-executions-workspace` wrapper (a two-column split once
+ * something is selected, on wide viewports; stacked on narrow ones — CSS
+ * only). One `#selectedExecutionId` and one `<aidex-execution-inspector>`
+ * instance are shared between them — the inspector is relocated (see
+ * `#relocateInspector`) into whichever workspace is currently active
+ * rather than duplicated, so "Inspect" behaves identically no matter
+ * which section the user started from. Driven entirely by the existing
+ * `aidex-inspect-execution`/`aidex-close-inspection` CustomEvents both
+ * elements already dispatch — no new store, no router.
+ *
+ * View-routing/View-guardrail: `<aidex-recent-executions>` (and, inside
+ * it, `<aidex-overview>`) still dispatch `aidex-view-routing`/
+ * `aidex-view-guardrail` for any independent consumer that wants them —
+ * this shell deliberately does not listen for either, since
+ * `<aidex-execution-inspector>` already shows the same routing/guardrail
+ * detail as part of "Inspect," and wiring a second, redundant control
+ * here would mean two affordances for the same data.
  */
 export class AidexControlCenterElement extends AidexElement {
   readonly #overview = new AidexOverviewElement();
@@ -289,6 +301,7 @@ export class AidexControlCenterElement extends AidexElement {
   #placeholderTitleEl?: HTMLElement;
   #currentSectionEl?: HTMLElement;
   #executionsWorkspaceEl?: HTMLElement;
+  #overviewWorkspaceEl?: HTMLElement;
 
   get activeSection(): ControlCenterSection {
     return this.#active;
@@ -370,7 +383,10 @@ export class AidexControlCenterElement extends AidexElement {
 
     const topbar = el('header', { className: 'aidex-shell-topbar' }, [
       menuButton,
-      el('p', { className: 'aidex-eyebrow', text: 'AI Control Center' }),
+      // The shell's one persistent h1 (Row 14N) — present regardless of
+      // active section. <aidex-overview>'s own former h1 was demoted to h2
+      // so exactly one h1 exists per rendered state.
+      el('h1', { className: 'aidex-eyebrow', text: 'AI Control Center' }),
       currentSectionEl,
     ]);
 
@@ -417,7 +433,6 @@ export class AidexControlCenterElement extends AidexElement {
     );
     placeholder.hidden = true;
 
-    this.#overview.hidden = true;
     this.#routing.hidden = true;
     this.#guardrails.hidden = true;
     this.#connections.hidden = true;
@@ -426,30 +441,37 @@ export class AidexControlCenterElement extends AidexElement {
     this.#observability.hidden = true;
     this.#executionInspector.hidden = true;
 
+    // Overview and Executions each get the identical `.aidex-executions-
+    // workspace` treatment (Row 14N) — a single execution can be inspected
+    // from either entry point, and both wrappers share the exact same
+    // selection state (`#selectedExecutionId`) and the one `#executionInspector`
+    // instance, relocated (see #relocateInspector) into whichever workspace
+    // is currently active rather than duplicated.
+    const overviewWorkspace = el(
+      'div',
+      {
+        className: 'aidex-executions-workspace',
+        attrs: { 'data-testid': 'aidex-control-center-overview-workspace', 'data-has-selection': 'false' },
+      },
+      [this.#overview]
+    );
+    overviewWorkspace.hidden = true;
+
     const executionsWorkspace = el(
       'div',
       {
         className: 'aidex-executions-workspace',
         attrs: { 'data-testid': 'aidex-control-center-executions-workspace', 'data-has-selection': 'false' },
       },
-      [this.#executions, this.#executionInspector]
+      [this.#executions]
     );
     executionsWorkspace.hidden = true;
-    executionsWorkspace.addEventListener('aidex-inspect-execution', (event) => {
-      const { executionId } = (event as CustomEvent<{ executionId: string }>).detail;
-      this.#selectedExecutionId = this.#selectedExecutionId === executionId ? undefined : executionId;
-      this.#syncExecutionsWorkspace();
-    });
-    executionsWorkspace.addEventListener('aidex-close-inspection', () => {
-      this.#selectedExecutionId = undefined;
-      this.#syncExecutionsWorkspace();
-    });
 
     const content = el(
       'main',
       { className: 'aidex-shell-content', attrs: { 'data-testid': 'aidex-control-center-content' } },
       [
-        this.#overview,
+        overviewWorkspace,
         executionsWorkspace,
         this.#routing,
         this.#guardrails,
@@ -460,6 +482,20 @@ export class AidexControlCenterElement extends AidexElement {
         placeholder,
       ]
     );
+    // A single pair of listeners on `content` catches `aidex-inspect-execution`/
+    // `aidex-close-inspection` bubbling (composed:true) from either
+    // <aidex-overview>'s or <aidex-recent-executions>' embedded Inspect
+    // button — both dispatch the identical event, already established by
+    // Row 14L; nothing new to add on the dispatching side.
+    content.addEventListener('aidex-inspect-execution', (event) => {
+      const { executionId } = (event as CustomEvent<{ executionId: string }>).detail;
+      this.#selectedExecutionId = this.#selectedExecutionId === executionId ? undefined : executionId;
+      this.#syncSelection();
+    });
+    content.addEventListener('aidex-close-inspection', () => {
+      this.#selectedExecutionId = undefined;
+      this.#syncSelection();
+    });
 
     const body = el('div', { className: 'aidex-shell-body' }, [sidebar, backdrop, content]);
 
@@ -472,14 +508,28 @@ export class AidexControlCenterElement extends AidexElement {
     this.#placeholderTitleEl = placeholderTitle;
     this.#currentSectionEl = currentSectionEl;
     this.#executionsWorkspaceEl = executionsWorkspace;
+    this.#overviewWorkspaceEl = overviewWorkspace;
   }
 
-  /** Keeps `#executions`/`#executionInspector` and the workspace's own `data-has-selection` attribute (which drives the responsive split via CSS) in sync with `#selectedExecutionId`. */
-  #syncExecutionsWorkspace(): void {
+  /** Keeps `#overview`/`#executions`/`#executionInspector` and both workspaces' `data-has-selection` attribute (which drives the responsive split via CSS) in sync with `#selectedExecutionId`. */
+  #syncSelection(): void {
+    this.#overview.selectedExecutionId = this.#selectedExecutionId;
     this.#executions.selectedExecutionId = this.#selectedExecutionId;
     this.#executionInspector.executionId = this.#selectedExecutionId;
     this.#executionInspector.hidden = this.#selectedExecutionId === undefined;
-    this.#executionsWorkspaceEl?.setAttribute('data-has-selection', String(this.#selectedExecutionId !== undefined));
+    const hasSelection = String(this.#selectedExecutionId !== undefined);
+    this.#overviewWorkspaceEl?.setAttribute('data-has-selection', hasSelection);
+    this.#executionsWorkspaceEl?.setAttribute('data-has-selection', hasSelection);
+    this.#relocateInspector();
+  }
+
+  /** The one `#executionInspector` instance lives in whichever workspace (Overview's or Executions') is currently active — `appendChild` on an already-connected node just moves it, it does not tear down/recreate its subscription. */
+  #relocateInspector(): void {
+    const target =
+      this.#active === 'overview' ? this.#overviewWorkspaceEl : this.#active === 'executions' ? this.#executionsWorkspaceEl : undefined;
+    if (target && this.#executionInspector.parentElement !== target) {
+      target.append(this.#executionInspector);
+    }
   }
 
   #syncNavState(): void {
@@ -498,7 +548,9 @@ export class AidexControlCenterElement extends AidexElement {
   }
 
   #syncContentVisibility(): void {
-    this.#overview.hidden = this.#active !== 'overview';
+    if (this.#overviewWorkspaceEl) {
+      this.#overviewWorkspaceEl.hidden = this.#active !== 'overview';
+    }
     if (this.#executionsWorkspaceEl) {
       this.#executionsWorkspaceEl.hidden = this.#active !== 'executions';
     }
@@ -508,6 +560,7 @@ export class AidexControlCenterElement extends AidexElement {
     this.#providers.hidden = this.#active !== 'providers';
     this.#aiControl.hidden = this.#active !== 'ai-control';
     this.#observability.hidden = this.#active !== 'observability';
+    this.#relocateInspector();
 
     const implemented = IMPLEMENTED_SECTIONS.has(this.#active);
     if (this.#placeholderEl) {
