@@ -16,3 +16,5 @@ export { AidexObservabilityElement } from './elements/AidexObservabilityElement.
 export { AidexExecutionsElement } from './elements/AidexExecutionsElement.js';
 export { AidexRecentExecutionsElement } from './elements/AidexRecentExecutionsElement.js';
 export { AidexOverviewElement } from './elements/AidexOverviewElement.js';
+export { AidexRoutingActivityElement } from './elements/AidexRoutingActivityElement.js';
+export { AidexGuardrailActivityElement } from './elements/AidexGuardrailActivityElement.js';

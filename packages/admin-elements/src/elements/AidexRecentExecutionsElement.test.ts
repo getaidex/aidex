@@ -175,4 +175,76 @@ describe('<aidex-recent-executions>', () => {
 
     element.remove();
   });
+
+  describe('Row 14E.3 — routing/guardrail "View" interaction', () => {
+    it('shows a "View routing" button, with an accessible name, only for a row with routing data', () => {
+      const observability = new ObservabilityBus();
+      const { element } = mount(observability);
+
+      observability.trackRoutingDecision({ executionId: 'exec-routed', candidatesConsidered: [] });
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-plain' });
+
+      const routedRow = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-routed"]');
+      const button = routedRow?.querySelector('button[aria-label="View routing for execution exec-routed"]');
+      expect(button?.textContent).toBe('View routing');
+
+      const plainRow = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-plain"]');
+      expect(plainRow?.querySelector('button')).toBeNull();
+
+      element.remove();
+    });
+
+    it('shows a "View guardrail" button, with an accessible name, only for a row with a guardrail denial', () => {
+      const observability = new ObservabilityBus();
+      const { element } = mount(observability);
+
+      observability.trackGuardrailDenial({ executionId: 'exec-denied', stage: 'input' });
+
+      const row = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-denied"]');
+      const button = row?.querySelector('button[aria-label="View guardrail denial for execution exec-denied"]');
+      expect(button?.textContent).toBe('View guardrail');
+
+      element.remove();
+    });
+
+    it('clicking "View routing" dispatches a bubbling, composed aidex-view-routing CustomEvent carrying the executionId', () => {
+      const observability = new ObservabilityBus();
+      const { element } = mount(observability);
+      observability.trackRoutingDecision({ executionId: 'exec-routed', candidatesConsidered: [] });
+
+      let detail: unknown;
+      document.addEventListener('aidex-view-routing', (event) => {
+        detail = (event as CustomEvent).detail;
+      });
+
+      const button = element.shadowRoot?.querySelector<HTMLButtonElement>(
+        'button[aria-label="View routing for execution exec-routed"]'
+      );
+      button?.click();
+
+      expect(detail).toEqual({ executionId: 'exec-routed' });
+
+      element.remove();
+    });
+
+    it('clicking "View guardrail" dispatches a bubbling, composed aidex-view-guardrail CustomEvent carrying the executionId', () => {
+      const observability = new ObservabilityBus();
+      const { element } = mount(observability);
+      observability.trackGuardrailDenial({ executionId: 'exec-denied', stage: 'output', code: 'output_too_large' });
+
+      let detail: unknown;
+      document.addEventListener('aidex-view-guardrail', (event) => {
+        detail = (event as CustomEvent).detail;
+      });
+
+      const button = element.shadowRoot?.querySelector<HTMLButtonElement>(
+        'button[aria-label="View guardrail denial for execution exec-denied"]'
+      );
+      button?.click();
+
+      expect(detail).toEqual({ executionId: 'exec-denied' });
+
+      element.remove();
+    });
+  });
 });

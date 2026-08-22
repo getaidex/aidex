@@ -1,0 +1,93 @@
+import type { AdminSnapshot, ExecutionRecord } from '@aidex/admin';
+import { AidexElement } from '../AidexElement.js';
+import { el, styleSheet } from '../dom.js';
+
+const EXTRA_STYLE = `
+  .aidex-guardrail-empty {
+    padding: var(--aidex-space-5, 24px);
+    text-align: center;
+    color: var(--aidex-text-muted, #7a828e);
+    background: var(--aidex-surface-muted, #f1f2f5);
+    border-radius: var(--aidex-radius-md, 8px);
+  }
+  .aidex-guardrail-empty p:first-child {
+    color: var(--aidex-text-secondary, #4b515c);
+    font-weight: 500;
+    margin-bottom: var(--aidex-space-1, 4px);
+  }
+  .aidex-guardrail-summary {
+    color: var(--aidex-text-secondary, #4b515c);
+    margin: 0 0 var(--aidex-space-3, 12px);
+  }
+`;
+
+type DeniedExecution = ExecutionRecord & { readonly guardrailDenial: NonNullable<ExecutionRecord['guardrailDenial']> };
+
+function isDenied(execution: ExecutionRecord): execution is DeniedExecution {
+  return execution.guardrailDenial !== undefined;
+}
+
+function emptyState(): HTMLDivElement {
+  return el('div', { className: 'aidex-guardrail-empty' }, [
+    el('p', { text: 'No guardrail denials observed' }),
+    el('p', { text: 'Requests are passing guardrail checks.' }),
+  ]);
+}
+
+/**
+ * `<aidex-guardrail-activity>` — every observed execution with a
+ * `guardrailDenial`, drawn directly from `snapshot.executions.filter(...)`
+ * — no separate backend collection, no change to `AdminSnapshot`. Renders
+ * only `guardrailDenial.stage`/`.code` (both already structurally safe —
+ * see `AdminGuardrailDenial`'s own doc comment) plus the execution id;
+ * `.reason` does not exist on this type at all, so there is nothing to
+ * accidentally render.
+ */
+export class AidexGuardrailActivityElement extends AidexElement {
+  protected render(snapshot: AdminSnapshot): void {
+    const heading = el('h2', { text: 'Guardrail Activity' });
+    const denied = snapshot.executions.filter(isDenied);
+
+    if (denied.length === 0) {
+      this.shadow.replaceChildren(styleSheet(EXTRA_STYLE), heading, emptyState());
+      return;
+    }
+
+    const summary = el('p', {
+      className: 'aidex-guardrail-summary',
+      text: `${denied.length} denial${denied.length === 1 ? '' : 's'} observed`,
+      attrs: { 'data-testid': 'aidex-guardrail-summary' },
+    });
+
+    const header = el('tr', {}, [
+      el('th', { text: 'Execution' }),
+      el('th', { text: 'Stage' }),
+      el('th', { text: 'Code' }),
+    ]);
+
+    const rows = denied.map((execution) =>
+      el('tr', { attrs: { 'data-testid': `aidex-guardrail-row-${execution.executionId}` } }, [
+        el('td', {}, [el('span', { className: 'aidex-mono', text: execution.executionId })]),
+        el('td', {}, [
+          el('span', {
+            text: execution.guardrailDenial.stage.toUpperCase(),
+            attrs: { 'data-status': 'warning' },
+          }),
+        ]),
+        el('td', {}, [el('span', { className: 'aidex-mono', text: execution.guardrailDenial.code ?? '—' })]),
+      ])
+    );
+
+    const table = el('table', { attrs: { 'data-testid': 'aidex-guardrail-table' } }, [
+      el('thead', {}, [header]),
+      el('tbody', {}, rows),
+    ]);
+    const tableWrapper = el('div', { className: 'aidex-table-wrapper' }, [table]);
+
+    this.shadow.replaceChildren(styleSheet(EXTRA_STYLE), heading, summary, tableWrapper);
+  }
+}
+
+if (!customElements.get('aidex-guardrail-activity')) {
+  customElements.define('aidex-guardrail-activity', AidexGuardrailActivityElement);
+}

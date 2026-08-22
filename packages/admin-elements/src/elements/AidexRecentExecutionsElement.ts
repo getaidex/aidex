@@ -33,18 +33,39 @@ function statusText(execution: ExecutionRecord): string {
 }
 
 /**
- * Small, non-interactive presence indicators only — no routing/guardrail
- * detail view (that's a later milestone). "Routed" uses only the fact
- * that `execution.routing` exists; "Denied (<stage>)" uses only
- * `guardrailDenial.stage`, never `.reason` (the guardrail's free-form
- * text, which @aidex/observability itself never emits onto this field in
- * the first place — see AdminGuardrailDenial's own doc comment).
+ * Small presence indicators — a badge stating the fact ("Routed"/
+ * "Denied (<stage>)", the latter using only `guardrailDenial.stage`,
+ * never `.reason`), plus a compact "View" button that dispatches a
+ * bubbling, composed CustomEvent carrying the executionId. Deliberately
+ * NOT wired directly to `<aidex-routing-activity>`/
+ * `<aidex-guardrail-activity>` here — see this module's own doc comment
+ * for why.
  */
+/** Dispatched on the clicked button itself — `composed: true` already crosses the shadow boundary regardless of which node originates it, so no reference back to the host element is needed. */
+function viewButton(
+  type: 'aidex-view-routing' | 'aidex-view-guardrail',
+  text: string,
+  ariaLabel: string,
+  executionId: string
+): HTMLButtonElement {
+  const button = el('button', { className: 'aidex-signal', text, attrs: { 'aria-label': ariaLabel } });
+  button.addEventListener('click', () => {
+    button.dispatchEvent(new CustomEvent(type, { detail: { executionId }, bubbles: true, composed: true }));
+  });
+  return button;
+}
+
 function signals(execution: ExecutionRecord): ReturnType<typeof el>[] {
   const badges: ReturnType<typeof el>[] = [];
   if (execution.routing) {
     badges.push(
-      el('span', { className: 'aidex-signal', text: 'Routed', attrs: { 'data-status': 'info' } })
+      el('span', { className: 'aidex-signal', text: 'Routed', attrs: { 'data-status': 'info' } }),
+      viewButton(
+        'aidex-view-routing',
+        'View routing',
+        `View routing for execution ${execution.executionId}`,
+        execution.executionId
+      )
     );
   }
   if (execution.guardrailDenial) {
@@ -53,7 +74,13 @@ function signals(execution: ExecutionRecord): ReturnType<typeof el>[] {
         className: 'aidex-signal',
         text: `Denied (${execution.guardrailDenial.stage})`,
         attrs: { 'data-status': 'warning' },
-      })
+      }),
+      viewButton(
+        'aidex-view-guardrail',
+        'View guardrail',
+        `View guardrail denial for execution ${execution.executionId}`,
+        execution.executionId
+      )
     );
   }
   return badges;
@@ -94,6 +121,19 @@ function emptyState(): HTMLDivElement {
  * rather than an extension of the existing `<aidex-executions>` (kept
  * unchanged, still exported, still usable standalone) — see that
  * element's own module for the compatibility note.
+ *
+ * A row with `.routing`/`.guardrailDenial` present also gets a compact
+ * "View routing"/"View guardrail" button. Clicking it dispatches a
+ * bubbling, composed `CustomEvent` (`'aidex-view-routing'` /
+ * `'aidex-view-guardrail'`, `detail: { executionId }`) rather than being
+ * wired directly to `<aidex-routing-activity>`/`<aidex-guardrail-activity>`
+ * — those are separate, independently-addressable elements (Row 14E.3),
+ * and coupling this element to them directly would mean either this
+ * element reaching into a sibling's DOM or a shared parent taking on
+ * router-like responsibility, both disproportionate to what this
+ * milestone's scope calls for. A host application (or a future dashboard-
+ * composition milestone) listens for the event and sets
+ * `routingActivityElement.executionId = event.detail.executionId`.
  */
 export class AidexRecentExecutionsElement extends AidexElement {
   protected render(snapshot: AdminSnapshot): void {
