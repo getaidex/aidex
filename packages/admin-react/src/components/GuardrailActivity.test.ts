@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { afterEach, describe, expect, it } from 'vitest';
-import { render, screen, act, cleanup } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, act, cleanup, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { AdminController } from '@aidex/admin';
 import { ConnectionManager } from '@aidex/connections';
@@ -161,5 +161,74 @@ describe('GuardrailActivity', () => {
     act(() => observability.trackGuardrailDenial({ executionId: 'exec-1', stage: 'input' }));
 
     expect(screen.getByRole('columnheader', { name: 'Stage' })).toBeInTheDocument();
+  });
+
+  describe('Inspect action (Row 14Q)', () => {
+    it('renders an "Inspect" button on every row, only when onInspectExecution is supplied', () => {
+      const { controller, observability } = makeController();
+      const onInspectExecution = vi.fn();
+      act(() => observability.trackGuardrailDenial({ executionId: 'exec-1', stage: 'input' }));
+      render(React.createElement(GuardrailActivity, { controller, onInspectExecution }));
+
+      expect(screen.getByRole('button', { name: 'Inspect execution exec-1' })).toBeInTheDocument();
+    });
+
+    it('omits the Inspect button when onInspectExecution is not supplied', () => {
+      const { controller, observability } = makeController();
+      act(() => observability.trackGuardrailDenial({ executionId: 'exec-1', stage: 'input' }));
+      render(React.createElement(GuardrailActivity, { controller }));
+
+      expect(screen.queryByRole('button', { name: /Inspect/ })).not.toBeInTheDocument();
+    });
+
+    it('omits the Inspect button entirely in the empty state', () => {
+      const { controller } = makeController();
+      render(React.createElement(GuardrailActivity, { controller, onInspectExecution: vi.fn() }));
+
+      expect(screen.getByTestId('guardrail-activity-empty')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Inspect/ })).not.toBeInTheDocument();
+    });
+
+    it('multiple denial rows each target their own real executionId', () => {
+      const { controller, observability } = makeController();
+      const onInspectExecution = vi.fn();
+      act(() => {
+        observability.trackGuardrailDenial({ executionId: 'exec-a', stage: 'input' });
+        observability.trackGuardrailDenial({ executionId: 'exec-b', stage: 'output' });
+      });
+      render(React.createElement(GuardrailActivity, { controller, onInspectExecution }));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-a' }));
+      expect(onInspectExecution).toHaveBeenLastCalledWith('exec-a');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-b' }));
+      expect(onInspectExecution).toHaveBeenLastCalledWith('exec-b');
+      expect(onInspectExecution).toHaveBeenCalledTimes(2);
+    });
+
+    it('is a real, keyboard-focusable <button>', () => {
+      const { controller, observability } = makeController();
+      act(() => observability.trackGuardrailDenial({ executionId: 'exec-1', stage: 'input' }));
+      render(React.createElement(GuardrailActivity, { controller, onInspectExecution: vi.fn() }));
+
+      const button = screen.getByRole('button', { name: 'Inspect execution exec-1' });
+      expect(button.tagName).toBe('BUTTON');
+      button.focus();
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('never renders reason/rawPrompt/apiKey/config, even smuggled through raw event metadata, alongside the new Inspect action', () => {
+      const { controller, observability } = makeController();
+      const SECRET = 'sk-guardrail-inspect-secret-should-never-appear';
+      act(() =>
+        observability.emit({
+          event: 'guardrail',
+          metadata: { executionId: 'exec-1', stage: 'input', code: 'x', reason: SECRET, apiKey: SECRET, config: { key: SECRET } },
+        })
+      );
+      render(React.createElement(GuardrailActivity, { controller, onInspectExecution: vi.fn() }));
+
+      expect(document.body.innerHTML).not.toContain(SECRET);
+    });
   });
 });

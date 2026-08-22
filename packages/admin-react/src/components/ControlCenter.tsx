@@ -104,12 +104,15 @@ function SectionContent({
   selectedExecutionId,
   onInspectExecution,
   onCloseInspection,
+  onNavigateToExecution,
 }: {
   section: ControlCenterSection;
   controller: AdminController;
   selectedExecutionId: string | undefined;
   onInspectExecution: (executionId: string) => void;
   onCloseInspection: () => void;
+  /** Routing/Guardrails' own action (Row 14Q): always selects the execution AND switches the active section to Executions — distinct from `onInspectExecution`'s toggle-in-place behavior, since Routing/Guardrails have no inline inspector of their own. */
+  onNavigateToExecution: (executionId: string) => void;
 }) {
   switch (section) {
     case 'overview':
@@ -125,9 +128,9 @@ function SectionContent({
         </ExecutionsWorkspace>
       );
     case 'routing':
-      return <RoutingDetail controller={controller} />;
+      return <RoutingDetail controller={controller} onInspectExecution={onNavigateToExecution} />;
     case 'guardrails':
-      return <GuardrailActivity controller={controller} />;
+      return <GuardrailActivity controller={controller} onInspectExecution={onNavigateToExecution} />;
     case 'connections':
       return <ConnectionsGrid controller={controller} />;
     case 'providers':
@@ -206,6 +209,21 @@ export function ControlCenter({
     }
     onSectionChange?.(section);
     setMenuOpen(false);
+  }
+
+  /**
+   * Row 14Q: Routing/Guardrails' own "Inspect" action. Unlike
+   * `toggleInspect` (Overview/Executions' in-place toggle), this always
+   * sets the selection — inspecting from Routing/Guardrails is a one-way
+   * "take me to this execution" action, not a toggle — and reuses the
+   * exact same section-switching mechanism every sidebar nav click
+   * already goes through (`selectSection`), landing the user on the
+   * existing Executions inspection workspace with the real execution
+   * that initiated the action already selected.
+   */
+  function navigateToExecution(executionId: string) {
+    setSelectedExecutionId(executionId);
+    selectSection('executions');
   }
 
   function closeMenu() {
@@ -290,6 +308,7 @@ export function ControlCenter({
             selectedExecutionId={selectedExecutionId}
             onInspectExecution={toggleInspect}
             onCloseInspection={closeInspection}
+            onNavigateToExecution={navigateToExecution}
           />
         </main>
       </div>

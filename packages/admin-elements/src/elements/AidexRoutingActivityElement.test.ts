@@ -233,4 +233,65 @@ describe('<aidex-routing-activity>', () => {
 
     element.remove();
   });
+
+  describe('Inspect action (Row 14Q)', () => {
+    it('renders an "Inspect" button for the shown execution', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision(routingDecision({ executionId: 'exec-1' }));
+
+      const button = element.shadowRoot?.querySelector('button[aria-label="Inspect execution exec-1"]');
+      expect(button?.textContent).toBe('Inspect');
+
+      element.remove();
+    });
+
+    it('omits the Inspect button entirely in the empty state — never invents an executionId to target', () => {
+      const { element } = mount();
+
+      expect(element.shadowRoot?.querySelector('.aidex-routing-empty')).not.toBeNull();
+      expect(element.shadowRoot?.querySelector('button')).toBeNull();
+
+      element.remove();
+    });
+
+    it('clicking Inspect dispatches a bubbling, composed aidex-navigate-to-execution CustomEvent carrying the exact executionId being shown', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision(routingDecision({ executionId: 'exec-specific' }));
+      element.executionId = 'exec-specific';
+
+      let detail: unknown;
+      document.addEventListener('aidex-navigate-to-execution', (event) => {
+        detail = (event as CustomEvent).detail;
+      });
+
+      element.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-specific"]')?.click();
+
+      expect(detail).toEqual({ executionId: 'exec-specific' });
+
+      element.remove();
+    });
+
+    it('is a real, keyboard-focusable <button>, distinct from aidex-inspect-execution', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision(routingDecision({ executionId: 'exec-1' }));
+
+      const button = element.shadowRoot?.querySelector('button[aria-label="Inspect execution exec-1"]');
+      expect(button?.tagName).toBe('BUTTON');
+
+      let navigateFired = false;
+      let inspectFired = false;
+      document.addEventListener('aidex-navigate-to-execution', () => {
+        navigateFired = true;
+      });
+      document.addEventListener('aidex-inspect-execution', () => {
+        inspectFired = true;
+      });
+      (button as HTMLButtonElement)?.click();
+
+      expect(navigateFired).toBe(true);
+      expect(inspectFired).toBe(false);
+
+      element.remove();
+    });
+  });
 });

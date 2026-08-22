@@ -19,6 +19,12 @@ const EXTRA_STYLE = `
     color: var(--aidex-text-secondary, #4b515c);
     margin: 0 0 var(--aidex-space-3, 12px);
   }
+  /* Same recipe as <aidex-recent-executions>'s own .aidex-signal — a
+     component-scoped copy, since Shadow DOM styles don't cross between
+     elements. */
+  .aidex-signal {
+    margin-left: var(--aidex-space-1, 4px);
+  }
 `;
 
 type DeniedExecution = ExecutionRecord & { readonly guardrailDenial: NonNullable<ExecutionRecord['guardrailDenial']> };
@@ -35,6 +41,25 @@ function emptyState(): HTMLDivElement {
 }
 
 /**
+ * Dispatches a bubbling, composed `aidex-navigate-to-execution`
+ * CustomEvent (`detail: { executionId }`) — same event name and shape as
+ * `AidexRoutingActivityElement`'s own Inspect button (Row 14Q); see that
+ * element's own module doc comment for why this is a distinct event from
+ * `aidex-inspect-execution`.
+ */
+function inspectButton(executionId: string): HTMLButtonElement {
+  const button = el('button', {
+    className: 'aidex-btn aidex-signal',
+    text: 'Inspect',
+    attrs: { type: 'button', 'aria-label': `Inspect execution ${executionId}` },
+  });
+  button.addEventListener('click', () => {
+    button.dispatchEvent(new CustomEvent('aidex-navigate-to-execution', { detail: { executionId }, bubbles: true, composed: true }));
+  });
+  return button;
+}
+
+/**
  * `<aidex-guardrail-activity>` — every observed execution with a
  * `guardrailDenial`, drawn directly from `snapshot.executions.filter(...)`
  * — no separate backend collection, no change to `AdminSnapshot`. Renders
@@ -42,6 +67,12 @@ function emptyState(): HTMLDivElement {
  * see `AdminGuardrailDenial`'s own doc comment) plus the execution id;
  * `.reason` does not exist on this type at all, so there is nothing to
  * accidentally render.
+ *
+ * Row 14Q: every row also gets an "Inspect" button, dispatching a
+ * bubbling, composed `aidex-navigate-to-execution` CustomEvent
+ * (`detail: { executionId }`) — see `AidexRoutingActivityElement`'s own
+ * module doc comment for why this is a distinct event from
+ * `aidex-inspect-execution`.
  */
 export class AidexGuardrailActivityElement extends AidexElement {
   protected render(snapshot: AdminSnapshot): void {
@@ -67,7 +98,10 @@ export class AidexGuardrailActivityElement extends AidexElement {
 
     const rows = denied.map((execution) =>
       el('tr', { attrs: { 'data-testid': `aidex-guardrail-row-${execution.executionId}` } }, [
-        el('td', {}, [el('span', { className: 'aidex-mono', text: execution.executionId })]),
+        el('td', {}, [
+          el('span', { className: 'aidex-mono', text: execution.executionId }),
+          inspectButton(execution.executionId),
+        ]),
         el('td', {}, [
           el('span', {
             text: execution.guardrailDenial.stage.toUpperCase(),

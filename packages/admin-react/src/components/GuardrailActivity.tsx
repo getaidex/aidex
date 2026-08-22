@@ -4,6 +4,8 @@ import { useAdmin } from '../useAdmin.js';
 export interface GuardrailActivityProps {
   controller: AdminController;
   className?: string;
+  /** Rendered as an "Inspect" button on every row, only when supplied. */
+  onInspectExecution?: (executionId: string) => void;
 }
 
 type DeniedExecution = ExecutionRecord & { readonly guardrailDenial: NonNullable<ExecutionRecord['guardrailDenial']> };
@@ -21,8 +23,13 @@ function isDenied(execution: ExecutionRecord): execution is DeniedExecution {
  * intentionally excludes the free-form guardrail reason for security, and
  * this component preserves that boundary structurally (nothing to
  * accidentally render, not a redaction pass).
+ *
+ * `onInspectExecution` (Row 14Q) is rendered as a per-row "Inspect"
+ * button, only when supplied — same pass-through-callback contract as
+ * `RecentExecutions`. Transports only `execution.executionId`, nothing
+ * else; the caller (`ControlCenter`) decides what "inspect" means.
  */
-export function GuardrailActivity({ controller, className }: GuardrailActivityProps) {
+export function GuardrailActivity({ controller, className, onInspectExecution }: GuardrailActivityProps) {
   const snapshot = useAdmin(controller);
   const rootClassName = ['aidex-root', className].filter(Boolean).join(' ');
   const denied = snapshot.executions.filter(isDenied);
@@ -59,6 +66,16 @@ export function GuardrailActivity({ controller, className }: GuardrailActivityPr
               <tr key={execution.executionId} data-testid={`guardrail-activity-row-${execution.executionId}`}>
                 <td>
                   <span className="aidex-mono">{execution.executionId}</span>
+                  {onInspectExecution && (
+                    <button
+                      type="button"
+                      className="aidex-btn aidex-signal"
+                      aria-label={`Inspect execution ${execution.executionId}`}
+                      onClick={() => onInspectExecution(execution.executionId)}
+                    >
+                      Inspect
+                    </button>
+                  )}
                 </td>
                 <td>
                   <span data-status="warning">{execution.guardrailDenial.stage.toUpperCase()}</span>

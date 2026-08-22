@@ -6,6 +6,8 @@ export interface RoutingDetailProps {
   /** The execution to show routing for. Left unset, defaults to the most recently observed execution with routing data — never reconstructed/inferred from provider fields. */
   executionId?: string;
   className?: string;
+  /** Rendered as an "Inspect" button for the currently-shown execution, only when supplied. */
+  onInspectExecution?: (executionId: string) => void;
 }
 
 /** Every real AttemptOutcome value, mapped to semantic tone — never a 5th invented state. */
@@ -48,8 +50,16 @@ function AttemptRow({ attempt, position }: { attempt: AdminAttemptRecord; positi
  * naturally on prop change. Left unset, defaults to the same honest
  * behavior as the Web Component: the most recently observed execution
  * that actually has `.routing` data.
+ *
+ * `onInspectExecution` (Row 14Q) is rendered as a single "Inspect"
+ * button for the one execution currently shown here — unlike
+ * `RecentExecutions`/`GuardrailActivity`, this component only ever
+ * displays one execution's routing detail at a time, so there is only
+ * ever one thing to inspect. The caller (`ControlCenter`) decides what
+ * "inspect" means; this component only reports which real executionId
+ * was actually being shown when the action was taken.
  */
-export function RoutingDetail({ controller, executionId, className }: RoutingDetailProps) {
+export function RoutingDetail({ controller, executionId, className, onInspectExecution }: RoutingDetailProps) {
   const snapshot = useAdmin(controller);
   const rootClassName = ['aidex-root', className].filter(Boolean).join(' ');
 
@@ -76,7 +86,19 @@ export function RoutingDetail({ controller, executionId, className }: RoutingDet
 
   return (
     <section className={rootClassName} data-testid="routing-detail">
-      <h2 className="aidex-h2">Routing Detail</h2>
+      <div className="aidex-inspector-header">
+        <h2 className="aidex-h2">Routing Detail</h2>
+        {onInspectExecution && (
+          <button
+            type="button"
+            className="aidex-btn"
+            aria-label={`Inspect execution ${target.executionId}`}
+            onClick={() => onInspectExecution(target.executionId)}
+          >
+            Inspect
+          </button>
+        )}
+      </div>
 
       <div className="aidex-routing-section">
         <h3 className="aidex-h3">Candidates considered</h3>

@@ -284,6 +284,105 @@ describe('ControlCenter', () => {
     });
   });
 
+  describe('Routing/Guardrail -> Execution Inspector navigation (Row 14Q)', () => {
+    it('clicking Inspect from Routing switches to the Executions section and opens the existing Execution Inspector for the correct execution', () => {
+      const { controller, observability } = makeController();
+      act(() =>
+        observability.trackRoutingDecision({
+          executionId: 'exec-routed',
+          candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+          selected: { providerType: 'gemini', modelId: 'a' },
+        })
+      );
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-routing'));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-routed' }));
+
+      expect(screen.getByTestId('control-center-nav-executions')).toHaveAttribute('aria-current', 'page');
+      expect(screen.getByTestId('control-center-current-section')).toHaveTextContent('Executions');
+      expect(screen.getByTestId('execution-inspector')).toHaveTextContent('exec-routed');
+    });
+
+    it('clicking Inspect from Guardrails switches to the Executions section and opens the existing Execution Inspector for the correct execution', () => {
+      const { controller, observability } = makeController();
+      act(() => observability.trackGuardrailDenial({ executionId: 'exec-denied', stage: 'input', code: 'content_too_large' }));
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-guardrails'));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-denied' }));
+
+      expect(screen.getByTestId('control-center-nav-executions')).toHaveAttribute('aria-current', 'page');
+      expect(screen.getByTestId('control-center-current-section')).toHaveTextContent('Executions');
+      expect(screen.getByTestId('execution-inspector')).toHaveTextContent('exec-denied');
+    });
+
+    it('Routing/Guardrail Inspect never creates a second inspector — exactly one exists in the assembled Control Center', () => {
+      const { controller, observability } = makeController();
+      act(() => observability.trackGuardrailDenial({ executionId: 'exec-denied', stage: 'input' }));
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-guardrails'));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-denied' }));
+
+      expect(screen.getAllByTestId('execution-inspector')).toHaveLength(1);
+    });
+
+    it('Routing itself never renders a second, inline inspector — the destination is the existing Executions workspace only', () => {
+      const { controller, observability } = makeController();
+      act(() =>
+        observability.trackRoutingDecision({ executionId: 'exec-routed', candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }] })
+      );
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-routing'));
+
+      expect(screen.queryByTestId('execution-inspector')).not.toBeInTheDocument();
+    });
+
+    it('the selected execution persists correctly after navigating from Routing to Overview', () => {
+      const { controller, observability } = makeController();
+      act(() =>
+        observability.trackRoutingDecision({ executionId: 'exec-routed', candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }] })
+      );
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-routing'));
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-routed' }));
+
+      fireEvent.click(screen.getByTestId('control-center-nav-overview'));
+
+      expect(screen.getByTestId('execution-inspector')).toHaveTextContent('exec-routed');
+      expect(screen.getByRole('button', { name: 'Inspecting execution exec-routed' })).toBeInTheDocument();
+    });
+
+    it('existing Overview -> Inspect and Executions -> Inspect (Row 14N) still work unchanged', () => {
+      const { controller, observability } = makeController();
+      act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' }));
+      render(React.createElement(ControlCenter, { controller }));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-1' }));
+      expect(screen.getByTestId('execution-inspector')).toHaveTextContent('exec-1');
+
+      fireEvent.click(screen.getByTestId('control-center-nav-executions'));
+      expect(screen.getByTestId('execution-inspector')).toHaveTextContent('exec-1');
+    });
+
+    it('the mobile drawer remains fully functional after a Routing -> Inspect navigation', () => {
+      const { controller, observability } = makeController();
+      act(() =>
+        observability.trackRoutingDecision({ executionId: 'exec-routed', candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }] })
+      );
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-routing'));
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-routed' }));
+
+      fireEvent.click(screen.getByTestId('control-center-menu-button'));
+      expect(screen.getByTestId('control-center-menu-button')).toHaveAttribute('aria-expanded', 'true');
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.getByTestId('control-center-menu-button')).toHaveAttribute('aria-expanded', 'false');
+    });
+  });
+
   describe('shell heading (Row 14N)', () => {
     it.each(['overview', 'executions', 'routing', 'guardrails', 'connections', 'providers', 'ai-control', 'observability'] as const)(
       'exactly one h1 exists when the %s section is active',

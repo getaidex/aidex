@@ -15,6 +15,19 @@ const EXTRA_STYLE = `
     font-weight: 500;
     margin-bottom: var(--aidex-space-1, 4px);
   }
+  /* Same recipe as <aidex-execution-inspector>'s own header row — a
+     component-scoped copy, since Shadow DOM styles don't cross between
+     elements. */
+  .aidex-inspector-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--aidex-space-3, 12px);
+    margin-bottom: var(--aidex-space-4, 16px);
+  }
+  .aidex-inspector-header h2 {
+    margin: 0;
+  }
   .aidex-routing-section {
     margin-bottom: var(--aidex-space-5, 24px);
   }
@@ -113,6 +126,18 @@ function emptyState(reason: string): HTMLDivElement {
   ]);
 }
 
+function inspectButton(executionId: string): HTMLButtonElement {
+  const button = el('button', {
+    className: 'aidex-btn',
+    text: 'Inspect',
+    attrs: { type: 'button', 'aria-label': `Inspect execution ${executionId}` },
+  });
+  button.addEventListener('click', () => {
+    button.dispatchEvent(new CustomEvent('aidex-navigate-to-execution', { detail: { executionId }, bubbles: true, composed: true }));
+  });
+  return button;
+}
+
 /**
  * `<aidex-routing-activity>` — one execution's Gateway routing decision:
  * candidates considered, the ordered attempt sequence, and which
@@ -128,12 +153,25 @@ function emptyState(reason: string): HTMLDivElement {
  * execution's routing sets `element.executionId = '...'` explicitly.
  *
  * Deliberately NOT auto-wired to `<aidex-recent-executions>`'s "View
- * routing" buttons in this milestone — see that element's own module doc
- * comment for the `aidex-view-routing` CustomEvent it dispatches instead,
- * and why bridging that event into this element's `executionId` is left
- * to a host application (or a future dashboard-composition milestone)
- * rather than built into either element directly, per this milestone's
- * explicit "no navigation/sidebar/router" boundary.
+ * routing" buttons — see that element's own module doc comment for the
+ * `aidex-view-routing` CustomEvent it dispatches instead, and why
+ * bridging that event into this element's `executionId` is left to a
+ * host application rather than built into either element directly.
+ *
+ * Row 14Q: an "Inspect" button for the one execution currently shown
+ * dispatches a bubbling, composed `aidex-navigate-to-execution`
+ * CustomEvent (`detail: { executionId }`) — a deliberately different
+ * event name from `aidex-inspect-execution` (`<aidex-recent-executions>`/
+ * `<aidex-overview>`'s own action), even though the shape is identical,
+ * because the two mean different things to `<aidex-control-center>`:
+ * `aidex-inspect-execution` toggles the inspector in place on whichever
+ * section is already active; `aidex-navigate-to-execution` always
+ * selects the execution AND switches the active section to Executions
+ * (Routing/Guardrails have no inline inspector of their own). Reusing
+ * one event name for both would mean encoding that distinction as
+ * hidden origin-sniffing inside the shell's own event handler; a
+ * second, purpose-named event keeps the same event-driven architecture
+ * honest about what it actually does.
  */
 export class AidexRoutingActivityElement extends AidexElement {
   #executionId?: string;
@@ -164,6 +202,8 @@ export class AidexRoutingActivityElement extends AidexElement {
       return;
     }
 
+    const header = el('div', { className: 'aidex-inspector-header' }, [heading, inspectButton(target.executionId)]);
+
     const routing = target.routing;
 
     const candidatesSection = el('div', { className: 'aidex-routing-section' }, [
@@ -193,7 +233,7 @@ export class AidexRoutingActivityElement extends AidexElement {
 
     this.shadow.replaceChildren(
       styleSheet(EXTRA_STYLE),
-      heading,
+      header,
       candidatesSection,
       attemptsSection,
       selectedSection

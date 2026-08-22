@@ -146,4 +146,79 @@ describe('<aidex-guardrail-activity>', () => {
 
     element.remove();
   });
+
+  describe('Inspect action (Row 14Q)', () => {
+    it('renders an "Inspect" button on every row', () => {
+      const { element, observability } = mount();
+      observability.trackGuardrailDenial({ executionId: 'exec-1', stage: 'input' });
+
+      const button = element.shadowRoot?.querySelector('button[aria-label="Inspect execution exec-1"]');
+      expect(button?.textContent).toBe('Inspect');
+
+      element.remove();
+    });
+
+    it('omits the Inspect button entirely in the empty state', () => {
+      const { element } = mount();
+
+      expect(element.shadowRoot?.querySelector('.aidex-guardrail-empty')).not.toBeNull();
+      expect(element.shadowRoot?.querySelector('button')).toBeNull();
+
+      element.remove();
+    });
+
+    it('multiple denial rows each dispatch aidex-navigate-to-execution with their own real executionId', () => {
+      const { element, observability } = mount();
+      observability.trackGuardrailDenial({ executionId: 'exec-a', stage: 'input' });
+      observability.trackGuardrailDenial({ executionId: 'exec-b', stage: 'output' });
+
+      const details: unknown[] = [];
+      document.addEventListener('aidex-navigate-to-execution', (event) => {
+        details.push((event as CustomEvent).detail);
+      });
+
+      element.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-a"]')?.click();
+      element.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-b"]')?.click();
+
+      expect(details).toEqual([{ executionId: 'exec-a' }, { executionId: 'exec-b' }]);
+
+      element.remove();
+    });
+
+    it('is a real, keyboard-focusable <button>, distinct from aidex-inspect-execution', () => {
+      const { element, observability } = mount();
+      observability.trackGuardrailDenial({ executionId: 'exec-1', stage: 'input' });
+
+      const button = element.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-1"]');
+      expect(button?.tagName).toBe('BUTTON');
+
+      let navigateFired = false;
+      let inspectFired = false;
+      document.addEventListener('aidex-navigate-to-execution', () => {
+        navigateFired = true;
+      });
+      document.addEventListener('aidex-inspect-execution', () => {
+        inspectFired = true;
+      });
+      button?.click();
+
+      expect(navigateFired).toBe(true);
+      expect(inspectFired).toBe(false);
+
+      element.remove();
+    });
+
+    it('never renders reason/rawPrompt/apiKey/config, even smuggled through raw event metadata, alongside the new Inspect action', () => {
+      const { element, observability } = mount();
+      const SECRET = 'sk-guardrail-inspect-secret-should-never-appear';
+      observability.emit({
+        event: 'guardrail',
+        metadata: { executionId: 'exec-1', stage: 'input', code: 'x', reason: SECRET, apiKey: SECRET, config: { key: SECRET } },
+      });
+
+      expect(element.shadowRoot?.innerHTML).not.toContain(SECRET);
+
+      element.remove();
+    });
+  });
 });

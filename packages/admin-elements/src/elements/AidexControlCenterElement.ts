@@ -507,6 +507,20 @@ export class AidexControlCenterElement extends AidexElement {
       this.#selectedExecutionId = undefined;
       this.#syncSelection();
     });
+    // Row 14Q: Routing/Guardrails' own action. A deliberately different
+    // event from aidex-inspect-execution (see AidexRoutingActivityElement's
+    // own doc comment for why) — this one always sets the selection (never
+    // toggles) and switches the active section to Executions, reusing
+    // #selectSection, the exact same section-switching mechanism every
+    // sidebar nav click already goes through, landing the user on the
+    // existing Executions inspection workspace with the real execution
+    // that initiated the action already selected.
+    content.addEventListener('aidex-navigate-to-execution', (event) => {
+      const { executionId } = (event as CustomEvent<{ executionId: string }>).detail;
+      this.#selectedExecutionId = executionId;
+      this.activeSection = 'executions';
+      this.#syncSelection();
+    });
 
     const body = el('div', { className: 'aidex-shell-body' }, [sidebar, backdrop, content]);
 

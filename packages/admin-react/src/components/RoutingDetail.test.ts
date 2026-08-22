@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, act, cleanup } from '@testing-library/react';
+import { render, screen, act, cleanup, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { AdminController } from '@aidex/admin';
 import type { AttemptMetadata, RoutingDecisionMetadata } from '@aidex/observability';
@@ -223,5 +223,56 @@ describe('RoutingDetail', () => {
     render(React.createElement(RoutingDetail, { controller, className: 'consumer-class' }));
 
     expect(screen.getByTestId('routing-detail')).toHaveClass('consumer-class');
+  });
+
+  describe('Inspect action (Row 14Q)', () => {
+    it('renders an "Inspect" button for the shown execution, only when onInspectExecution is supplied', () => {
+      const { controller, observability } = makeController();
+      const onInspectExecution = vi.fn();
+      act(() => observability.trackRoutingDecision(routingDecision({ executionId: 'exec-1' })));
+      render(React.createElement(RoutingDetail, { controller, onInspectExecution }));
+
+      expect(screen.getByRole('button', { name: 'Inspect execution exec-1' })).toBeInTheDocument();
+    });
+
+    it('omits the Inspect button when onInspectExecution is not supplied', () => {
+      const { controller, observability } = makeController();
+      act(() => observability.trackRoutingDecision(routingDecision({ executionId: 'exec-1' })));
+      render(React.createElement(RoutingDetail, { controller }));
+
+      expect(screen.queryByRole('button', { name: /Inspect/ })).not.toBeInTheDocument();
+    });
+
+    it('omits the Inspect button entirely in the empty state — never invents an executionId to target', () => {
+      const { controller } = makeController();
+      const onInspectExecution = vi.fn();
+      render(React.createElement(RoutingDetail, { controller, onInspectExecution }));
+
+      expect(screen.getByTestId('routing-detail-empty')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Inspect/ })).not.toBeInTheDocument();
+    });
+
+    it('clicking Inspect invokes onInspectExecution with the exact executionId being shown', () => {
+      const { controller, observability } = makeController();
+      const onInspectExecution = vi.fn();
+      act(() => observability.trackRoutingDecision(routingDecision({ executionId: 'exec-specific' })));
+      render(React.createElement(RoutingDetail, { controller, executionId: 'exec-specific', onInspectExecution }));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-specific' }));
+
+      expect(onInspectExecution).toHaveBeenCalledWith('exec-specific');
+      expect(onInspectExecution).toHaveBeenCalledTimes(1);
+    });
+
+    it('is a real, keyboard-focusable <button>', () => {
+      const { controller, observability } = makeController();
+      act(() => observability.trackRoutingDecision(routingDecision({ executionId: 'exec-1' })));
+      render(React.createElement(RoutingDetail, { controller, onInspectExecution: vi.fn() }));
+
+      const button = screen.getByRole('button', { name: 'Inspect execution exec-1' });
+      expect(button.tagName).toBe('BUTTON');
+      button.focus();
+      expect(document.activeElement).toBe(button);
+    });
   });
 });

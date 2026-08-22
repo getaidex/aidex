@@ -298,6 +298,124 @@ describe('<aidex-control-center>', () => {
     });
   });
 
+  describe('Routing/Guardrail -> Execution Inspector navigation (Row 14Q)', () => {
+    it('clicking Inspect from Routing switches to the Executions section and opens the existing Execution Inspector for the correct execution', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision({
+        executionId: 'exec-routed',
+        candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+        selected: { providerType: 'gemini', modelId: 'a' },
+      });
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-routing"]')?.click();
+
+      const routing = element.shadowRoot?.querySelector('aidex-routing-activity');
+      routing?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-routed"]')?.click();
+
+      expect(element.activeSection).toBe('executions');
+      expect(
+        element.shadowRoot?.querySelector('[data-testid="aidex-control-center-nav-executions"]')?.getAttribute('aria-current')
+      ).toBe('page');
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector') as HTMLElement;
+      expect(inspector.hidden).toBe(false);
+      expect(inspector.shadowRoot?.textContent).toContain('exec-routed');
+    });
+
+    it('clicking Inspect from Guardrails switches to the Executions section and opens the existing Execution Inspector for the correct execution', () => {
+      const { element, observability } = mount();
+      observability.trackGuardrailDenial({ executionId: 'exec-denied', stage: 'input', code: 'content_too_large' });
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-guardrails"]')?.click();
+
+      const guardrails = element.shadowRoot?.querySelector('aidex-guardrail-activity');
+      guardrails?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-denied"]')?.click();
+
+      expect(element.activeSection).toBe('executions');
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector') as HTMLElement;
+      expect(inspector.hidden).toBe(false);
+      expect(inspector.shadowRoot?.textContent).toContain('exec-denied');
+    });
+
+    it('Routing/Guardrail Inspect never creates a second inspector — exactly one <aidex-execution-inspector> exists in the assembled shell', () => {
+      const { element, observability } = mount();
+      observability.trackGuardrailDenial({ executionId: 'exec-denied', stage: 'input' });
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-guardrails"]')?.click();
+
+      const guardrails = element.shadowRoot?.querySelector('aidex-guardrail-activity');
+      guardrails?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-denied"]')?.click();
+
+      expect(element.shadowRoot?.querySelectorAll('aidex-execution-inspector')).toHaveLength(1);
+    });
+
+    it('Routing itself never renders a second, inline inspector — the destination is the existing Executions workspace only', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision({
+        executionId: 'exec-routed',
+        candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+      });
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-routing"]')?.click();
+
+      const routing = element.shadowRoot?.querySelector('aidex-routing-activity');
+      expect(routing?.shadowRoot?.querySelector('aidex-execution-inspector')).toBeNull();
+    });
+
+    it('the selected execution persists correctly after navigating from Routing to Overview', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision({
+        executionId: 'exec-routed',
+        candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+      });
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-routing"]')?.click();
+      element.shadowRoot
+        ?.querySelector('aidex-routing-activity')
+        ?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-routed"]')
+        ?.click();
+
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-overview"]')?.click();
+
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector') as HTMLElement;
+      expect(inspector.hidden).toBe(false);
+      expect(inspector.shadowRoot?.textContent).toContain('exec-routed');
+    });
+
+    it('existing Overview -> Inspect and Executions -> Inspect (Row 14N) still work unchanged', () => {
+      const { element, observability } = mount();
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+      element.shadowRoot
+        ?.querySelector('aidex-overview')
+        ?.shadowRoot?.querySelector('aidex-recent-executions')
+        ?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-1"]')
+        ?.click();
+
+      let inspector = element.shadowRoot?.querySelector('aidex-execution-inspector') as HTMLElement;
+      expect(inspector.hidden).toBe(false);
+      expect(inspector.shadowRoot?.textContent).toContain('exec-1');
+
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-executions"]')?.click();
+      inspector = element.shadowRoot?.querySelector('aidex-execution-inspector') as HTMLElement;
+      expect(inspector.hidden).toBe(false);
+      expect(inspector.shadowRoot?.textContent).toContain('exec-1');
+    });
+
+    it('the mobile drawer remains fully functional after a Routing -> Inspect navigation', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision({
+        executionId: 'exec-routed',
+        candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+      });
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-routing"]')?.click();
+      element.shadowRoot
+        ?.querySelector('aidex-routing-activity')
+        ?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-routed"]')
+        ?.click();
+
+      const menuButton = element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-menu-button"]');
+      menuButton?.click();
+      expect(menuButton?.getAttribute('aria-expanded')).toBe('true');
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(menuButton?.getAttribute('aria-expanded')).toBe('false');
+    });
+  });
+
   describe('shell heading (Row 14N)', () => {
     it.each(['overview', 'executions', 'routing', 'guardrails', 'connections', 'providers', 'ai-control', 'observability'] as const)(
       'exactly one h1 exists when the %s section is active',
