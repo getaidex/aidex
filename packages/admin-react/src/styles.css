@@ -1,0 +1,253 @@
+/*
+ * @aidex/admin-react's stylesheet for the AI Control Center components
+ * (Overview, RecentExecutions, RoutingDetail, GuardrailActivity — see
+ * each component's own doc comment). A host application imports this
+ * once, alongside @aidex/admin-theme's own tokens.css:
+ *
+ *   import '@aidex/admin-theme/tokens.css';
+ *   import '@aidex/admin-react/styles.css';
+ *
+ * Every color/spacing/typography/radius/shadow value below is a
+ * `var(--aidex-*, <fallback>)` reference into @aidex/admin-theme's token
+ * contract — this file never redefines a token, only consumes one. No new
+ * color, no new theme mechanism.
+ *
+ * Deliberately different from @aidex/admin-elements' `baseStyle` in one
+ * structural way, not a visual one: `admin-elements` renders into Shadow
+ * DOM, where a bare `button { ... }`/`table { ... }` selector is
+ * naturally scoped to that shadow tree. React components render into the
+ * host page's own light DOM, where the same bare selectors would style
+ * every button/table on the page, not just Aidex's. Every rule here is
+ * therefore scoped under an explicit `.aidex-*` class rather than a bare
+ * element selector — the same visual language, adapted to the DOM model
+ * React actually renders into, not a second design language.
+ */
+
+.aidex-root {
+  font-family: var(--aidex-font-sans, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+  font-size: var(--aidex-font-size-base, 14px);
+  line-height: var(--aidex-line-height-base, 1.5);
+  color: var(--aidex-text, #16181d);
+  box-sizing: border-box;
+}
+.aidex-root *,
+.aidex-root *::before,
+.aidex-root *::after {
+  box-sizing: inherit;
+}
+
+/* --- Typography --------------------------------------------------- */
+.aidex-h1 {
+  margin: 0 0 var(--aidex-space-3, 12px);
+  font-size: calc(var(--aidex-font-size-lg, 1rem) * 1.75);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--aidex-text, #16181d);
+}
+.aidex-h2 {
+  margin: 0 0 var(--aidex-space-3, 12px);
+  font-size: var(--aidex-font-size-lg, 1rem);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--aidex-text, #16181d);
+}
+.aidex-h3 {
+  margin: 0 0 var(--aidex-space-2, 8px);
+  font-size: var(--aidex-font-size-base, 0.875rem);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--aidex-text, #16181d);
+}
+.aidex-text-secondary {
+  color: var(--aidex-text-secondary, #4b515c);
+  margin: 0;
+}
+.aidex-text-muted {
+  color: var(--aidex-text-muted, #7a828e);
+  font-size: var(--aidex-font-size-sm, 0.8125rem);
+}
+.aidex-mono {
+  font-family: var(--aidex-font-mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
+  font-size: var(--aidex-font-size-sm, 0.8125rem);
+}
+.aidex-eyebrow {
+  margin: 0 0 var(--aidex-space-1, 4px);
+  font-size: var(--aidex-font-size-sm, 0.8125rem);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--aidex-text-muted, #7a828e);
+}
+
+/* --- Surfaces ---------------------------------------------------- */
+.aidex-card {
+  background: var(--aidex-surface-elevated, #ffffff);
+  border: var(--aidex-border-width, 1px) solid var(--aidex-border, #e2e4e9);
+  border-radius: var(--aidex-radius-lg, 12px);
+  box-shadow: var(--aidex-shadow-sm, 0 1px 2px rgb(0 0 0 / 0.06));
+  padding: var(--aidex-space-4, 16px);
+}
+.aidex-panel-muted {
+  padding: var(--aidex-space-5, 24px);
+  text-align: center;
+  color: var(--aidex-text-muted, #7a828e);
+  background: var(--aidex-surface-muted, #f1f2f5);
+  border-radius: var(--aidex-radius-md, 8px);
+}
+.aidex-panel-muted p:first-child {
+  color: var(--aidex-text-secondary, #4b515c);
+  font-weight: 500;
+  margin: 0 0 var(--aidex-space-1, 4px);
+}
+.aidex-panel-muted p {
+  margin: 0;
+}
+
+/* --- Buttons --------------------------------------------------------- */
+.aidex-btn {
+  font: inherit;
+  cursor: pointer;
+  padding: var(--aidex-space-1, 4px) var(--aidex-space-3, 12px);
+  color: var(--aidex-text, #16181d);
+  background: var(--aidex-surface-elevated, #ffffff);
+  border: var(--aidex-border-width, 1px) solid var(--aidex-border, #e2e4e9);
+  border-radius: var(--aidex-radius-sm, 4px);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.aidex-btn:hover:not(:disabled) {
+  background: var(--aidex-surface-muted, #f1f2f5);
+  border-color: var(--aidex-border-strong, #c7cbd3);
+}
+.aidex-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.aidex-btn:focus-visible {
+  outline: 2px solid var(--aidex-focus-ring, #4f46e5);
+  outline-offset: 2px;
+}
+.aidex-signal {
+  margin-left: var(--aidex-space-1, 4px);
+}
+
+/* --- Status badges — text always accompanies color, never color alone. */
+.aidex-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aidex-space-1, 4px);
+  padding: 2px var(--aidex-space-2, 8px);
+  border-radius: var(--aidex-radius-sm, 4px);
+  font-size: var(--aidex-font-size-sm, 0.8125rem);
+  font-weight: 500;
+}
+.aidex-badge[data-status='success'] { color: var(--aidex-success, #15803d); background: var(--aidex-success-subtle, #eafaf0); }
+.aidex-badge[data-status='warning'] { color: var(--aidex-warning, #b45309); background: var(--aidex-warning-subtle, #fef6e7); }
+.aidex-badge[data-status='danger']  { color: var(--aidex-danger, #b91c1c); background: var(--aidex-danger-subtle, #fdecec); }
+.aidex-badge[data-status='info']    { color: var(--aidex-info, #1d4ed8); background: var(--aidex-info-subtle, #eaf2fe); }
+.aidex-badge[data-status='neutral'] { color: var(--aidex-neutral, #9aa1ac); background: var(--aidex-surface-muted, #f1f2f5); }
+
+/* --- Tables ---------------------------------------------------------- */
+.aidex-table-wrapper {
+  overflow-x: auto;
+}
+.aidex-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.aidex-table th,
+.aidex-table td {
+  text-align: left;
+  padding: var(--aidex-space-2, 8px) var(--aidex-space-3, 12px);
+  border-bottom: var(--aidex-border-width, 1px) solid var(--aidex-border, #e2e4e9);
+  white-space: nowrap;
+}
+.aidex-table th {
+  font-weight: 600;
+  color: var(--aidex-text-secondary, #4b515c);
+  background: var(--aidex-surface-muted, #f1f2f5);
+}
+.aidex-table tbody tr:hover {
+  background: var(--aidex-surface-muted, #f1f2f5);
+}
+
+/* --- Overview: header + metric grid ------------------------------- */
+.aidex-overview-header {
+  margin-bottom: var(--aidex-space-6, 32px);
+}
+.aidex-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--aidex-space-4, 16px);
+  margin-bottom: var(--aidex-space-6, 32px);
+}
+@media (max-width: 900px) {
+  .aidex-metric-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
+  .aidex-metric-grid { grid-template-columns: 1fr; }
+}
+.aidex-metric-card p {
+  margin: 0;
+}
+.aidex-metric-value {
+  font-size: calc(var(--aidex-font-size-lg, 1rem) * 2);
+  font-weight: 700;
+  line-height: 1.2;
+  margin: var(--aidex-space-1, 4px) 0;
+}
+.aidex-metric-value[data-tone='danger'] { color: var(--aidex-danger, #b91c1c); }
+.aidex-metric-value[data-tone='success'] { color: var(--aidex-success, #15803d); }
+.aidex-metric-context {
+  color: var(--aidex-text-muted, #7a828e);
+  font-size: var(--aidex-font-size-sm, 0.8125rem);
+}
+
+/* --- Routing detail: candidate chips + attempt sequence ----------- */
+.aidex-routing-section {
+  margin-bottom: var(--aidex-space-5, 24px);
+}
+.aidex-routing-section:last-child {
+  margin-bottom: 0;
+}
+.aidex-candidate-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aidex-space-2, 8px);
+}
+.aidex-candidate-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--aidex-space-1, 4px) var(--aidex-space-3, 12px);
+  background: var(--aidex-surface-muted, #f1f2f5);
+  border: var(--aidex-border-width, 1px) solid var(--aidex-border, #e2e4e9);
+  border-radius: var(--aidex-radius-sm, 4px);
+  font-size: var(--aidex-font-size-sm, 0.8125rem);
+}
+.aidex-attempt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aidex-space-2, 8px);
+}
+.aidex-attempt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--aidex-space-2, 8px);
+  padding: var(--aidex-space-2, 8px) var(--aidex-space-3, 12px);
+  background: var(--aidex-surface-muted, #f1f2f5);
+  border-radius: var(--aidex-radius-sm, 4px);
+}
+.aidex-attempt-position {
+  font-weight: 600;
+  color: var(--aidex-text-secondary, #4b515c);
+  min-width: 1.5em;
+}
+
+/* --- Guardrail activity summary line ------------------------------ */
+.aidex-guardrail-summary {
+  color: var(--aidex-text-secondary, #4b515c);
+  margin: 0 0 var(--aidex-space-3, 12px);
+}

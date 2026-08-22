@@ -1,7 +1,7 @@
 {
   "name": "@aidex/admin-react",
   "version": "1.0.1",
-  "description": "Aidex Admin React adapter — useAdmin(controller) plus a small set of headless, unstyled Admin components (AdminOverview, AIControl, ConnectionList, ObservabilitySummary) over @aidex/admin's AdminController. No business logic — React is the entire concern this package owns.",
+  "description": "Aidex Admin React adapter — useAdmin(controller) plus a set of Admin components (AdminOverview, AIControl, ConnectionList, ObservabilitySummary, plus the styled AI Control Center surfaces Overview, RecentExecutions, RoutingDetail, GuardrailActivity) over @aidex/admin's AdminController. No business logic — React is the entire concern this package owns.",
   "keywords": [
     "ai",
     "admin",
@@ -33,14 +33,17 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
-    }
+    },
+    "./styles.css": "./dist/styles.css"
   },
   "files": [
     "dist",
     "README.md",
     "LICENSE"
   ],
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "publishConfig": {
     "access": "public"
   },
