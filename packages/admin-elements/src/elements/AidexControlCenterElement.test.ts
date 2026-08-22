@@ -414,6 +414,30 @@ describe('<aidex-control-center>', () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
       expect(menuButton?.getAttribute('aria-expanded')).toBe('false');
     });
+
+    it('production fix: opening the inspector from Overview for an execution with routing data stays on Overview — the nested Routing view renders no Inspect action to navigate away with', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision({
+        executionId: 'exec-routed',
+        candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+        selected: { providerType: 'gemini', modelId: 'a' },
+      });
+
+      element.shadowRoot
+        ?.querySelector('aidex-overview')
+        ?.shadowRoot?.querySelector('aidex-recent-executions')
+        ?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-routed"]')
+        ?.click();
+
+      expect(element.activeSection).toBe('overview');
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector') as HTMLElement;
+      expect(inspector.hidden).toBe(false);
+      expect(inspector.shadowRoot?.textContent).toContain('exec-routed');
+
+      const nestedRouting = inspector.shadowRoot?.querySelector('aidex-routing-activity');
+      expect(nestedRouting?.shadowRoot?.querySelector('button')).toBeNull();
+      expect(element.activeSection).toBe('overview');
+    });
   });
 
   describe('shell heading (Row 14N)', () => {
@@ -500,6 +524,14 @@ describe('<aidex-control-center>', () => {
       const firstH3Index = levels.indexOf(3);
       expect(firstH3Index).toBeGreaterThan(-1);
       expect(levels.slice(0, firstH3Index)).toContain(2);
+    });
+
+    it('cross-framework parity: the Routing section heading reads "Routing Activity", matching @aidex/admin-react\'s <RoutingDetail> — not "Routing Detail"', () => {
+      const { element } = mount();
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-routing"]')?.click();
+
+      const routing = element.shadowRoot?.querySelector('aidex-routing-activity');
+      expect(routing?.shadowRoot?.querySelector('h2')?.textContent).toBe('Routing Activity');
     });
   });
 

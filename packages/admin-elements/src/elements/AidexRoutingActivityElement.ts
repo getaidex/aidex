@@ -172,9 +172,20 @@ function inspectButton(executionId: string): HTMLButtonElement {
  * hidden origin-sniffing inside the shell's own event handler; a
  * second, purpose-named event keeps the same event-driven architecture
  * honest about what it actually does.
+ *
+ * `showInspectAction` (defaults `true`) lets a host that composes this
+ * element inline inside its own inspection UI — currently only
+ * `AidexExecutionInspectorElement` — suppress the Inspect button.
+ * Without this, an instance nested inside the Execution Inspector would
+ * dispatch `aidex-navigate-to-execution` for an execution the user is
+ * already inspecting, incorrectly navigating them to the Executions
+ * section even when the Inspector was opened in place (e.g. from
+ * Overview). Standalone usage is unaffected — the button still renders
+ * by default.
  */
 export class AidexRoutingActivityElement extends AidexElement {
   #executionId?: string;
+  #showInspectAction = true;
 
   get executionId(): string | undefined {
     return this.#executionId;
@@ -182,6 +193,17 @@ export class AidexRoutingActivityElement extends AidexElement {
 
   set executionId(value: string | undefined) {
     this.#executionId = value;
+    if (this.controller) {
+      this.render(this.controller.getSnapshot());
+    }
+  }
+
+  get showInspectAction(): boolean {
+    return this.#showInspectAction;
+  }
+
+  set showInspectAction(value: boolean) {
+    this.#showInspectAction = value;
     if (this.controller) {
       this.render(this.controller.getSnapshot());
     }
@@ -202,7 +224,8 @@ export class AidexRoutingActivityElement extends AidexElement {
       return;
     }
 
-    const header = el('div', { className: 'aidex-inspector-header' }, [heading, inspectButton(target.executionId)]);
+    const headerChildren: Node[] = this.#showInspectAction ? [heading, inspectButton(target.executionId)] : [heading];
+    const header = el('div', { className: 'aidex-inspector-header' }, headerChildren);
 
     const routing = target.routing;
 

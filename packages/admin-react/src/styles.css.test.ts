@@ -51,6 +51,12 @@ describe('styles.css — token contract (Row 14K visual polish)', () => {
     expect(styles).toMatch(/prefers-reduced-motion:\s*reduce\)\s*\{\s*\.aidex-root/);
   });
 
+  it('production fix: the shell nav items and hamburger button get the same themed focus ring as .aidex-btn, scoped under their own .aidex-* selectors (the "no bare element selector" test above already guards against a page-leaking button:focus-visible rule)', () => {
+    expect(styles).toMatch(
+      /\.aidex-shell-nav-item:focus-visible,\s*\n\s*\.aidex-shell-menu-button:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--aidex-focus-ring,[^}]*\}/
+    );
+  });
+
   it('gives the table wrapper and metric cards a consistent card treatment (border + radius, matching .aidex-card)', () => {
     expect(styles).toMatch(/\.aidex-table-wrapper\s*\{[^}]*border-radius/s);
     expect(styles).toContain('min-height: 128px');

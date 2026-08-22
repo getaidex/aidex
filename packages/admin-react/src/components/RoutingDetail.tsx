@@ -73,7 +73,7 @@ export function RoutingDetail({ controller, executionId, className, onInspectExe
       : 'No observed execution has gone through Gateway routing yet.';
     return (
       <section className={rootClassName} data-testid="routing-detail">
-        <h2 className="aidex-h2">Routing Detail</h2>
+        <h2 className="aidex-h2">Routing Activity</h2>
         <div className="aidex-panel-muted" data-testid="routing-detail-empty">
           <p>No routing activity</p>
           <p>{reason}</p>
@@ -87,7 +87,7 @@ export function RoutingDetail({ controller, executionId, className, onInspectExe
   return (
     <section className={rootClassName} data-testid="routing-detail">
       <div className="aidex-inspector-header">
-        <h2 className="aidex-h2">Routing Detail</h2>
+        <h2 className="aidex-h2">Routing Activity</h2>
         {onInspectExecution && (
           <button
             type="button"

@@ -473,6 +473,17 @@
   color: var(--aidex-accent, #4f46e5);
   font-weight: 600;
 }
+/* Production fix: neither .aidex-shell-nav-item nor .aidex-shell-menu-button
+   carries the .aidex-btn class, so they fell back to the browser's default
+   outline instead of the themed focus ring .aidex-btn gets above. Scoped
+   to these two selectors specifically, never a bare element selector,
+   since this stylesheet is loaded globally by the host page, unlike
+   @aidex/admin-elements' Shadow-DOM-scoped equivalent. */
+.aidex-shell-nav-item:focus-visible,
+.aidex-shell-menu-button:focus-visible {
+  outline: 2px solid var(--aidex-focus-ring, #4f46e5);
+  outline-offset: 2px;
+}
 /* container-name/container-type (Row 14O): the actual, already-sidebar-
    narrowed available width for anything rendered inside this shell —
    .aidex-metric-grid above queries this by name so its 4/2/1 column

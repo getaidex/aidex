@@ -294,4 +294,38 @@ describe('<aidex-routing-activity>', () => {
       element.remove();
     });
   });
+
+  describe('showInspectAction (production fix)', () => {
+    it('renders the Inspect button by default (standalone usage is unaffected)', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision(routingDecision({ executionId: 'exec-1' }));
+
+      expect(element.showInspectAction).toBe(true);
+      expect(element.shadowRoot?.querySelector('button[aria-label="Inspect execution exec-1"]')).not.toBeNull();
+
+      element.remove();
+    });
+
+    it('omits the Inspect button entirely when showInspectAction is set to false', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision(routingDecision({ executionId: 'exec-1' }));
+      element.showInspectAction = false;
+
+      expect(element.shadowRoot?.querySelector('button')).toBeNull();
+      expect(element.shadowRoot?.querySelector('h2')?.textContent).toBe('Routing Activity');
+
+      element.remove();
+    });
+
+    it('restores the Inspect button when showInspectAction is set back to true', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision(routingDecision({ executionId: 'exec-1' }));
+      element.showInspectAction = false;
+      element.showInspectAction = true;
+
+      expect(element.shadowRoot?.querySelector('button[aria-label="Inspect execution exec-1"]')).not.toBeNull();
+
+      element.remove();
+    });
+  });
 });

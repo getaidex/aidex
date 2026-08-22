@@ -157,10 +157,22 @@ function emptyState(): HTMLDivElement {
  * "Routing Activity" heading serves as this section's heading. Guardrail
  * denial data cannot be reused the same way (`AidexGuardrailActivityElement`
  * lists every denied execution, not one) — see `guardrailSection` above.
+ *
+ * The composed `AidexRoutingActivityElement`'s own Inspect action is
+ * explicitly suppressed (`showInspectAction = false`) — this element IS
+ * the inspector; a nested Inspect button would incorrectly navigate the
+ * user to the Executions section for an execution they're already
+ * inspecting (including when this inspector is open in place inside
+ * Overview, per Row 14N).
  */
 export class AidexExecutionInspectorElement extends AidexElement {
   #executionId?: string;
   readonly #routing = new AidexRoutingActivityElement();
+
+  constructor() {
+    super();
+    this.#routing.showInspectAction = false;
+  }
 
   get executionId(): string | undefined {
     return this.#executionId;

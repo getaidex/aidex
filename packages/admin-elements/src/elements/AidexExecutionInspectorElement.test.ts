@@ -151,6 +151,41 @@ describe('<aidex-execution-inspector>', () => {
     expect(element.shadowRoot?.querySelector('aidex-routing-activity')).toBeNull();
   });
 
+  it('production fix: the composed AidexRoutingActivityElement never renders its own Inspect button, since this element already IS the inspector', () => {
+    const { element, observability } = mount();
+    observability.trackRoutingDecision({
+      executionId: 'exec-routed',
+      candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+      selected: { providerType: 'gemini', modelId: 'a' },
+    });
+    element.executionId = 'exec-routed';
+
+    const routing = element.shadowRoot?.querySelector('aidex-routing-activity');
+    expect(routing?.shadowRoot?.querySelector('button[aria-label="Inspect execution exec-routed"]')).toBeNull();
+    // The routing heading itself still renders — only the nested Inspect action is suppressed.
+    expect(routing?.shadowRoot?.querySelector('h2')?.textContent).toBe('Routing Activity');
+  });
+
+  it('production fix: clicking anywhere in the composed routing view never dispatches aidex-navigate-to-execution, so an in-place inspector (e.g. opened from Overview) cannot be unexpectedly navigated away', () => {
+    const { element, observability } = mount();
+    observability.trackRoutingDecision({
+      executionId: 'exec-routed',
+      candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+      selected: { providerType: 'gemini', modelId: 'a' },
+    });
+    element.executionId = 'exec-routed';
+
+    let navigateFired = false;
+    document.addEventListener('aidex-navigate-to-execution', () => {
+      navigateFired = true;
+    });
+
+    const routing = element.shadowRoot?.querySelector('aidex-routing-activity');
+    routing?.shadowRoot?.querySelector('.aidex-inspector-header')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+    expect(navigateFired).toBe(false);
+  });
+
   it('renders guardrail stage/code when execution.guardrailDenial is present, using only stage/code', () => {
     const { element, observability } = mount();
     observability.trackGuardrailDenial({ executionId: 'exec-denied', stage: 'input', code: 'content_too_large' });

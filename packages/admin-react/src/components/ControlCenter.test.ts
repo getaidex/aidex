@@ -411,7 +411,7 @@ describe('ControlCenter', () => {
     const SECTION_H2: Record<string, string> = {
       overview: 'AI Control Center',
       executions: 'Recent Executions',
-      routing: 'Routing Detail',
+      routing: 'Routing Activity',
       guardrails: 'Guardrail Activity',
       connections: 'Connections',
       providers: 'Providers',
@@ -441,7 +441,7 @@ describe('ControlCenter', () => {
       expect(levels.slice(0, h3Index)).toContain(2);
     });
 
-    it('Routing\'s h3s ("Candidates considered"/"Attempts"/"Selected") are preceded by their own h2 ("Routing Detail")', () => {
+    it('Routing\'s h3s ("Candidates considered"/"Attempts"/"Selected") are preceded by their own h2 ("Routing Activity")', () => {
       const { controller, observability } = makeController();
       act(() =>
         observability.trackRoutingDecision({
@@ -458,6 +458,15 @@ describe('ControlCenter', () => {
       const firstH3Index = levels.indexOf(3);
       expect(firstH3Index).toBeGreaterThan(-1);
       expect(levels.slice(0, firstH3Index)).toContain(2);
+    });
+
+    it('cross-framework parity: the Routing section heading reads "Routing Activity", matching @aidex/admin-elements\' <aidex-routing-activity> — not "Routing Detail"', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-routing'));
+
+      expect(screen.getByRole('heading', { level: 2, name: 'Routing Activity' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { level: 2, name: 'Routing Detail' })).not.toBeInTheDocument();
     });
 
     it('no heading level jumps directly from h1 to h3 anywhere — h2 always appears first', () => {
