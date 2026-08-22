@@ -282,7 +282,6 @@ export function ControlCenter({
     }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [menuOpen]);
 
   const rootClassName = ['aidex-root aidex-shell', className].filter(Boolean).join(' ');

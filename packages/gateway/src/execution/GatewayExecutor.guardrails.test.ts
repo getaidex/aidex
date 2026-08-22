@@ -1,7 +1,7 @@
 import type { ContentPart, Prompt, Provider, ProviderResponse } from '@aidex/core';
 import { ProviderRateLimitError, ProviderUnavailableError } from '@aidex/providers';
 import { MimeAllowlistGuardrail, SizeLimitGuardrail } from '@aidex/guardrails';
-import type { Guardrail, GuardrailContext, GuardrailResult } from '@aidex/guardrails';
+import type { Guardrail, GuardrailResult } from '@aidex/guardrails';
 import { describe, expect, it, vi } from 'vitest';
 import type { RoutingCandidate } from '../routing/types.js';
 import { GuardrailDeniedError } from './errors.js';

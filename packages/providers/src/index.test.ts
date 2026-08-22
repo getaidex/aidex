@@ -110,6 +110,7 @@ describe('@aidex/providers public API (via package barrel)', () => {
     ];
     const gemini = new GeminiProvider({ apiKey: 'test-key' });
 
+    expect(tool.name).toBe('get_weather');
     expect(turns).toHaveLength(1);
     expect(isToolCallingProvider(gemini)).toBe(true);
     // Not invoked — no mocked client in this suite, and the point here is
