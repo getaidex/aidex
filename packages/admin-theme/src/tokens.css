@@ -113,6 +113,14 @@
      shadows) ----------------------------------------------------------- */
   --aidex-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
   --aidex-shadow-md: 0 4px 12px rgb(0 0 0 / 0.08);
+
+  /* --- Overlay scrim (theme-invariant, like spacing/radius/shadow above:
+     a modal/drawer backdrop is a fixed compositing effect that dims
+     whatever is behind it, not a surface whose own color flips between
+     light and dark — the same black-at-partial-opacity reads correctly
+     over either theme, so it lives once in :root rather than being
+     redeclared per theme block) ------------------------------------- */
+  --aidex-scrim: rgb(0 0 0 / 0.3);
 }
 
 @media (prefers-color-scheme: dark) {

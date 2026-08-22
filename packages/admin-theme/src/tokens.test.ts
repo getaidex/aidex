@@ -71,6 +71,7 @@ const STRUCTURAL_TOKENS = new Set([
   '--aidex-border-width',
   '--aidex-shadow-sm',
   '--aidex-shadow-md',
+  '--aidex-scrim',
 ]);
 
 const COLOR_TOKENS = ADMIN_THEME_TOKENS.filter((t) => !STRUCTURAL_TOKENS.has(t));

@@ -147,6 +147,12 @@ describe('<aidex-routing-activity>', () => {
     const { element, observability } = mount();
     observability.trackAttempt(attempt({ outcome: 'exhausted', errorType: 'ProviderRateLimitError' }));
     observability.trackAttempt(attempt({ executionId: 'exec-2', outcome: 'success' }));
+    // This test asserts on exec-1's attempt specifically — target it
+    // explicitly rather than relying on "most recently observed", which
+    // is a different, unrelated concern (see the "executionId targeting"
+    // describe block below) and races on a same-millisecond timestamp tie
+    // between the two trackAttempt() calls above with no real time gap.
+    element.executionId = 'exec-1';
 
     const items = [...(element.shadowRoot?.querySelectorAll('[data-testid="aidex-routing-attempts"] li') ?? [])];
     expect(items[0]?.textContent).toContain('ProviderRateLimitError');

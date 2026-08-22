@@ -14,7 +14,15 @@ const EXTRA_STYLE = `
   @media (max-width: 480px) {
     .aidex-metric-grid { grid-template-columns: 1fr; }
   }
-  .aidex-metric-card { margin: 0; }
+  /* Same rhythm as <aidex-overview>'s identical metric card — see that
+     element's own comment for why. */
+  .aidex-metric-card {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 128px;
+  }
   .aidex-metric-card p { margin: 0; }
   .aidex-metric-value {
     font-size: calc(var(--aidex-font-size-lg, 1rem) * 2);

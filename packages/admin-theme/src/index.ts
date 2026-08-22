@@ -73,6 +73,8 @@ export const ADMIN_THEME_TOKENS = [
   // Elevation
   '--aidex-shadow-sm',
   '--aidex-shadow-md',
+  // Overlay
+  '--aidex-scrim',
 ] as const;
 
 export type AdminThemeToken = (typeof ADMIN_THEME_TOKENS)[number];

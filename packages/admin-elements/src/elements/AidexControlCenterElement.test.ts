@@ -285,6 +285,20 @@ describe('<aidex-control-center>', () => {
     expect(style).toContain('var(--aidex-');
   });
 
+  it('reserves the accent color for the active navigation item only, using existing accent tokens', () => {
+    const { element } = mount();
+    const style = element.shadowRoot?.querySelector('style')?.textContent ?? '';
+    expect(style).toContain("aidex-shell-nav-item[aria-current='page']");
+    expect(style).toContain('var(--aidex-accent-subtle');
+    expect(style).toContain('var(--aidex-accent,');
+  });
+
+  it('respects prefers-reduced-motion', () => {
+    const { element } = mount();
+    const style = element.shadowRoot?.querySelector('style')?.textContent ?? '';
+    expect(style).toContain('prefers-reduced-motion: reduce');
+  });
+
   it('reflects controller changes reactively while a non-Overview section is active', () => {
     const { element, observability } = mount();
     element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-executions"]')?.click();

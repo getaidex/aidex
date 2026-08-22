@@ -103,31 +103,41 @@ const EXTRA_STYLE = `
     padding: 0 var(--aidex-space-3, 12px);
   }
   .aidex-shell-nav-group-label:first-child { margin-top: 0; }
+  /* border-left reserves the accent-bar's 3px on every row (not just the
+     active one) so the active state never shifts sibling rows sideways. */
   .aidex-shell-nav-item {
     display: block;
     width: 100%;
     text-align: left;
     margin: 0;
     padding: var(--aidex-space-2, 8px) var(--aidex-space-3, 12px);
-    background: transparent;
     border: none;
-    border-radius: var(--aidex-radius-sm, 4px);
+    border-left: 3px solid transparent;
+    border-radius: 0 var(--aidex-radius-sm, 4px) var(--aidex-radius-sm, 4px) 0;
+    background: transparent;
     color: var(--aidex-text-secondary, #4b515c);
     font: inherit;
     cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }
   .aidex-shell-nav-item:hover {
     background: var(--aidex-surface-muted, #f1f2f5);
     color: var(--aidex-text, #16181d);
   }
+  /* The active item gets the same accent used for [data-status='info'] and
+     button[data-variant='primary'] elsewhere — the one place in the shell
+     an accent color is used, deliberately reserved for "you are here". */
   .aidex-shell-nav-item[aria-current='page'] {
-    background: var(--aidex-surface-muted, #f1f2f5);
-    color: var(--aidex-text, #16181d);
+    background: var(--aidex-accent-subtle, #eef0fd);
+    border-left-color: var(--aidex-accent, #4f46e5);
+    color: var(--aidex-accent, #4f46e5);
     font-weight: 600;
   }
   .aidex-shell-content {
     flex: 1;
     min-width: 0;
+    max-width: 1280px;
+    margin: 0 auto;
     padding: var(--aidex-space-5, 24px);
     overflow-x: auto;
   }
@@ -178,6 +188,7 @@ const EXTRA_STYLE = `
       bottom: 0;
       width: 240px;
       background: var(--aidex-surface-elevated, #ffffff);
+      box-shadow: var(--aidex-shadow-md, 0 4px 12px rgb(0 0 0 / 0.08));
       transform: translateX(-100%);
       transition: transform 0.2s ease;
       z-index: 2;
@@ -187,7 +198,7 @@ const EXTRA_STYLE = `
       display: block;
       position: fixed;
       inset: 0;
-      background: rgb(0 0 0 / 0.3);
+      background: var(--aidex-scrim, rgb(0 0 0 / 0.3));
       z-index: 1;
     }
   }

@@ -275,6 +275,9 @@ importers:
         specifier: workspace:*
         version: link:../admin
     devDependencies:
+      '@aidex/admin-theme':
+        specifier: workspace:*
+        version: link:../admin-theme
       '@aidex/ai-control':
         specifier: workspace:*
         version: link:../ai-control

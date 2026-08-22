@@ -217,8 +217,15 @@ export const baseStyle = `
   [data-health='ai-disabled'], [data-health='no-enabled-connections'] { color: var(--aidex-warning, #b35900); }
 
   /* --- Tables ---------------------------------------------------------- */
+  /* A bordered, rounded, elevated wrapper — so a table reads as one card in
+     the same visual system as .aidex-surface-elevated, not a bare HTML
+     table floating on the page. overflow-x:auto still allows horizontal
+     scroll on narrow viewports without ever scrolling the whole page. */
   .aidex-table-wrapper {
     overflow-x: auto;
+    border: var(--aidex-border-width, 1px) solid var(--aidex-border, #e2e4e9);
+    border-radius: var(--aidex-radius-lg, 12px);
+    background: var(--aidex-surface-elevated, #ffffff);
   }
   table { border-collapse: collapse; width: 100%; }
   th, td {
@@ -227,13 +234,27 @@ export const baseStyle = `
     border-bottom: var(--aidex-border-width, 1px) solid var(--aidex-border, #e2e4e9);
     white-space: nowrap;
   }
+  tbody tr:last-child td { border-bottom: none; }
   th {
     font-weight: 600;
     color: var(--aidex-text-secondary, #4b515c);
     background: var(--aidex-surface-muted, #f1f2f5);
   }
+  tbody tr {
+    transition: background-color 0.15s ease;
+  }
   tbody tr:hover {
     background: var(--aidex-surface-muted, #f1f2f5);
+  }
+
+  /* --- Motion — respected globally; every transition above becomes
+     effectively instant rather than removed outright, so state changes
+     (hover/focus/active) remain visible without any perceptible motion. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.001ms !important;
+      animation-duration: 0.001ms !important;
+    }
   }
 `;
 
