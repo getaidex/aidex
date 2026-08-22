@@ -1,0 +1,61 @@
+{
+  "name": "@aidex/admin-theme",
+  "version": "0.1.0",
+  "description": "Aidex AI Control Center — shared design tokens (CSS custom properties) for future Admin UI packages. CSS-first: no components, no framework dependency, no runtime theme manager.",
+  "keywords": [
+    "ai",
+    "admin",
+    "design-tokens",
+    "theme",
+    "css"
+  ],
+  "license": "MIT",
+  "author": "Sudheer Babu <isudheerbabu.dev@gmail.com>",
+  "homepage": "https://github.com/getaidex/aidex/tree/main/packages/admin-theme#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/getaidex/aidex.git",
+    "directory": "packages/admin-theme"
+  },
+  "bugs": {
+    "url": "https://github.com/getaidex/aidex/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./tokens.css": "./dist/tokens.css"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -b && tsup",
+    "typecheck": "tsc -b --noEmit",
+    "prepublishOnly": "node ../../scripts/assert-pnpm.cjs",
+    "prepack": "node ../../scripts/assert-pnpm.cjs"
+  },
+  "engines": {
+    "node": ">=20.19.0",
+    "pnpm": ">=9"
+  }
+}

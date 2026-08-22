@@ -1,0 +1,226 @@
+/*
+ * @aidex/admin-theme — shared design tokens for the future AI Control
+ * Center UI. CSS custom properties only: no components, no build step, no
+ * theme-detection JavaScript. Every token lives in the `--aidex-*`
+ * namespace and is named for what it MEANS (surface/text/border/semantic
+ * state), never for which future component will use it — see the package
+ * README section in this file's own comments for why.
+ *
+ * Three-state theme model, "system" as the unconfigured default:
+ *   1. `:root`                                   — light values (default,
+ *      always active baseline; also what an explicit data-theme="light"
+ *      correctly falls back to, since block 2 below excludes it and no
+ *      block ever overrides it for that case).
+ *   2. `@media (prefers-color-scheme: dark)`      — dark values, applied
+ *      only when the OS/browser prefers dark AND no explicit override to
+ *      light is set (`:not([data-theme="light"])`).
+ *   3. `:root[data-theme="dark"]`                 — dark values, forced
+ *      regardless of system preference (an explicit in-app toggle sets
+ *      this attribute).
+ *   4. `:root[data-theme="light"]`                — light values, forced
+ *      regardless of system preference. Structurally redundant with block
+ *      1 today (nothing overrides block 1's values for this case), kept as
+ *      an explicit, self-documenting block anyway: it's the one place a
+ *      reader can see all three named states side by side, and it stays
+ *      correct even if block 1 or 2 changes shape later.
+ *
+ * CSS custom properties inherit through open Shadow DOM roots by default,
+ * so a Web Component only needs its own stylesheet to reference
+ * `var(--aidex-*)` — no special plumbing is required on this package's
+ * side for Shadow DOM consumers (see @aidex/admin-elements' own use of
+ * Shadow DOM). Wiring these tokens into any component is explicitly out of
+ * scope for this package — see the "AI Control Center Theme Foundation"
+ * milestone notes.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* --- Surfaces ---------------------------------------------------- */
+  /* Page background sits one step below elevated surfaces, so cards
+     visually "lift" off the page without relying on shadows alone. */
+  --aidex-surface: #f8f9fb;
+  --aidex-surface-elevated: #ffffff;
+  --aidex-surface-muted: #f1f2f5;
+  --aidex-surface-input: #ffffff;
+
+  /* --- Text ---------------------------------------------------------- */
+  --aidex-text: #16181d;
+  --aidex-text-secondary: #4b515c;
+  --aidex-text-muted: #7a828e;
+  --aidex-text-inverse: #ffffff;
+
+  /* --- Borders --------------------------------------------------------- */
+  --aidex-border: #e2e4e9;
+  --aidex-border-subtle: #edeef1;
+  --aidex-border-strong: #c7cbd3;
+
+  /* --- Brand / accent ---------------------------------------------- */
+  --aidex-accent: #4f46e5;
+  --aidex-accent-hover: #4338ca;
+  --aidex-accent-subtle: #eef0fd;
+
+  /* --- Semantic states (each paired with a low-emphasis "subtle" fill
+     for badges/chips — never the only signal a state uses; always pair
+     with a text label, not color alone) --------------------------- */
+  --aidex-success: #15803d;
+  --aidex-success-subtle: #eafaf0;
+  --aidex-warning: #b45309;
+  --aidex-warning-subtle: #fef6e7;
+  --aidex-danger: #b91c1c;
+  --aidex-danger-subtle: #fdecec;
+  --aidex-info: #1d4ed8;
+  --aidex-info-subtle: #eaf2fe;
+
+  /* --- Focus ----------------------------------------------------------- */
+  --aidex-focus-ring: #4f46e5;
+
+  /* --- Operational status (small, semantic — not one swatch per future
+     component; "active" intentionally matches --aidex-accent, since a
+     live/in-progress indicator and the brand accent are the same visual
+     weight by design, just addressed under a different name for callers
+     that mean "this is happening now" rather than "this is the brand
+     color") --------------------------------------------------------- */
+  --aidex-neutral: #9aa1ac;
+  --aidex-active: #4f46e5;
+
+  /* --- Typography ------------------------------------------------------ */
+  --aidex-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --aidex-font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+  --aidex-font-size-sm: 0.8125rem;
+  --aidex-font-size-base: 0.875rem;
+  --aidex-font-size-lg: 1rem;
+  --aidex-line-height-base: 1.5;
+
+  /* --- Spacing scale (4px base unit) ------------------------------- */
+  --aidex-space-1: 4px;
+  --aidex-space-2: 8px;
+  --aidex-space-3: 12px;
+  --aidex-space-4: 16px;
+  --aidex-space-5: 24px;
+  --aidex-space-6: 32px;
+
+  /* --- Radius / border width -------------------------------------- */
+  --aidex-radius-sm: 4px;
+  --aidex-radius-md: 8px;
+  --aidex-radius-lg: 12px;
+  --aidex-border-width: 1px;
+
+  /* --- Elevation (kept deliberately restrained — two steps only; dark
+     mode below reuses the same values rather than adding more, since
+     dark-mode elevation in this system is carried by
+     --aidex-surface-elevated vs --aidex-surface, not by heavier
+     shadows) ----------------------------------------------------------- */
+  --aidex-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
+  --aidex-shadow-md: 0 4px 12px rgb(0 0 0 / 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --aidex-surface: #0f1115;
+    --aidex-surface-elevated: #171a21;
+    --aidex-surface-muted: #1d2129;
+    --aidex-surface-input: #171a21;
+
+    --aidex-text: #f2f3f5;
+    --aidex-text-secondary: #b8bec9;
+    --aidex-text-muted: #7d8590;
+    --aidex-text-inverse: #16181d;
+
+    --aidex-border: #262b35;
+    --aidex-border-subtle: #1d2129;
+    --aidex-border-strong: #3a414d;
+
+    --aidex-accent: #818cf8;
+    --aidex-accent-hover: #a5b4fc;
+    --aidex-accent-subtle: #23263a;
+
+    --aidex-success: #4ade80;
+    --aidex-success-subtle: #123023;
+    --aidex-warning: #fbbf24;
+    --aidex-warning-subtle: #33260c;
+    --aidex-danger: #f87171;
+    --aidex-danger-subtle: #3a1616;
+    --aidex-info: #60a5fa;
+    --aidex-info-subtle: #142238;
+
+    --aidex-focus-ring: #818cf8;
+
+    --aidex-neutral: #6b7280;
+    --aidex-active: #818cf8;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --aidex-surface: #0f1115;
+  --aidex-surface-elevated: #171a21;
+  --aidex-surface-muted: #1d2129;
+  --aidex-surface-input: #171a21;
+
+  --aidex-text: #f2f3f5;
+  --aidex-text-secondary: #b8bec9;
+  --aidex-text-muted: #7d8590;
+  --aidex-text-inverse: #16181d;
+
+  --aidex-border: #262b35;
+  --aidex-border-subtle: #1d2129;
+  --aidex-border-strong: #3a414d;
+
+  --aidex-accent: #818cf8;
+  --aidex-accent-hover: #a5b4fc;
+  --aidex-accent-subtle: #23263a;
+
+  --aidex-success: #4ade80;
+  --aidex-success-subtle: #123023;
+  --aidex-warning: #fbbf24;
+  --aidex-warning-subtle: #33260c;
+  --aidex-danger: #f87171;
+  --aidex-danger-subtle: #3a1616;
+  --aidex-info: #60a5fa;
+  --aidex-info-subtle: #142238;
+
+  --aidex-focus-ring: #818cf8;
+
+  --aidex-neutral: #6b7280;
+  --aidex-active: #818cf8;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --aidex-surface: #f8f9fb;
+  --aidex-surface-elevated: #ffffff;
+  --aidex-surface-muted: #f1f2f5;
+  --aidex-surface-input: #ffffff;
+
+  --aidex-text: #16181d;
+  --aidex-text-secondary: #4b515c;
+  --aidex-text-muted: #7a828e;
+  --aidex-text-inverse: #ffffff;
+
+  --aidex-border: #e2e4e9;
+  --aidex-border-subtle: #edeef1;
+  --aidex-border-strong: #c7cbd3;
+
+  --aidex-accent: #4f46e5;
+  --aidex-accent-hover: #4338ca;
+  --aidex-accent-subtle: #eef0fd;
+
+  --aidex-success: #15803d;
+  --aidex-success-subtle: #eafaf0;
+  --aidex-warning: #b45309;
+  --aidex-warning-subtle: #fef6e7;
+  --aidex-danger: #b91c1c;
+  --aidex-danger-subtle: #fdecec;
+  --aidex-info: #1d4ed8;
+  --aidex-info-subtle: #eaf2fe;
+
+  --aidex-focus-ring: #4f46e5;
+
+  --aidex-neutral: #9aa1ac;
+  --aidex-active: #4f46e5;
+}
