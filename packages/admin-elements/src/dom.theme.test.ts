@@ -87,6 +87,38 @@ describe('baseStyle — token contract (Row 14E.1)', () => {
   });
 });
 
+describe('baseStyle — responsive grids (Row 14O)', () => {
+  it('defines the base .aidex-metric-grid rule (display:grid) exactly once, shared by every component that used to carry its own copy', () => {
+    expect(baseStyle.match(/\.aidex-metric-grid \{\s*display: grid;/g)?.length).toBe(1);
+  });
+
+  it('.aidex-metric-grid keeps the existing 4/2/1 discrete column states via viewport media queries, for standalone usage outside <aidex-control-center>', () => {
+    expect(baseStyle).toMatch(/@media \(max-width: 900px\)\s*\{\s*\.aidex-metric-grid \{ grid-template-columns: repeat\(2, 1fr\); \}/);
+    expect(baseStyle).toMatch(/@media \(max-width: 480px\)\s*\{\s*\.aidex-metric-grid \{ grid-template-columns: 1fr; \}/);
+  });
+
+  it('.aidex-metric-grid additionally responds to the shell\'s actual content width via a named @container query, ordered after the viewport media queries', () => {
+    const mediaIndex = baseStyle.indexOf('@media (max-width: 480px)');
+    const containerIndex = baseStyle.indexOf('@container aidex-content');
+    expect(containerIndex).toBeGreaterThan(-1);
+    expect(containerIndex).toBeGreaterThan(mediaIndex);
+    expect(baseStyle).toMatch(/@container aidex-content \(max-width: 927px\)\s*\{\s*\.aidex-metric-grid \{ grid-template-columns: repeat\(2, 1fr\); \}/);
+    expect(baseStyle).toMatch(/@container aidex-content \(max-width: 455px\)\s*\{\s*\.aidex-metric-grid \{ grid-template-columns: 1fr; \}/);
+  });
+
+  it('.aidex-card-grid relies solely on auto-fill/minmax — no breakpoint of any kind needed, since it already recomputes its own column count from its own rendered width', () => {
+    expect(baseStyle).toContain('grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));');
+    const cardGridBlock = /\.aidex-card-grid\s*\{[^}]*\}/.exec(baseStyle)?.[0] ?? '';
+    expect(cardGridBlock).not.toContain('@media');
+    expect(cardGridBlock).not.toContain('@container');
+  });
+
+  it('never applies a media or container query to .aidex-card-grid anywhere in baseStyle', () => {
+    expect(baseStyle).not.toMatch(/@media[^{]*\{\s*\.aidex-card-grid/);
+    expect(baseStyle).not.toMatch(/@container[^{]*\{\s*\.aidex-card-grid/);
+  });
+});
+
 describe('styleSheet() — structural content (jsdom cannot resolve inherited custom properties, see below)', () => {
   it('returns a <style> element whose textContent is exactly baseStyle', () => {
     const style = styleSheet();

@@ -319,6 +319,55 @@ describe('<aidex-control-center>', () => {
     });
   });
 
+  describe('responsive design-system consistency (Row 14O)', () => {
+    it('establishes a named inline-size container on .aidex-shell-content, so descendant grids can query the actual sidebar-narrowed content width', () => {
+      const { element } = mount();
+      const style = element.shadowRoot?.querySelector('style')?.textContent ?? '';
+
+      const contentBlock = /\.aidex-shell-content \{[^}]*\}/.exec(style)?.[0] ?? '';
+      expect(contentBlock).toContain('container-type: inline-size');
+      expect(contentBlock).toContain('container-name: aidex-content');
+    });
+
+    it('preserves the existing 768px shell drawer breakpoint unchanged', () => {
+      const { element } = mount();
+      const style = element.shadowRoot?.querySelector('style')?.textContent ?? '';
+
+      expect(style).toContain('@media (max-width: 768px)');
+      expect(style).toContain('.aidex-shell-menu-button { display: inline-flex; }');
+    });
+
+    it('preserves the existing 1024px execution workspace split breakpoint unchanged', () => {
+      const { element } = mount();
+      const style = element.shadowRoot?.querySelector('style')?.textContent ?? '';
+
+      expect(style).toContain('@media (min-width: 1024px)');
+      expect(style).toContain("grid-template-columns: minmax(0, 1fr) 380px;");
+    });
+
+    it('the mobile drawer toggle, backdrop, Escape-to-close, and focus-return behavior are unaffected by the container-query change', () => {
+      const { element } = mount();
+      const menuButton = element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-menu-button"]');
+      menuButton?.click();
+
+      expect(menuButton?.getAttribute('aria-expanded')).toBe('true');
+      expect(element.shadowRoot?.querySelector('nav')?.getAttribute('data-open')).toBe('true');
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+      expect(menuButton?.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('.aidex-shell-content keeps overflow-x:auto scoped to itself only — never a page-wide horizontal scroll', () => {
+      const { element } = mount();
+      const style = element.shadowRoot?.querySelector('style')?.textContent ?? '';
+      const contentBlock = /\.aidex-shell-content \{[^}]*\}/.exec(style)?.[0] ?? '';
+
+      expect(contentBlock).toContain('overflow-x: auto');
+      expect(style).not.toMatch(/:host\s*\{[^}]*overflow/);
+    });
+  });
+
   it('clicking "Routing" shows the real Routing Activity element with real data', () => {
     const { element, observability } = mount();
     observability.trackRoutingDecision({

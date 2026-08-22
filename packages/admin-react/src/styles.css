@@ -196,6 +196,23 @@
 .aidex-overview-header {
   margin-bottom: var(--aidex-space-6, 32px);
 }
+/* .aidex-metric-grid always holds exactly 4-5 fixed cards and needs real
+   4/2/1 discrete states, not a fluid card count (unlike .aidex-card-grid
+   below). The 900px/480px viewport media queries stay as the correct
+   behavior for any component used standalone (outside ControlCenter, with
+   no sidebar to distort the relationship between viewport width and
+   actual available width). Inside the shell, though, a persistent 220px
+   sidebar means viewport width and actual content width diverge —
+   between roughly 900-1180px viewport, content is already
+   sidebar-narrowed to ~650-900px, well under what 4 comfortable ~220px
+   cards need, but the viewport media query alone never sees that. The
+   @container rule below queries ControlCenter's own .aidex-shell-content
+   (the actual, already-sidebar-narrowed container — see that class' own
+   container-type declaration), so inside the shell the real available
+   width decides the column count instead. Ordered after the media
+   queries so that, on the rare viewport where both could match, the more
+   accurate container-based rule (equal specificity, later in source
+   order) wins. */
 .aidex-metric-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -206,6 +223,12 @@
   .aidex-metric-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 480px) {
+  .aidex-metric-grid { grid-template-columns: 1fr; }
+}
+@container aidex-content (max-width: 927px) {
+  .aidex-metric-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@container aidex-content (max-width: 455px) {
   .aidex-metric-grid { grid-template-columns: 1fr; }
 }
 /* flex + justify-content:space-between + a shared min-height keep every
@@ -317,16 +340,19 @@
 }
 
 /* --- Connections/Providers: responsive card grid ------------------- */
+/* repeat(auto-fill, minmax(240px, 1fr)) already recomputes its own column
+   count from its own rendered width, with no query of any kind — this is
+   what "respond to actual available width" means when the layout only
+   cares about "however many 240px-ish cards fit." No media/container
+   query needed at all; a pair of viewport media queries used to override
+   this down to a rigid 2/1 columns and were removed (Row 14O) — they were
+   redundant at best and actively fought auto-fill's own, more accurate
+   sizing at worst (e.g. forcing 2 columns at a viewport where the actual,
+   sidebar-narrowed content area had comfortable room for 3+). */
 .aidex-card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: var(--aidex-space-4, 16px);
-}
-@media (max-width: 900px) {
-  .aidex-card-grid { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 480px) {
-  .aidex-card-grid { grid-template-columns: 1fr; }
 }
 .aidex-connection-card,
 .aidex-provider-card {
@@ -447,6 +473,10 @@
   color: var(--aidex-accent, #4f46e5);
   font-weight: 600;
 }
+/* container-name/container-type (Row 14O): the actual, already-sidebar-
+   narrowed available width for anything rendered inside this shell —
+   .aidex-metric-grid above queries this by name so its 4/2/1 column
+   count reflects real available space instead of raw viewport width. */
 .aidex-shell-content {
   flex: 1;
   min-width: 0;
@@ -454,6 +484,8 @@
   margin: 0 auto;
   padding: var(--aidex-space-5, 24px);
   overflow-x: auto;
+  container-type: inline-size;
+  container-name: aidex-content;
 }
 .aidex-shell-menu-button {
   display: none;

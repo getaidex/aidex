@@ -2,40 +2,11 @@ import type { AdminSnapshot, ObservabilitySummary } from '@aidex/admin';
 import { AidexElement } from '../AidexElement.js';
 import { el, styleSheet } from '../dom.js';
 
-const EXTRA_STYLE = `
-  .aidex-metric-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--aidex-space-4, 16px);
-  }
-  @media (max-width: 900px) {
-    .aidex-metric-grid { grid-template-columns: repeat(2, 1fr); }
-  }
-  @media (max-width: 480px) {
-    .aidex-metric-grid { grid-template-columns: 1fr; }
-  }
-  /* Same rhythm as <aidex-overview>'s identical metric card — see that
-     element's own comment for why. */
-  .aidex-metric-card {
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 128px;
-  }
-  .aidex-metric-card p { margin: 0; }
-  .aidex-metric-value {
-    font-size: calc(var(--aidex-font-size-lg, 1rem) * 2);
-    font-weight: 700;
-    line-height: 1.2;
-    margin: var(--aidex-space-1, 4px) 0;
-  }
-  .aidex-metric-value[data-tone='danger'] { color: var(--aidex-danger, #b91c1c); }
-  .aidex-metric-context {
-    color: var(--aidex-text-muted, #7a828e);
-    font-size: var(--aidex-font-size-sm, 0.8125rem);
-  }
-`;
+// .aidex-metric-grid/.aidex-metric-card/.aidex-metric-value/.aidex-metric-context
+// moved into baseStyle (Row 14O) — this was one of four identical copies,
+// and this element needed no component-specific addition on top of it
+// (unlike <aidex-overview>'s own extra bottom margin), so no EXTRA_STYLE
+// is needed here at all.
 
 function metricCard(eyebrow: string, valueNode: HTMLElement, context: string): HTMLDivElement {
   return el('div', { className: 'aidex-surface-elevated aidex-metric-card' }, [
@@ -131,7 +102,7 @@ export class AidexObservabilityPanelElement extends AidexElement {
       ]
     );
 
-    this.shadow.replaceChildren(styleSheet(EXTRA_STYLE), el('h2', { text: 'Observability' }), grid);
+    this.shadow.replaceChildren(styleSheet(), el('h2', { text: 'Observability' }), grid);
   }
 }
 

@@ -134,6 +134,15 @@ const EXTRA_STYLE = `
     color: var(--aidex-accent, #4f46e5);
     font-weight: 600;
   }
+  /* container-name/container-type (Row 14O): the actual, already-sidebar-
+     narrowed available width for anything rendered inside this shell —
+     baseStyle's .aidex-metric-grid queries this by name so its 4/2/1
+     column count reflects real available space instead of raw viewport
+     width, which the persistent sidebar makes an unreliable proxy for it
+     (see baseStyle's own comment on the resulting 900-1180px squeeze this
+     fixes). Container queries traverse the flat tree, crossing shadow
+     boundaries the same way inherited --aidex-* custom properties already
+     do, so no plumbing is needed beyond this one declaration. */
   .aidex-shell-content {
     flex: 1;
     min-width: 0;
@@ -141,6 +150,8 @@ const EXTRA_STYLE = `
     margin: 0 auto;
     padding: var(--aidex-space-5, 24px);
     overflow-x: auto;
+    container-type: inline-size;
+    container-name: aidex-content;
   }
   .aidex-shell-placeholder {
     padding: var(--aidex-space-5, 24px);

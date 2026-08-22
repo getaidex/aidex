@@ -23,40 +23,14 @@ const EXTRA_STYLE = `
     margin: 0 0 var(--aidex-space-3, 12px);
     color: var(--aidex-text, #16181d);
   }
+  /* .aidex-metric-grid/.aidex-metric-card/.aidex-metric-value/.aidex-metric-context
+     moved into baseStyle (Row 14O) — this was one of four identical copies.
+     Only this one extra declaration (Recent Executions needs separation
+     below the grid; <aidex-observability-panel>'s own copy of this rule
+     never needed it, since its grid is the last thing on the page) stays
+     component-specific. */
   .aidex-metric-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--aidex-space-4, 16px);
     margin-bottom: var(--aidex-space-6, 32px);
-  }
-  @media (max-width: 900px) {
-    .aidex-metric-grid { grid-template-columns: repeat(2, 1fr); }
-  }
-  @media (max-width: 480px) {
-    .aidex-metric-grid { grid-template-columns: 1fr; }
-  }
-  /* flex + justify-content:space-between + a shared min-height keep every
-     card the same height in a row regardless of how long its context text
-     runs — the label/value/context rhythm stays aligned across the grid. */
-  .aidex-metric-card {
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 128px;
-  }
-  .aidex-metric-card p { margin: 0; }
-  .aidex-metric-value {
-    font-size: calc(var(--aidex-font-size-lg, 1rem) * 2);
-    font-weight: 700;
-    line-height: 1.2;
-    margin: var(--aidex-space-1, 4px) 0;
-  }
-  .aidex-metric-value[data-tone='danger'] { color: var(--aidex-danger, #b91c1c); }
-  .aidex-metric-value[data-tone='success'] { color: var(--aidex-success, #15803d); }
-  .aidex-metric-context {
-    color: var(--aidex-text-muted, #7a828e);
-    font-size: var(--aidex-font-size-sm, 0.8125rem);
   }
 `;
 

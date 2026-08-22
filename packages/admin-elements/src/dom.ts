@@ -127,6 +127,87 @@ export const baseStyle = `
     padding: var(--aidex-space-4, 16px);
   }
 
+  /* --- Grids (Row 14O) — hoisted here from four separate components
+     (Overview, Observability, Connections, Providers) that each
+     duplicated an identical .aidex-metric-grid or .aidex-card-grid block;
+     one definition now, consumed by all four.
+
+     .aidex-card-grid (Connections/Providers) needs no breakpoint at all:
+     repeat(auto-fill, minmax(240px, 1fr)) already recomputes its own
+     column count from its own rendered width, with no query of any kind
+     — this is what "respond to actual available width" means when the
+     layout only cares about "however many 240px-ish cards fit," which is
+     exactly the case here. (A pair of viewport media queries used to
+     override this down to a rigid 2/1 columns and were removed — they
+     were redundant at best and actively fought auto-fill's own, more
+     accurate sizing at worst.)
+
+     .aidex-metric-grid (Overview/Observability) is different: it always
+     holds exactly 4 or 5 fixed cards and needs real 4/2/1 discrete
+     states, not a fluid card count, so auto-fill doesn't apply the same
+     way. Its 900px/480px viewport media queries stay, unchanged, as the
+     correct behavior for any component used standalone (outside
+     <aidex-control-center>, with no sidebar to distort the relationship
+     between viewport width and actual available width). Inside the
+     shell, though, a persistent 220px sidebar means viewport width and
+     actual content width diverge — between roughly 900-1180px viewport,
+     content is already sidebar-narrowed to ~650-900px, well under what 4
+     comfortable ~220px cards need, but the viewport media query alone
+     never sees that. The @container rules below query
+     <aidex-control-center>'s own .aidex-shell-content (the actual,
+     already-sidebar-narrowed container — see that element's own
+     container-type declaration), so inside the shell the *real*
+     available width decides the column count instead. Container queries
+     traverse the flat tree the same way inherited custom properties
+     already do (see this file's own top-of-file note on --aidex-*
+     inheriting through Shadow DOM) — no plumbing needed here beyond
+     naming the container once, from the shell. Ordered after the media
+     queries so that, on the rare device where a viewport-based rule
+     could also match, the more accurate container-based rule (equal
+     specificity, later in source order) wins. */
+  .aidex-metric-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--aidex-space-4, 16px);
+  }
+  @media (max-width: 900px) {
+    .aidex-metric-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .aidex-metric-grid { grid-template-columns: 1fr; }
+  }
+  @container aidex-content (max-width: 927px) {
+    .aidex-metric-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @container aidex-content (max-width: 455px) {
+    .aidex-metric-grid { grid-template-columns: 1fr; }
+  }
+  .aidex-metric-card {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 128px;
+  }
+  .aidex-metric-card p { margin: 0; }
+  .aidex-metric-value {
+    font-size: calc(var(--aidex-font-size-lg, 1rem) * 2);
+    font-weight: 700;
+    line-height: 1.2;
+    margin: var(--aidex-space-1, 4px) 0;
+  }
+  .aidex-metric-value[data-tone='danger'] { color: var(--aidex-danger, #b91c1c); }
+  .aidex-metric-value[data-tone='success'] { color: var(--aidex-success, #15803d); }
+  .aidex-metric-context {
+    color: var(--aidex-text-muted, #7a828e);
+    font-size: var(--aidex-font-size-sm, 0.8125rem);
+  }
+  .aidex-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: var(--aidex-space-4, 16px);
+  }
+
   /* --- Lists ---------------------------------------------------------- */
   ul { list-style: none; margin: 0; padding: 0; }
   li {
@@ -269,11 +350,15 @@ export const baseStyle = `
 
 /**
  * `extra` appends component-scoped CSS after the shared `baseStyle` — for
- * rules genuinely specific to one element's own markup (e.g. a metric-card
- * grid), which don't belong in the shared foundation every element pays
- * the cost of (see baseStyle's own doc comment on why component-specific
- * classes stay out of it). Omitting `extra` behaves exactly as before this
- * parameter existed.
+ * rules genuinely specific to one element's own markup (e.g. an empty
+ * state's own copy/layout), which don't belong in the shared foundation
+ * every element pays the cost of (see baseStyle's own doc comment on why
+ * component-specific classes stay out of it). `.aidex-metric-grid`/
+ * `.aidex-card-grid` moved the other direction in Row 14O — once four
+ * separate components each carried an identical copy, "specific to one
+ * element's own markup" was no longer true of them, so they graduated
+ * into `baseStyle` itself. Omitting `extra` behaves exactly as before
+ * this parameter existed.
  */
 export function styleSheet(extra?: string): HTMLStyleElement {
   return el('style', { text: extra ? `${baseStyle}\n${extra}` : baseStyle });

@@ -15,17 +15,8 @@ const EXTRA_STYLE = `
     font-weight: 500;
     margin-bottom: var(--aidex-space-1, 4px);
   }
-  .aidex-card-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: var(--aidex-space-4, 16px);
-  }
-  @media (max-width: 900px) {
-    .aidex-card-grid { grid-template-columns: repeat(2, 1fr); }
-  }
-  @media (max-width: 480px) {
-    .aidex-card-grid { grid-template-columns: 1fr; }
-  }
+  /* .aidex-card-grid moved into baseStyle (Row 14O) — one of two
+     identical copies (the other was <aidex-providers-grid>'s). */
   .aidex-connection-card { display: flex; flex-direction: column; gap: var(--aidex-space-2, 8px); }
   .aidex-connection-card .aidex-mono { overflow-wrap: anywhere; }
 `;

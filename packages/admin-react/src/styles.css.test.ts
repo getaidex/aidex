@@ -60,3 +60,45 @@ describe('styles.css — token contract (Row 14K visual polish)', () => {
     expect(styles).toMatch(/\.aidex-shell-content\s*\{[^}]*max-width/s);
   });
 });
+
+describe('styles.css — responsive design-system consistency (Row 14O)', () => {
+  it('establishes a named inline-size container on .aidex-shell-content, so descendant grids can query the actual sidebar-narrowed content width', () => {
+    const contentBlock = /\.aidex-shell-content\s*\{[^}]*\}/.exec(styles)?.[0] ?? '';
+    expect(contentBlock).toContain('container-type: inline-size');
+    expect(contentBlock).toContain('container-name: aidex-content');
+  });
+
+  it('.aidex-metric-grid keeps its existing 4/2/1 viewport media queries (standalone usage) and adds matching @container overrides, ordered after them', () => {
+    expect(styles).toMatch(/@media \(max-width: 900px\)\s*\{\s*\.aidex-metric-grid \{ grid-template-columns: repeat\(2, 1fr\); \}/);
+    expect(styles).toMatch(/@media \(max-width: 480px\)\s*\{\s*\.aidex-metric-grid \{ grid-template-columns: 1fr; \}/);
+
+    const mediaIndex = styles.indexOf('@media (max-width: 480px)');
+    const containerIndex = styles.indexOf('@container aidex-content');
+    expect(containerIndex).toBeGreaterThan(-1);
+    expect(containerIndex).toBeGreaterThan(mediaIndex);
+    expect(styles).toMatch(/@container aidex-content \(max-width: 927px\)\s*\{\s*\.aidex-metric-grid \{ grid-template-columns: repeat\(2, 1fr\); \}/);
+    expect(styles).toMatch(/@container aidex-content \(max-width: 455px\)\s*\{\s*\.aidex-metric-grid \{ grid-template-columns: 1fr; \}/);
+  });
+
+  it('.aidex-card-grid relies solely on auto-fill/minmax — no media or container query breakpoint at all', () => {
+    expect(styles).toContain('grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));');
+    expect(styles).not.toMatch(/@media[^{]*\{\s*\.aidex-card-grid/);
+    expect(styles).not.toMatch(/@container[^{]*\{\s*\.aidex-card-grid/);
+  });
+
+  it('preserves the existing 768px shell drawer breakpoint unchanged', () => {
+    expect(styles).toContain('@media (max-width: 768px)');
+    expect(styles).toMatch(/@media \(max-width: 768px\)[\s\S]*?\.aidex-shell-menu-button\s*\{\s*display: inline-flex;/);
+  });
+
+  it('preserves the existing 1024px execution workspace split breakpoint unchanged', () => {
+    expect(styles).toContain('@media (min-width: 1024px)');
+    expect(styles).toContain('grid-template-columns: minmax(0, 1fr) 380px;');
+  });
+
+  it('cross-framework parity: the same breakpoint thresholds (927px/455px container, 768px/1024px shell) used by @aidex/admin-elements appear here too', () => {
+    for (const threshold of ['927px', '455px', '768px', '1024px', '900px', '480px']) {
+      expect(styles).toContain(threshold);
+    }
+  });
+});
