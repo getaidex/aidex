@@ -107,16 +107,33 @@ describe('ControlCenter', () => {
     expect(screen.getByTestId('providers-grid-item-primary')).toBeInTheDocument();
   });
 
-  describe.each(['ai-control', 'observability'] as const)('unimplemented section: %s', (section) => {
-    it('shows an honest "not available yet" placeholder, never fake data', () => {
-      const { controller } = makeController();
-      render(React.createElement(ControlCenter, { controller }));
+  it('clicking "AI Control" renders the real AIControlPanel with real data', () => {
+    const { controller } = makeController();
+    render(React.createElement(ControlCenter, { controller }));
 
+    fireEvent.click(screen.getByTestId('control-center-nav-ai-control'));
+
+    expect(screen.getByTestId('ai-control-panel-global-value')).toHaveTextContent('Enabled');
+  });
+
+  it('clicking "Observability" renders the real ObservabilityPanel with real data', () => {
+    const { controller, observability } = makeController();
+    render(React.createElement(ControlCenter, { controller }));
+
+    fireEvent.click(screen.getByTestId('control-center-nav-observability'));
+    act(() => observability.trackTokens({ totalTokens: 42 }));
+
+    expect(screen.getByTestId('observability-panel-tokens-value')).toHaveTextContent('42');
+  });
+
+  it('the placeholder never activates now that every navigation destination is implemented', () => {
+    const { controller } = makeController();
+    render(React.createElement(ControlCenter, { controller }));
+
+    for (const section of ['overview', 'executions', 'routing', 'guardrails', 'connections', 'providers', 'ai-control', 'observability']) {
       fireEvent.click(screen.getByTestId(`control-center-nav-${section}`));
-
-      expect(screen.getByTestId('control-center-placeholder')).toHaveTextContent('This section is not available yet.');
-      expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    });
+      expect(screen.queryByTestId('control-center-placeholder')).not.toBeInTheDocument();
+    }
   });
 
   it('exposes navigation via a real <nav> with an accessible name', () => {

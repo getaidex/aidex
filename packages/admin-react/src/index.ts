@@ -21,3 +21,7 @@ export { ConnectionsGrid } from './components/ConnectionsGrid.js';
 export type { ConnectionsGridProps } from './components/ConnectionsGrid.js';
 export { ProvidersGrid } from './components/ProvidersGrid.js';
 export type { ProvidersGridProps } from './components/ProvidersGrid.js';
+export { AIControlPanel } from './components/AIControlPanel.js';
+export type { AIControlPanelProps } from './components/AIControlPanel.js';
+export { ObservabilityPanel } from './components/ObservabilityPanel.js';
+export type { ObservabilityPanelProps } from './components/ObservabilityPanel.js';

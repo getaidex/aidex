@@ -7,6 +7,8 @@ import { AidexRoutingActivityElement } from './AidexRoutingActivityElement.js';
 import { AidexGuardrailActivityElement } from './AidexGuardrailActivityElement.js';
 import { AidexConnectionsGridElement } from './AidexConnectionsGridElement.js';
 import { AidexProvidersGridElement } from './AidexProvidersGridElement.js';
+import { AidexAIControlPanelElement } from './AidexAIControlPanelElement.js';
+import { AidexObservabilityPanelElement } from './AidexObservabilityPanelElement.js';
 
 export type ControlCenterSection =
   | 'overview'
@@ -57,6 +59,8 @@ const IMPLEMENTED_SECTIONS: ReadonlySet<ControlCenterSection> = new Set([
   'guardrails',
   'connections',
   'providers',
+  'ai-control',
+  'observability',
 ]);
 
 const ALL_ITEMS: readonly NavItem[] = NAV_GROUPS.flatMap((group) => group.items);
@@ -197,10 +201,11 @@ let instanceCount = 0;
  * content region that composes the already-proven section elements
  * (`<aidex-overview>`, `<aidex-recent-executions>`, `<aidex-routing-activity>`,
  * `<aidex-guardrail-activity>`, `<aidex-connections-grid>`,
- * `<aidex-providers-grid>`) rather than reimplementing any of their
- * markup. Sections without an implemented surface yet (AI Control/
- * Observability) get an honest "not available yet" placeholder — never a
- * fabricated dashboard.
+ * `<aidex-providers-grid>`, `<aidex-ai-control-panel>`,
+ * `<aidex-observability-panel>`) rather than reimplementing any of their
+ * markup. Every navigation destination now has a real, implemented
+ * surface — the placeholder machinery remains as an honest fallback for
+ * any future, not-yet-implemented section.
  *
  * A new, additive composition surface, not a replacement for `<aidex-admin>`
  * (which remains the unchanged, flat "everything at once" dashboard with no
@@ -217,7 +222,7 @@ let instanceCount = 0;
  * mirroring `AidexRecentExecutionsElement`'s `aidex-view-routing`/
  * `aidex-view-guardrail` event precedent.
  *
- * The six section elements are built once and mounted simultaneously
+ * The eight section elements are built once and mounted simultaneously
  * (same "build once, reuse" pattern as `AidexAdminDashboardElement`);
  * switching sections toggles their native `.hidden` property rather than
  * detaching/reattaching them, so each keeps its own live subscription and
@@ -231,6 +236,8 @@ export class AidexControlCenterElement extends AidexElement {
   readonly #guardrails = new AidexGuardrailActivityElement();
   readonly #connections = new AidexConnectionsGridElement();
   readonly #providers = new AidexProvidersGridElement();
+  readonly #aiControl = new AidexAIControlPanelElement();
+  readonly #observability = new AidexObservabilityPanelElement();
   readonly #sidebarId = `aidex-control-center-sidebar-${++instanceCount}`;
 
   #active: ControlCenterSection = 'overview';
@@ -283,7 +290,16 @@ export class AidexControlCenterElement extends AidexElement {
     this.#syncNavState();
     this.#syncContentVisibility();
 
-    for (const child of [this.#overview, this.#executions, this.#routing, this.#guardrails, this.#connections, this.#providers]) {
+    for (const child of [
+      this.#overview,
+      this.#executions,
+      this.#routing,
+      this.#guardrails,
+      this.#connections,
+      this.#providers,
+      this.#aiControl,
+      this.#observability,
+    ]) {
       if (child.controller !== controller) {
         child.controller = controller;
       }
@@ -368,11 +384,23 @@ export class AidexControlCenterElement extends AidexElement {
     this.#guardrails.hidden = true;
     this.#connections.hidden = true;
     this.#providers.hidden = true;
+    this.#aiControl.hidden = true;
+    this.#observability.hidden = true;
 
     const content = el(
       'main',
       { className: 'aidex-shell-content', attrs: { 'data-testid': 'aidex-control-center-content' } },
-      [this.#overview, this.#executions, this.#routing, this.#guardrails, this.#connections, this.#providers, placeholder]
+      [
+        this.#overview,
+        this.#executions,
+        this.#routing,
+        this.#guardrails,
+        this.#connections,
+        this.#providers,
+        this.#aiControl,
+        this.#observability,
+        placeholder,
+      ]
     );
 
     const body = el('div', { className: 'aidex-shell-body' }, [sidebar, backdrop, content]);
@@ -409,6 +437,8 @@ export class AidexControlCenterElement extends AidexElement {
     this.#guardrails.hidden = this.#active !== 'guardrails';
     this.#connections.hidden = this.#active !== 'connections';
     this.#providers.hidden = this.#active !== 'providers';
+    this.#aiControl.hidden = this.#active !== 'ai-control';
+    this.#observability.hidden = this.#active !== 'observability';
 
     const implemented = IMPLEMENTED_SECTIONS.has(this.#active);
     if (this.#placeholderEl) {

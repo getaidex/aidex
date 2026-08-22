@@ -37,6 +37,8 @@ describe('<aidex-control-center>', () => {
     expect(element.shadowRoot?.querySelector('aidex-guardrail-activity')).not.toBeNull();
     expect(element.shadowRoot?.querySelector('aidex-connections-grid')).not.toBeNull();
     expect(element.shadowRoot?.querySelector('aidex-providers-grid')).not.toBeNull();
+    expect(element.shadowRoot?.querySelector('aidex-ai-control-panel')).not.toBeNull();
+    expect(element.shadowRoot?.querySelector('aidex-observability-panel')).not.toBeNull();
   });
 
   it('defaults to the Overview section: only <aidex-overview> is visible', () => {
@@ -132,24 +134,34 @@ describe('<aidex-control-center>', () => {
     expect(providers?.shadowRoot?.querySelector('[data-testid="aidex-providers-grid-item-primary"]')).not.toBeNull();
   });
 
-  describe.each(['ai-control', 'observability'] as const)('unimplemented section: %s', (section) => {
-    it('shows an honest "not available yet" placeholder, never fake data', () => {
-      const { element } = mount();
-      element.shadowRoot?.querySelector<HTMLButtonElement>(`[data-testid="aidex-control-center-nav-${section}"]`)?.click();
-
-      const placeholder = element.shadowRoot?.querySelector('[data-testid="aidex-control-center-placeholder"]');
-      expect((placeholder as HTMLElement).hidden).toBe(false);
-      expect(placeholder?.textContent).toContain('This section is not available yet.');
-      expect(element.shadowRoot?.querySelector('table')).toBeNull();
-    });
-  });
-
-  it('never fabricates metrics/config data for an unimplemented section', () => {
+  it('clicking "AI Control" shows the real AI Control panel with real data', () => {
     const { element } = mount();
+
     element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-ai-control"]')?.click();
 
-    const content = element.shadowRoot?.querySelector('[data-testid="aidex-control-center-content"]');
-    expect(content?.textContent).not.toMatch(/\$\d/);
+    expect(element.activeSection).toBe('ai-control');
+    const aiControl = element.shadowRoot?.querySelector('aidex-ai-control-panel');
+    expect(aiControl?.shadowRoot?.querySelector('[data-testid="aidex-ai-control-panel-global-value"]')?.textContent).toBe('Enabled');
+  });
+
+  it('clicking "Observability" shows the real Observability panel with real data', () => {
+    const { element, observability } = mount();
+    observability.trackTokens({ totalTokens: 42 });
+
+    element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-observability"]')?.click();
+
+    expect(element.activeSection).toBe('observability');
+    const panel = element.shadowRoot?.querySelector('aidex-observability-panel');
+    expect(panel?.shadowRoot?.querySelector('[data-testid="aidex-observability-panel-tokens-value"]')?.textContent).toBe('42');
+  });
+
+  it('the placeholder machinery never activates now that every navigation destination is implemented', () => {
+    const { element } = mount();
+    for (const section of ['overview', 'executions', 'routing', 'guardrails', 'connections', 'providers', 'ai-control', 'observability']) {
+      element.shadowRoot?.querySelector<HTMLButtonElement>(`[data-testid="aidex-control-center-nav-${section}"]`)?.click();
+      const placeholder = element.shadowRoot?.querySelector('[data-testid="aidex-control-center-placeholder"]');
+      expect((placeholder as HTMLElement).hidden).toBe(true);
+    }
   });
 
   it('exposes navigation via a real <nav> with an accessible name', () => {

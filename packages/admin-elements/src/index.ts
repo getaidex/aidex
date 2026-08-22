@@ -22,3 +22,5 @@ export { AidexControlCenterElement } from './elements/AidexControlCenterElement.
 export type { ControlCenterSection } from './elements/AidexControlCenterElement.js';
 export { AidexConnectionsGridElement } from './elements/AidexConnectionsGridElement.js';
 export { AidexProvidersGridElement } from './elements/AidexProvidersGridElement.js';
+export { AidexAIControlPanelElement } from './elements/AidexAIControlPanelElement.js';
+export { AidexObservabilityPanelElement } from './elements/AidexObservabilityPanelElement.js';
