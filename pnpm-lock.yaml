@@ -278,6 +278,9 @@ importers:
       '@aidex/observability':
         specifier: workspace:*
         version: link:../observability
+      '@aidex/providers':
+        specifier: workspace:*
+        version: link:../providers
       '@testing-library/jest-dom':
         specifier: 6.9.1
         version: 6.9.1

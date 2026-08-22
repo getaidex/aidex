@@ -4,6 +4,8 @@ import { Overview } from './Overview.js';
 import { RecentExecutions } from './RecentExecutions.js';
 import { RoutingDetail } from './RoutingDetail.js';
 import { GuardrailActivity } from './GuardrailActivity.js';
+import { ConnectionsGrid } from './ConnectionsGrid.js';
+import { ProvidersGrid } from './ProvidersGrid.js';
 
 export type ControlCenterSection =
   | 'overview'
@@ -73,6 +75,10 @@ function SectionContent({ section, controller }: { section: ControlCenterSection
       return <RoutingDetail controller={controller} />;
     case 'guardrails':
       return <GuardrailActivity controller={controller} />;
+    case 'connections':
+      return <ConnectionsGrid controller={controller} />;
+    case 'providers':
+      return <ProvidersGrid controller={controller} />;
     default:
       return (
         <div className="aidex-panel-muted" data-testid="control-center-placeholder">

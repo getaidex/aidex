@@ -20,3 +20,5 @@ export { AidexRoutingActivityElement } from './elements/AidexRoutingActivityElem
 export { AidexGuardrailActivityElement } from './elements/AidexGuardrailActivityElement.js';
 export { AidexControlCenterElement } from './elements/AidexControlCenterElement.js';
 export type { ControlCenterSection } from './elements/AidexControlCenterElement.js';
+export { AidexConnectionsGridElement } from './elements/AidexConnectionsGridElement.js';
+export { AidexProvidersGridElement } from './elements/AidexProvidersGridElement.js';

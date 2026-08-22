@@ -6,17 +6,18 @@ import { InMemoryAIFeatureControl } from '@aidex/ai-control';
 import { ObservabilityBus } from '@aidex/observability';
 import { AidexControlCenterElement } from './AidexControlCenterElement.js';
 
-function mount(): { element: AidexControlCenterElement; observability: ObservabilityBus } {
+function mount(): { element: AidexControlCenterElement; observability: ObservabilityBus; connectionManager: ConnectionManager } {
   const observability = new ObservabilityBus();
+  const connectionManager = new ConnectionManager();
   const controller = new AdminController({
-    connectionManager: new ConnectionManager(),
+    connectionManager,
     aiControl: new InMemoryAIFeatureControl(),
     observability,
   });
   const element = new AidexControlCenterElement();
   document.body.append(element);
   element.controller = controller;
-  return { element, observability };
+  return { element, observability, connectionManager };
 }
 
 describe('<aidex-control-center>', () => {
@@ -34,6 +35,8 @@ describe('<aidex-control-center>', () => {
     expect(element.shadowRoot?.querySelector('aidex-recent-executions')).not.toBeNull();
     expect(element.shadowRoot?.querySelector('aidex-routing-activity')).not.toBeNull();
     expect(element.shadowRoot?.querySelector('aidex-guardrail-activity')).not.toBeNull();
+    expect(element.shadowRoot?.querySelector('aidex-connections-grid')).not.toBeNull();
+    expect(element.shadowRoot?.querySelector('aidex-providers-grid')).not.toBeNull();
   });
 
   it('defaults to the Overview section: only <aidex-overview> is visible', () => {
@@ -107,7 +110,29 @@ describe('<aidex-control-center>', () => {
     expect(element.shadowRoot?.querySelector('[data-testid="aidex-control-center-current-section"]')?.textContent).toBe('Guardrails');
   });
 
-  describe.each(['connections', 'providers', 'ai-control', 'observability'] as const)('unimplemented section: %s', (section) => {
+  it('clicking "Connections" shows the real Connections grid with real data', () => {
+    const { element } = mount();
+    element.controller?.registerConnection({ id: 'primary', providerType: 'gemini', config: {} });
+
+    element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-connections"]')?.click();
+
+    expect(element.activeSection).toBe('connections');
+    const connections = element.shadowRoot?.querySelector('aidex-connections-grid');
+    expect(connections?.shadowRoot?.querySelector('[data-testid="aidex-connections-grid-item-primary"]')).not.toBeNull();
+  });
+
+  it('clicking "Providers" shows the real Providers grid with real data', () => {
+    const { element } = mount();
+    element.controller?.registerConnection({ id: 'primary', providerType: 'gemini', config: {} });
+
+    element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-providers"]')?.click();
+
+    expect(element.activeSection).toBe('providers');
+    const providers = element.shadowRoot?.querySelector('aidex-providers-grid');
+    expect(providers?.shadowRoot?.querySelector('[data-testid="aidex-providers-grid-item-primary"]')).not.toBeNull();
+  });
+
+  describe.each(['ai-control', 'observability'] as const)('unimplemented section: %s', (section) => {
     it('shows an honest "not available yet" placeholder, never fake data', () => {
       const { element } = mount();
       element.shadowRoot?.querySelector<HTMLButtonElement>(`[data-testid="aidex-control-center-nav-${section}"]`)?.click();
@@ -121,7 +146,7 @@ describe('<aidex-control-center>', () => {
 
   it('never fabricates metrics/config data for an unimplemented section', () => {
     const { element } = mount();
-    element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-connections"]')?.click();
+    element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-ai-control"]')?.click();
 
     const content = element.shadowRoot?.querySelector('[data-testid="aidex-control-center-content"]');
     expect(content?.textContent).not.toMatch(/\$\d/);

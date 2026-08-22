@@ -17,3 +17,7 @@ export { GuardrailActivity } from './components/GuardrailActivity.js';
 export type { GuardrailActivityProps } from './components/GuardrailActivity.js';
 export { ControlCenter } from './components/ControlCenter.js';
 export type { ControlCenterProps, ControlCenterSection } from './components/ControlCenter.js';
+export { ConnectionsGrid } from './components/ConnectionsGrid.js';
+export type { ConnectionsGridProps } from './components/ConnectionsGrid.js';
+export { ProvidersGrid } from './components/ProvidersGrid.js';
+export type { ProvidersGridProps } from './components/ProvidersGrid.js';

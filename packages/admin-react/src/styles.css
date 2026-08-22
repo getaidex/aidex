@@ -252,6 +252,44 @@
   margin: 0 0 var(--aidex-space-3, 12px);
 }
 
+/* --- Connections/Providers: responsive card grid ------------------- */
+.aidex-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--aidex-space-4, 16px);
+}
+@media (max-width: 900px) {
+  .aidex-card-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
+  .aidex-card-grid { grid-template-columns: 1fr; }
+}
+.aidex-connection-card,
+.aidex-provider-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aidex-space-2, 8px);
+}
+.aidex-connection-card .aidex-mono,
+.aidex-provider-card .aidex-mono {
+  overflow-wrap: anywhere;
+}
+.aidex-capability-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aidex-space-2, 8px);
+}
+.aidex-capability-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--aidex-space-1, 4px) var(--aidex-space-3, 12px);
+  background: var(--aidex-surface-muted, #f1f2f5);
+  border: var(--aidex-border-width, 1px) solid var(--aidex-border, #e2e4e9);
+  border-radius: var(--aidex-radius-sm, 4px);
+  font-size: var(--aidex-font-size-sm, 0.8125rem);
+  overflow-wrap: anywhere;
+}
+
 /* --- ControlCenter shell: topbar, sidebar, content, mobile drawer -- */
 .aidex-shell {
   display: flex;

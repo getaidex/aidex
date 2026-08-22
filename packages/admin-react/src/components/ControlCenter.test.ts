@@ -12,12 +12,13 @@ import { ControlCenter } from './ControlCenter.js';
 afterEach(cleanup);
 
 function makeController(observability = new ObservabilityBus()) {
+  const connectionManager = new ConnectionManager();
   const controller = new AdminController({
-    connectionManager: new ConnectionManager(),
+    connectionManager,
     aiControl: new InMemoryAIFeatureControl(),
     observability,
   });
-  return { controller, observability };
+  return { controller, observability, connectionManager };
 }
 
 describe('ControlCenter', () => {
@@ -86,7 +87,27 @@ describe('ControlCenter', () => {
     expect(screen.getByTestId('control-center-current-section')).toHaveTextContent('Guardrails');
   });
 
-  describe.each(['connections', 'providers', 'ai-control', 'observability'] as const)('unimplemented section: %s', (section) => {
+  it('clicking "Connections" renders the real ConnectionsGrid with real data', () => {
+    const { controller, connectionManager } = makeController();
+    connectionManager.register({ id: 'primary', providerType: 'gemini', config: {} });
+    render(React.createElement(ControlCenter, { controller }));
+
+    fireEvent.click(screen.getByTestId('control-center-nav-connections'));
+
+    expect(screen.getByTestId('connections-grid-item-primary')).toBeInTheDocument();
+  });
+
+  it('clicking "Providers" renders the real ProvidersGrid with real data', () => {
+    const { controller, connectionManager } = makeController();
+    connectionManager.register({ id: 'primary', providerType: 'gemini', config: {} });
+    render(React.createElement(ControlCenter, { controller }));
+
+    fireEvent.click(screen.getByTestId('control-center-nav-providers'));
+
+    expect(screen.getByTestId('providers-grid-item-primary')).toBeInTheDocument();
+  });
+
+  describe.each(['ai-control', 'observability'] as const)('unimplemented section: %s', (section) => {
     it('shows an honest "not available yet" placeholder, never fake data', () => {
       const { controller } = makeController();
       render(React.createElement(ControlCenter, { controller }));
