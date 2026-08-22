@@ -1,0 +1,450 @@
+import type { AdminSnapshot } from '@aidex/admin';
+import { AidexElement } from '../AidexElement.js';
+import { el, styleSheet } from '../dom.js';
+import { AidexOverviewElement } from './AidexOverviewElement.js';
+import { AidexRecentExecutionsElement } from './AidexRecentExecutionsElement.js';
+import { AidexRoutingActivityElement } from './AidexRoutingActivityElement.js';
+import { AidexGuardrailActivityElement } from './AidexGuardrailActivityElement.js';
+
+export type ControlCenterSection =
+  | 'overview'
+  | 'executions'
+  | 'routing'
+  | 'guardrails'
+  | 'connections'
+  | 'providers'
+  | 'ai-control'
+  | 'observability';
+
+interface NavItem {
+  readonly section: ControlCenterSection;
+  readonly label: string;
+}
+interface NavGroup {
+  readonly label: string | null;
+  readonly items: readonly NavItem[];
+}
+
+/** The product's navigation information architecture. Grouping/labels chosen to match existing admin-elements terminology (Connections/Providers/AI Control/Observability already name real elements). */
+const NAV_GROUPS: readonly NavGroup[] = [
+  { label: null, items: [{ section: 'overview', label: 'Overview' }] },
+  {
+    label: 'Operations',
+    items: [
+      { section: 'executions', label: 'Executions' },
+      { section: 'routing', label: 'Routing' },
+      { section: 'guardrails', label: 'Guardrails' },
+    ],
+  },
+  {
+    label: 'Configuration',
+    items: [
+      { section: 'connections', label: 'Connections' },
+      { section: 'providers', label: 'Providers' },
+      { section: 'ai-control', label: 'AI Control' },
+    ],
+  },
+  { label: 'Observability', items: [{ section: 'observability', label: 'Observability' }] },
+];
+
+/** Sections with a real, composed content surface this milestone. Everything else gets the honest placeholder — never a fabricated dashboard. */
+const IMPLEMENTED_SECTIONS: ReadonlySet<ControlCenterSection> = new Set(['overview', 'executions', 'routing', 'guardrails']);
+
+const ALL_ITEMS: readonly NavItem[] = NAV_GROUPS.flatMap((group) => group.items);
+
+function labelFor(section: ControlCenterSection): string {
+  return ALL_ITEMS.find((item) => item.section === section)?.label ?? section;
+}
+
+const EXTRA_STYLE = `
+  .aidex-shell { display: flex; flex-direction: column; min-height: 100%; }
+  .aidex-shell-topbar {
+    display: flex;
+    align-items: center;
+    gap: var(--aidex-space-3, 12px);
+    padding: var(--aidex-space-3, 12px) var(--aidex-space-4, 16px);
+    border-bottom: var(--aidex-border-width, 1px) solid var(--aidex-border, #e2e4e9);
+  }
+  .aidex-shell-topbar p { margin: 0; }
+  .aidex-shell-topbar-section {
+    font-weight: 500;
+    color: var(--aidex-text, #16181d);
+  }
+  .aidex-shell-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+  .aidex-shell-sidebar {
+    width: 220px;
+    flex: none;
+    padding: var(--aidex-space-4, 16px) var(--aidex-space-3, 12px);
+    border-right: var(--aidex-border-width, 1px) solid var(--aidex-border, #e2e4e9);
+    display: flex;
+    flex-direction: column;
+    gap: var(--aidex-space-1, 4px);
+  }
+  .aidex-shell-nav-group-label {
+    margin: var(--aidex-space-4, 16px) 0 var(--aidex-space-1, 4px);
+    padding: 0 var(--aidex-space-3, 12px);
+  }
+  .aidex-shell-nav-group-label:first-child { margin-top: 0; }
+  .aidex-shell-nav-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin: 0;
+    padding: var(--aidex-space-2, 8px) var(--aidex-space-3, 12px);
+    background: transparent;
+    border: none;
+    border-radius: var(--aidex-radius-sm, 4px);
+    color: var(--aidex-text-secondary, #4b515c);
+    font: inherit;
+    cursor: pointer;
+  }
+  .aidex-shell-nav-item:hover {
+    background: var(--aidex-surface-muted, #f1f2f5);
+    color: var(--aidex-text, #16181d);
+  }
+  .aidex-shell-nav-item[aria-current='page'] {
+    background: var(--aidex-surface-muted, #f1f2f5);
+    color: var(--aidex-text, #16181d);
+    font-weight: 600;
+  }
+  .aidex-shell-content {
+    flex: 1;
+    min-width: 0;
+    padding: var(--aidex-space-5, 24px);
+    overflow-x: auto;
+  }
+  .aidex-shell-placeholder {
+    padding: var(--aidex-space-5, 24px);
+    text-align: center;
+    color: var(--aidex-text-muted, #7a828e);
+    background: var(--aidex-surface-muted, #f1f2f5);
+    border-radius: var(--aidex-radius-md, 8px);
+  }
+  .aidex-shell-placeholder p:first-child {
+    color: var(--aidex-text-secondary, #4b515c);
+    font-weight: 500;
+    margin-bottom: var(--aidex-space-1, 4px);
+  }
+  .aidex-shell-menu-button {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    background: transparent;
+    border: var(--aidex-border-width, 1px) solid var(--aidex-border, #e2e4e9);
+    border-radius: var(--aidex-radius-sm, 4px);
+  }
+  .aidex-shell-hamburger,
+  .aidex-shell-hamburger::before,
+  .aidex-shell-hamburger::after {
+    display: block;
+    width: 16px;
+    height: 2px;
+    background: var(--aidex-text, #16181d);
+    position: relative;
+  }
+  .aidex-shell-hamburger::before,
+  .aidex-shell-hamburger::after { content: ''; position: absolute; left: 0; }
+  .aidex-shell-hamburger::before { top: -5px; }
+  .aidex-shell-hamburger::after { top: 5px; }
+  .aidex-shell-backdrop { display: none; }
+
+  @media (max-width: 768px) {
+    .aidex-shell-menu-button { display: inline-flex; }
+    .aidex-shell-sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 240px;
+      background: var(--aidex-surface-elevated, #ffffff);
+      transform: translateX(-100%);
+      transition: transform 0.2s ease;
+      z-index: 2;
+    }
+    .aidex-shell-sidebar[data-open='true'] { transform: translateX(0); }
+    .aidex-shell-backdrop[data-open='true'] {
+      display: block;
+      position: fixed;
+      inset: 0;
+      background: rgb(0 0 0 / 0.3);
+      z-index: 1;
+    }
+  }
+`;
+
+let instanceCount = 0;
+
+/**
+ * `<aidex-control-center>` — the AI Control Center's application shell: a
+ * sidebar exposing the full navigation information architecture, and a
+ * content region that composes the already-proven section elements
+ * (`<aidex-overview>`, `<aidex-recent-executions>`, `<aidex-routing-activity>`,
+ * `<aidex-guardrail-activity>`) rather than reimplementing any of their
+ * markup. Sections without an implemented surface yet (Connections/
+ * Providers/AI Control/Observability) get an honest "not available yet"
+ * placeholder — never a fabricated dashboard.
+ *
+ * A new, additive composition surface, not a replacement for `<aidex-admin>`
+ * (which remains the unchanged, flat "everything at once" dashboard with no
+ * navigation) or `<aidex-overview>` (which remains usable standalone,
+ * without a shell around it). Uses the same controller the caller already
+ * constructed — no second `AdminController`, no separate state store.
+ *
+ * Navigation is internal UI state only (`activeSection`), not a routing
+ * framework — no history/URL changes, no route matching. `activeSection`
+ * is a plain settable property (same pattern as `AidexRoutingActivityElement
+ * .executionId`); selecting a sidebar item also dispatches a bubbling,
+ * composed `aidex-section-change` CustomEvent (`detail: { section }`) for a
+ * host that wants to observe or externally control the active section —
+ * mirroring `AidexRecentExecutionsElement`'s `aidex-view-routing`/
+ * `aidex-view-guardrail` event precedent.
+ *
+ * The four section elements are built once and mounted simultaneously
+ * (same "build once, reuse" pattern as `AidexAdminDashboardElement`);
+ * switching sections toggles their native `.hidden` property rather than
+ * detaching/reattaching them, so each keeps its own live subscription and
+ * there's no rebuild flicker when navigating back to a previously visited
+ * section.
+ */
+export class AidexControlCenterElement extends AidexElement {
+  readonly #overview = new AidexOverviewElement();
+  readonly #executions = new AidexRecentExecutionsElement();
+  readonly #routing = new AidexRoutingActivityElement();
+  readonly #guardrails = new AidexGuardrailActivityElement();
+  readonly #sidebarId = `aidex-control-center-sidebar-${++instanceCount}`;
+
+  #active: ControlCenterSection = 'overview';
+  #menuOpen = false;
+  #built = false;
+  #escapeListener?: (event: KeyboardEvent) => void;
+
+  #sidebarEl?: HTMLElement;
+  #backdropEl?: HTMLElement;
+  #menuButtonEl?: HTMLButtonElement;
+  #placeholderEl?: HTMLElement;
+  #placeholderTitleEl?: HTMLElement;
+  #currentSectionEl?: HTMLElement;
+
+  get activeSection(): ControlCenterSection {
+    return this.#active;
+  }
+
+  set activeSection(value: ControlCenterSection) {
+    if (value === this.#active) return;
+    this.#active = value;
+    if (this.controller) {
+      this.render(this.controller.getSnapshot());
+    }
+    this.dispatchEvent(new CustomEvent('aidex-section-change', { detail: { section: value }, bubbles: true, composed: true }));
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    if (this.#escapeListener) {
+      document.removeEventListener('keydown', this.#escapeListener);
+      this.#escapeListener = undefined;
+    }
+    this.#menuOpen = false;
+  }
+
+  protected render(_snapshot: AdminSnapshot): void {
+    const controller = this.controller;
+    if (!controller) {
+      this.shadow.replaceChildren();
+      this.#built = false;
+      return;
+    }
+
+    if (!this.#built) {
+      this.#buildOnce();
+      this.#built = true;
+    }
+
+    this.#syncNavState();
+    this.#syncContentVisibility();
+
+    for (const child of [this.#overview, this.#executions, this.#routing, this.#guardrails]) {
+      if (child.controller !== controller) {
+        child.controller = controller;
+      }
+    }
+  }
+
+  #buildOnce(): void {
+    const menuButton = el(
+      'button',
+      {
+        className: 'aidex-shell-menu-button',
+        attrs: {
+          type: 'button',
+          'aria-expanded': 'false',
+          'aria-controls': this.#sidebarId,
+          'aria-label': 'Open navigation menu',
+          'data-testid': 'aidex-control-center-menu-button',
+        },
+      },
+      [el('span', { className: 'aidex-shell-hamburger', attrs: { 'aria-hidden': 'true' } })]
+    );
+    menuButton.addEventListener('click', () => this.#toggleMenu());
+
+    const currentSectionEl = el('span', {
+      className: 'aidex-shell-topbar-section aidex-text-muted',
+      text: labelFor(this.#active),
+      attrs: { 'data-testid': 'aidex-control-center-current-section' },
+    });
+
+    const topbar = el('header', { className: 'aidex-shell-topbar' }, [
+      menuButton,
+      el('p', { className: 'aidex-eyebrow', text: 'AI Control Center' }),
+      currentSectionEl,
+    ]);
+
+    const navChildren: (Node | string)[] = [];
+    for (const group of NAV_GROUPS) {
+      if (group.label) {
+        navChildren.push(el('p', { className: 'aidex-eyebrow aidex-shell-nav-group-label', text: group.label }));
+      }
+      for (const item of group.items) {
+        const button = el('button', {
+          className: 'aidex-shell-nav-item',
+          text: item.label,
+          attrs: {
+            type: 'button',
+            'data-testid': `aidex-control-center-nav-${item.section}`,
+            'data-section': item.section,
+          },
+        });
+        button.addEventListener('click', () => this.#selectSection(item.section));
+        navChildren.push(button);
+      }
+    }
+
+    const sidebar = el(
+      'nav',
+      {
+        className: 'aidex-shell-sidebar',
+        attrs: { id: this.#sidebarId, 'aria-label': 'AI Control Center navigation', 'data-open': 'false' },
+      },
+      navChildren
+    );
+
+    const backdrop = el('div', {
+      className: 'aidex-shell-backdrop',
+      attrs: { 'data-open': 'false', 'data-testid': 'aidex-control-center-backdrop' },
+    });
+    backdrop.addEventListener('click', () => this.#closeMenu());
+
+    const placeholderTitle = el('p', { attrs: { 'data-testid': 'aidex-control-center-placeholder-title' } });
+    const placeholder = el(
+      'div',
+      { className: 'aidex-shell-placeholder', attrs: { 'data-testid': 'aidex-control-center-placeholder' } },
+      [placeholderTitle, el('p', { text: 'This section is not available yet.' })]
+    );
+    placeholder.hidden = true;
+
+    this.#overview.hidden = true;
+    this.#executions.hidden = true;
+    this.#routing.hidden = true;
+    this.#guardrails.hidden = true;
+
+    const content = el(
+      'main',
+      { className: 'aidex-shell-content', attrs: { 'data-testid': 'aidex-control-center-content' } },
+      [this.#overview, this.#executions, this.#routing, this.#guardrails, placeholder]
+    );
+
+    const body = el('div', { className: 'aidex-shell-body' }, [sidebar, backdrop, content]);
+
+    this.shadow.replaceChildren(styleSheet(EXTRA_STYLE), el('div', { className: 'aidex-shell' }, [topbar, body]));
+
+    this.#sidebarEl = sidebar;
+    this.#backdropEl = backdrop;
+    this.#menuButtonEl = menuButton;
+    this.#placeholderEl = placeholder;
+    this.#placeholderTitleEl = placeholderTitle;
+    this.#currentSectionEl = currentSectionEl;
+  }
+
+  #syncNavState(): void {
+    if (!this.#sidebarEl) return;
+    const buttons = this.#sidebarEl.querySelectorAll<HTMLButtonElement>('.aidex-shell-nav-item');
+    buttons.forEach((button) => {
+      if (button.dataset.section === this.#active) {
+        button.setAttribute('aria-current', 'page');
+      } else {
+        button.removeAttribute('aria-current');
+      }
+    });
+    if (this.#currentSectionEl) {
+      this.#currentSectionEl.textContent = labelFor(this.#active);
+    }
+  }
+
+  #syncContentVisibility(): void {
+    this.#overview.hidden = this.#active !== 'overview';
+    this.#executions.hidden = this.#active !== 'executions';
+    this.#routing.hidden = this.#active !== 'routing';
+    this.#guardrails.hidden = this.#active !== 'guardrails';
+
+    const implemented = IMPLEMENTED_SECTIONS.has(this.#active);
+    if (this.#placeholderEl) {
+      this.#placeholderEl.hidden = implemented;
+    }
+    if (!implemented && this.#placeholderTitleEl) {
+      this.#placeholderTitleEl.textContent = labelFor(this.#active);
+    }
+  }
+
+  #selectSection(section: ControlCenterSection): void {
+    this.activeSection = section;
+    this.#closeMenu();
+  }
+
+  #toggleMenu(): void {
+    if (this.#menuOpen) {
+      this.#closeMenu();
+    } else {
+      this.#openMenu();
+    }
+  }
+
+  #openMenu(): void {
+    this.#menuOpen = true;
+    this.#sidebarEl?.setAttribute('data-open', 'true');
+    this.#backdropEl?.setAttribute('data-open', 'true');
+    this.#menuButtonEl?.setAttribute('aria-expanded', 'true');
+    this.#menuButtonEl?.setAttribute('aria-label', 'Close navigation menu');
+    this.#escapeListener = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') this.#closeMenu();
+    };
+    document.addEventListener('keydown', this.#escapeListener);
+  }
+
+  #closeMenu(): void {
+    if (!this.#menuOpen) return;
+    this.#menuOpen = false;
+    this.#sidebarEl?.setAttribute('data-open', 'false');
+    this.#backdropEl?.setAttribute('data-open', 'false');
+    this.#menuButtonEl?.setAttribute('aria-expanded', 'false');
+    this.#menuButtonEl?.setAttribute('aria-label', 'Open navigation menu');
+    if (this.#escapeListener) {
+      document.removeEventListener('keydown', this.#escapeListener);
+      this.#escapeListener = undefined;
+    }
+    if (this.isConnected) {
+      this.#menuButtonEl?.focus();
+    }
+  }
+}
+
+if (!customElements.get('aidex-control-center')) {
+  customElements.define('aidex-control-center', AidexControlCenterElement);
+}

@@ -18,3 +18,5 @@ export { AidexRecentExecutionsElement } from './elements/AidexRecentExecutionsEl
 export { AidexOverviewElement } from './elements/AidexOverviewElement.js';
 export { AidexRoutingActivityElement } from './elements/AidexRoutingActivityElement.js';
 export { AidexGuardrailActivityElement } from './elements/AidexGuardrailActivityElement.js';
+export { AidexControlCenterElement } from './elements/AidexControlCenterElement.js';
+export type { ControlCenterSection } from './elements/AidexControlCenterElement.js';

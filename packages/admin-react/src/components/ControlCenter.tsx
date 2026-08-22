@@ -1,0 +1,216 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import type { AdminController } from '@aidex/admin';
+import { Overview } from './Overview.js';
+import { RecentExecutions } from './RecentExecutions.js';
+import { RoutingDetail } from './RoutingDetail.js';
+import { GuardrailActivity } from './GuardrailActivity.js';
+
+export type ControlCenterSection =
+  | 'overview'
+  | 'executions'
+  | 'routing'
+  | 'guardrails'
+  | 'connections'
+  | 'providers'
+  | 'ai-control'
+  | 'observability';
+
+export interface ControlCenterProps {
+  controller: AdminController;
+  className?: string;
+  /** Controlled active section. Omit to let ControlCenter manage its own state (uncontrolled, starting at `defaultActiveSection`). */
+  activeSection?: ControlCenterSection;
+  /** Initial section for uncontrolled usage. Ignored when `activeSection` is supplied. Defaults to 'overview'. */
+  defaultActiveSection?: ControlCenterSection;
+  /** Fired whenever the user navigates, whether controlled or uncontrolled. */
+  onSectionChange?: (section: ControlCenterSection) => void;
+}
+
+interface NavItem {
+  readonly section: ControlCenterSection;
+  readonly label: string;
+}
+interface NavGroup {
+  readonly label: string | null;
+  readonly items: readonly NavItem[];
+}
+
+/** Same navigation information architecture as `@aidex/admin-elements`' `<aidex-control-center>` — kept in sync deliberately, not shared, since these are independent framework packages by this repo's own architecture. */
+const NAV_GROUPS: readonly NavGroup[] = [
+  { label: null, items: [{ section: 'overview', label: 'Overview' }] },
+  {
+    label: 'Operations',
+    items: [
+      { section: 'executions', label: 'Executions' },
+      { section: 'routing', label: 'Routing' },
+      { section: 'guardrails', label: 'Guardrails' },
+    ],
+  },
+  {
+    label: 'Configuration',
+    items: [
+      { section: 'connections', label: 'Connections' },
+      { section: 'providers', label: 'Providers' },
+      { section: 'ai-control', label: 'AI Control' },
+    ],
+  },
+  { label: 'Observability', items: [{ section: 'observability', label: 'Observability' }] },
+];
+
+const ALL_ITEMS: readonly NavItem[] = NAV_GROUPS.flatMap((group) => group.items);
+
+function labelFor(section: ControlCenterSection): string {
+  return ALL_ITEMS.find((item) => item.section === section)?.label ?? section;
+}
+
+function SectionContent({ section, controller }: { section: ControlCenterSection; controller: AdminController }) {
+  switch (section) {
+    case 'overview':
+      return <Overview controller={controller} />;
+    case 'executions':
+      return <RecentExecutions controller={controller} />;
+    case 'routing':
+      return <RoutingDetail controller={controller} />;
+    case 'guardrails':
+      return <GuardrailActivity controller={controller} />;
+    default:
+      return (
+        <div className="aidex-panel-muted" data-testid="control-center-placeholder">
+          <p data-testid="control-center-placeholder-title">{labelFor(section)}</p>
+          <p>This section is not available yet.</p>
+        </div>
+      );
+  }
+}
+
+/**
+ * React port of `@aidex/admin-elements`' `<aidex-control-center>`: an
+ * application shell — sidebar navigation plus a content region — composing
+ * the already-proven `Overview`/`RecentExecutions`/`RoutingDetail`/
+ * `GuardrailActivity` components rather than reimplementing their markup.
+ * Sections without an implemented surface yet (Connections/Providers/
+ * AI Control/Observability) get an honest "not available yet" placeholder.
+ *
+ * A new, additive component — `AdminOverview`/`AIControl`/`ConnectionList`/
+ * `ObservabilitySummary`/`Overview`/`RecentExecutions`/`RoutingDetail`/
+ * `GuardrailActivity` all remain independently usable without this shell.
+ *
+ * Unlike the Web Component version (which mounts all four section elements
+ * simultaneously and toggles their `.hidden` property, to avoid rebuild
+ * churn against `AidexElement`'s connect/subscribe lifecycle), this
+ * component conditionally renders only the active section — the standard,
+ * idiomatic React pattern. `useAdmin()`'s subscription is set up on mount
+ * and torn down on unmount (already proven elsewhere in this package), so
+ * switching sections mounts a fresh subscription to the same `controller`
+ * and reads the current snapshot immediately — no functional difference,
+ * just each framework's own natural idiom.
+ *
+ * Navigation is internal UI state only — no routing framework, no history/
+ * URL changes. Supports both uncontrolled usage (internal `useState`,
+ * defaulting to `defaultActiveSection ?? 'overview'`) and controlled usage
+ * (`activeSection` + `onSectionChange`), the same pattern as a native
+ * `<input value=... onChange=.../>`.
+ */
+export function ControlCenter({
+  controller,
+  className,
+  activeSection: controlledSection,
+  defaultActiveSection = 'overview',
+  onSectionChange,
+}: ControlCenterProps) {
+  const [uncontrolledSection, setUncontrolledSection] = useState<ControlCenterSection>(defaultActiveSection);
+  const active = controlledSection ?? uncontrolledSection;
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const sidebarId = useId();
+
+  function selectSection(section: ControlCenterSection) {
+    if (controlledSection === undefined) {
+      setUncontrolledSection(section);
+    }
+    onSectionChange?.(section);
+    setMenuOpen(false);
+  }
+
+  function closeMenu() {
+    setMenuOpen(false);
+    menuButtonRef.current?.focus();
+  }
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') closeMenu();
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menuOpen]);
+
+  const rootClassName = ['aidex-root aidex-shell', className].filter(Boolean).join(' ');
+
+  return (
+    <div className={rootClassName} data-testid="control-center">
+      <header className="aidex-shell-topbar">
+        <button
+          ref={menuButtonRef}
+          type="button"
+          className="aidex-shell-menu-button"
+          aria-expanded={menuOpen}
+          aria-controls={sidebarId}
+          aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          data-testid="control-center-menu-button"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <span className="aidex-shell-hamburger" aria-hidden="true" />
+        </button>
+        <p className="aidex-eyebrow">AI Control Center</p>
+        <span className="aidex-shell-topbar-section aidex-text-muted" data-testid="control-center-current-section">
+          {labelFor(active)}
+        </span>
+      </header>
+
+      <div className="aidex-shell-body">
+        <nav
+          id={sidebarId}
+          className="aidex-shell-sidebar"
+          aria-label="AI Control Center navigation"
+          data-open={menuOpen}
+        >
+          {NAV_GROUPS.map((group, i) => (
+            <div key={group.label ?? `group-${i}`}>
+              {group.label && <p className="aidex-eyebrow aidex-shell-nav-group-label">{group.label}</p>}
+              {group.items.map((item) => (
+                <button
+                  key={item.section}
+                  type="button"
+                  className="aidex-shell-nav-item"
+                  data-testid={`control-center-nav-${item.section}`}
+                  aria-current={active === item.section ? 'page' : undefined}
+                  onClick={() => selectSection(item.section)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        {menuOpen && (
+          <div
+            className="aidex-shell-backdrop"
+            data-open={menuOpen}
+            data-testid="control-center-backdrop"
+            aria-hidden="true"
+            onClick={closeMenu}
+          />
+        )}
+
+        <main className="aidex-shell-content" data-testid="control-center-content">
+          <SectionContent section={active} controller={controller} />
+        </main>
+      </div>
+    </div>
+  );
+}

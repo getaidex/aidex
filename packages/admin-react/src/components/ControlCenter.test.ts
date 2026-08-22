@@ -1,0 +1,253 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, act, cleanup, fireEvent } from '@testing-library/react';
+import React from 'react';
+import { AdminController } from '@aidex/admin';
+import { ConnectionManager } from '@aidex/connections';
+import { InMemoryAIFeatureControl } from '@aidex/ai-control';
+import { ObservabilityBus } from '@aidex/observability';
+import { ControlCenter } from './ControlCenter.js';
+
+afterEach(cleanup);
+
+function makeController(observability = new ObservabilityBus()) {
+  const controller = new AdminController({
+    connectionManager: new ConnectionManager(),
+    aiControl: new InMemoryAIFeatureControl(),
+    observability,
+  });
+  return { controller, observability };
+}
+
+describe('ControlCenter', () => {
+  it('defaults to the Overview section', () => {
+    const { controller } = makeController();
+    render(React.createElement(ControlCenter, { controller }));
+
+    expect(screen.getByTestId('control-center-nav-overview')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('overview')).toBeInTheDocument();
+    expect(screen.getByTestId('control-center-current-section')).toHaveTextContent('Overview');
+  });
+
+  it('renders real Overview data through the composed Overview component, not duplicated markup', () => {
+    const { controller, observability } = makeController();
+    render(React.createElement(ControlCenter, { controller }));
+
+    act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-real' }));
+
+    expect(screen.getByTestId('overview-executions-value')).toHaveTextContent('1');
+  });
+
+  it('clicking "Executions" switches to RecentExecutions and updates active nav state', () => {
+    const { controller } = makeController();
+    render(React.createElement(ControlCenter, { controller }));
+
+    fireEvent.click(screen.getByTestId('control-center-nav-executions'));
+
+    expect(screen.getByTestId('recent-executions')).toBeInTheDocument();
+    expect(screen.queryByTestId('overview')).not.toBeInTheDocument();
+    expect(screen.getByTestId('control-center-nav-executions')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('control-center-nav-overview')).not.toHaveAttribute('aria-current');
+  });
+
+  it('clicking "Routing" renders the real RoutingDetail with real data', () => {
+    const { controller, observability } = makeController();
+    act(() =>
+      observability.trackRoutingDecision({
+        executionId: 'exec-routed',
+        candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+        selected: { providerType: 'gemini', modelId: 'a' },
+      })
+    );
+    render(React.createElement(ControlCenter, { controller }));
+
+    fireEvent.click(screen.getByTestId('control-center-nav-routing'));
+
+    expect(screen.getByTestId('routing-detail-selected')).toHaveTextContent('gemini / a');
+  });
+
+  it('clicking "Guardrails" renders the real GuardrailActivity with real data', () => {
+    const { controller, observability } = makeController();
+    act(() => observability.trackGuardrailDenial({ executionId: 'exec-denied', stage: 'input', code: 'content_too_large' }));
+    render(React.createElement(ControlCenter, { controller }));
+
+    fireEvent.click(screen.getByTestId('control-center-nav-guardrails'));
+
+    expect(screen.getByTestId('guardrail-activity-row-exec-denied')).toBeInTheDocument();
+  });
+
+  it('the topbar current-section label updates on navigation', () => {
+    const { controller } = makeController();
+    render(React.createElement(ControlCenter, { controller }));
+
+    fireEvent.click(screen.getByTestId('control-center-nav-guardrails'));
+
+    expect(screen.getByTestId('control-center-current-section')).toHaveTextContent('Guardrails');
+  });
+
+  describe.each(['connections', 'providers', 'ai-control', 'observability'] as const)('unimplemented section: %s', (section) => {
+    it('shows an honest "not available yet" placeholder, never fake data', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      fireEvent.click(screen.getByTestId(`control-center-nav-${section}`));
+
+      expect(screen.getByTestId('control-center-placeholder')).toHaveTextContent('This section is not available yet.');
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
+  });
+
+  it('exposes navigation via a real <nav> with an accessible name', () => {
+    const { controller } = makeController();
+    render(React.createElement(ControlCenter, { controller }));
+
+    expect(screen.getByRole('navigation', { name: 'AI Control Center navigation' })).toBeInTheDocument();
+  });
+
+  it('every nav item is a real, keyboard-focusable button', () => {
+    const { controller } = makeController();
+    render(React.createElement(ControlCenter, { controller }));
+
+    const nav = screen.getByRole('navigation');
+    const buttons = nav.querySelectorAll('button');
+    expect(buttons).toHaveLength(8);
+  });
+
+  it('groups navigation items under meaningful category labels', () => {
+    const { controller } = makeController();
+    render(React.createElement(ControlCenter, { controller }));
+
+    const nav = screen.getByRole('navigation');
+    expect(nav).toHaveTextContent('Operations');
+    expect(nav).toHaveTextContent('Configuration');
+    expect(nav).toHaveTextContent('Observability');
+  });
+
+  describe('controlled usage', () => {
+    it('activeSection prop drives the visible section and ignores internal clicks unless onSectionChange updates it', () => {
+      const { controller } = makeController();
+      const onSectionChange = vi.fn();
+      const { rerender } = render(
+        React.createElement(ControlCenter, { controller, activeSection: 'guardrails', onSectionChange })
+      );
+
+      expect(screen.getByTestId('control-center-current-section')).toHaveTextContent('Guardrails');
+
+      fireEvent.click(screen.getByTestId('control-center-nav-routing'));
+      expect(onSectionChange).toHaveBeenCalledWith('routing');
+      // Controlled: clicking alone must not change the rendered section until the parent updates the prop.
+      expect(screen.getByTestId('control-center-current-section')).toHaveTextContent('Guardrails');
+
+      rerender(React.createElement(ControlCenter, { controller, activeSection: 'routing', onSectionChange }));
+      expect(screen.getByTestId('control-center-current-section')).toHaveTextContent('Routing');
+    });
+  });
+
+  describe('uncontrolled usage', () => {
+    it('defaultActiveSection sets the initial section and internal clicks update state directly', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller, defaultActiveSection: 'executions' }));
+
+      expect(screen.getByTestId('control-center-current-section')).toHaveTextContent('Executions');
+
+      fireEvent.click(screen.getByTestId('control-center-nav-routing'));
+      expect(screen.getByTestId('control-center-current-section')).toHaveTextContent('Routing');
+    });
+
+    it('still calls onSectionChange even when uncontrolled', () => {
+      const { controller } = makeController();
+      const onSectionChange = vi.fn();
+      render(React.createElement(ControlCenter, { controller, onSectionChange }));
+
+      fireEvent.click(screen.getByTestId('control-center-nav-guardrails'));
+
+      expect(onSectionChange).toHaveBeenCalledWith('guardrails');
+    });
+  });
+
+  describe('mobile menu', () => {
+    it('the menu button has an accessible name and starts collapsed', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      const button = screen.getByTestId('control-center-menu-button');
+      expect(button).toHaveAttribute('aria-label', 'Open navigation menu');
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(button.getAttribute('aria-controls')).toBeTruthy();
+    });
+
+    it('clicking the menu button opens the drawer and updates aria-expanded', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      fireEvent.click(screen.getByTestId('control-center-menu-button'));
+
+      expect(screen.getByTestId('control-center-menu-button')).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByTestId('control-center-menu-button')).toHaveAttribute('aria-label', 'Close navigation menu');
+      expect(screen.getByRole('navigation')).toHaveAttribute('data-open', 'true');
+    });
+
+    it('clicking the backdrop closes the drawer', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      fireEvent.click(screen.getByTestId('control-center-menu-button'));
+      fireEvent.click(screen.getByTestId('control-center-backdrop'));
+
+      expect(screen.getByTestId('control-center-menu-button')).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByTestId('control-center-backdrop')).not.toBeInTheDocument();
+    });
+
+    it('pressing Escape while the drawer is open closes it', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      fireEvent.click(screen.getByTestId('control-center-menu-button'));
+      expect(screen.getByTestId('control-center-menu-button')).toHaveAttribute('aria-expanded', 'true');
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+
+      expect(screen.getByTestId('control-center-menu-button')).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('selecting a nav item closes an open drawer', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      fireEvent.click(screen.getByTestId('control-center-menu-button'));
+      fireEvent.click(screen.getByTestId('control-center-nav-routing'));
+
+      expect(screen.getByRole('navigation')).toHaveAttribute('data-open', 'false');
+    });
+  });
+
+  it('preserves consumer-provided className', () => {
+    const { controller } = makeController();
+    render(React.createElement(ControlCenter, { controller, className: 'consumer-class' }));
+
+    expect(screen.getByTestId('control-center')).toHaveClass('consumer-class');
+  });
+
+  it('reflects controller changes reactively while a non-Overview section is active', () => {
+    const { controller, observability } = makeController();
+    render(React.createElement(ControlCenter, { controller }));
+
+    fireEvent.click(screen.getByTestId('control-center-nav-executions'));
+
+    act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-live' }));
+
+    expect(screen.getByTestId('recent-executions-row-exec-live')).toBeInTheDocument();
+  });
+
+  it('unmounts cleanly and stops updating after unmount', () => {
+    const { controller, observability } = makeController();
+    const { unmount } = render(React.createElement(ControlCenter, { controller }));
+
+    unmount();
+
+    expect(() => {
+      act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-after-unmount' }));
+    }).not.toThrow();
+  });
+});

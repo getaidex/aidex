@@ -15,3 +15,5 @@ export { RoutingDetail } from './components/RoutingDetail.js';
 export type { RoutingDetailProps } from './components/RoutingDetail.js';
 export { GuardrailActivity } from './components/GuardrailActivity.js';
 export type { GuardrailActivityProps } from './components/GuardrailActivity.js';
+export { ControlCenter } from './components/ControlCenter.js';
+export type { ControlCenterProps, ControlCenterSection } from './components/ControlCenter.js';
