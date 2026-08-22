@@ -85,6 +85,12 @@ export const baseStyle = `
     line-height: 1.25;
     color: var(--aidex-text, #16181d);
   }
+  /* Row 14D's typography tokens deliberately stop at font-size-lg (a
+     body-copy scale, not a full heading scale — see that package's own
+     scope notes) — h1 is the one generic heading large enough to need
+     more than that, so its size is derived from the existing scale via
+     calc() rather than a new token or a bare literal. */
+  h1 { font-size: calc(var(--aidex-font-size-lg, 1rem) * 1.75); }
   h2 { font-size: var(--aidex-font-size-lg, 1rem); }
   h3 { font-size: var(--aidex-font-size-base, 0.875rem); }
   p { margin: 0 0 var(--aidex-space-2, 8px); }
@@ -95,6 +101,17 @@ export const baseStyle = `
   code, kbd, .aidex-mono {
     font-family: var(--aidex-font-mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
     font-size: var(--aidex-font-size-sm, 0.8125rem);
+  }
+  /* Small-caps label utility — generic enough for any future component
+     that needs an "eyebrow" heading above a primary value (not specific
+     to any one card/dashboard). */
+  .aidex-eyebrow {
+    margin: 0 0 var(--aidex-space-1, 4px);
+    font-size: var(--aidex-font-size-sm, 0.8125rem);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--aidex-text-muted, #7a828e);
   }
 
   /* --- Surfaces (opt-in primitives for future card-shaped components,
@@ -220,6 +237,14 @@ export const baseStyle = `
   }
 `;
 
-export function styleSheet(): HTMLStyleElement {
-  return el('style', { text: baseStyle });
+/**
+ * `extra` appends component-scoped CSS after the shared `baseStyle` — for
+ * rules genuinely specific to one element's own markup (e.g. a metric-card
+ * grid), which don't belong in the shared foundation every element pays
+ * the cost of (see baseStyle's own doc comment on why component-specific
+ * classes stay out of it). Omitting `extra` behaves exactly as before this
+ * parameter existed.
+ */
+export function styleSheet(extra?: string): HTMLStyleElement {
+  return el('style', { text: extra ? `${baseStyle}\n${extra}` : baseStyle });
 }

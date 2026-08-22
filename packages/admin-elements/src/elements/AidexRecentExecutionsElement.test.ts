@@ -1,0 +1,178 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { AdminController } from '@aidex/admin';
+import { ConnectionManager } from '@aidex/connections';
+import { InMemoryAIFeatureControl } from '@aidex/ai-control';
+import { ObservabilityBus } from '@aidex/observability';
+import { AidexRecentExecutionsElement } from './AidexRecentExecutionsElement.js';
+
+function mount(observability = new ObservabilityBus()): { element: AidexRecentExecutionsElement; controller: AdminController } {
+  const controller = new AdminController({
+    connectionManager: new ConnectionManager(),
+    aiControl: new InMemoryAIFeatureControl(),
+    observability,
+  });
+  const element = new AidexRecentExecutionsElement();
+  document.body.append(element);
+  element.controller = controller;
+  return { element, controller };
+}
+
+describe('<aidex-recent-executions>', () => {
+  it('registers as a custom element', () => {
+    expect(customElements.get('aidex-recent-executions')).toBe(AidexRecentExecutionsElement);
+  });
+
+  it('shows the polished empty state when there are no executions, not a raw empty table', () => {
+    const { element } = mount();
+
+    expect(element.shadowRoot?.querySelector('table')).toBeNull();
+    const empty = element.shadowRoot?.querySelector('.aidex-recent-executions-empty');
+    expect(empty?.textContent).toContain('No executions observed yet');
+    expect(empty?.textContent).toContain('Your AI activity will appear here when executions begin.');
+
+    element.remove();
+  });
+
+  it('renders execution id, duration, tokens/cost, and status for a real execution', () => {
+    const observability = new ObservabilityBus();
+    const { element } = mount(observability);
+
+    observability.trackProvider({ provider: 'gemini', requestedModel: 'gemini-2.0-flash', success: true, executionId: 'exec-1' });
+    observability.trackDuration({ durationMs: 87, executionId: 'exec-1' });
+    observability.trackTokens({ totalTokens: 42, executionId: 'exec-1' });
+    observability.trackCost({ totalCost: 0.0025, executionId: 'exec-1' });
+
+    const row = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-1"]');
+    expect(row?.textContent).toContain('exec-1');
+    expect(row?.textContent).toContain('gemini-2.0-flash');
+    expect(row?.textContent).toContain('87');
+    expect(row?.textContent).toContain('42 tok');
+    expect(row?.textContent).toContain('$0.0025');
+    expect(row?.querySelector('[data-status="success"]')?.textContent).toBe('success');
+
+    element.remove();
+  });
+
+  it('shows only the requested model when actual matches, and both when they genuinely differ', () => {
+    const observability = new ObservabilityBus();
+    const { element } = mount(observability);
+
+    observability.trackProvider({
+      provider: 'openrouter',
+      requestedModel: 'openrouter/auto',
+      actualProvider: 'anthropic',
+      actualModel: 'anthropic/claude-3-haiku',
+      success: true,
+      executionId: 'exec-diff',
+    });
+
+    const row = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-diff"]');
+    expect(row?.textContent).toContain('openrouter/auto');
+    expect(row?.textContent).toContain('→ anthropic / anthropic/claude-3-haiku');
+
+    element.remove();
+  });
+
+  it('marks a failed execution with a danger status badge and the error code only, never the raw message', () => {
+    const observability = new ObservabilityBus();
+    const { element } = mount(observability);
+
+    class StubAuthError extends Error {
+      code = 'PROVIDER_AUTH_FAILED';
+      constructor() {
+        super('leaked-secret-detail sk-should-not-appear');
+        this.name = 'ProviderAuthenticationError';
+      }
+    }
+    observability.trackProvider({ provider: 'gemini', success: false, executionId: 'exec-err' });
+    observability.trackError({ error: new StubAuthError(), executionId: 'exec-err' });
+
+    const row = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-err"]');
+    const badge = row?.querySelector('[data-status="danger"]');
+    expect(badge?.textContent).toBe('error (PROVIDER_AUTH_FAILED)');
+    expect(element.shadowRoot?.innerHTML).not.toContain('sk-should-not-appear');
+
+    element.remove();
+  });
+
+  it('shows a neutral status badge for an execution with no success/failure signal yet', () => {
+    const observability = new ObservabilityBus();
+    const { element } = mount(observability);
+
+    observability.trackDuration({ durationMs: 10, executionId: 'exec-pending' });
+
+    const row = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-pending"]');
+    expect(row?.querySelector('[data-status="neutral"]')?.textContent).toBe('—');
+
+    element.remove();
+  });
+
+  it('shows a "Routed" indicator only when execution.routing is present', () => {
+    const observability = new ObservabilityBus();
+    const { element } = mount(observability);
+
+    observability.trackRoutingDecision({
+      executionId: 'exec-routed',
+      candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+      selected: { providerType: 'gemini', modelId: 'a' },
+    });
+    observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-not-routed' });
+
+    const routedRow = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-routed"]');
+    expect(routedRow?.querySelector('[data-status="info"]')?.textContent).toBe('Routed');
+
+    const plainRow = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-not-routed"]');
+    expect(plainRow?.querySelector('[data-status="info"]')).toBeNull();
+
+    element.remove();
+  });
+
+  it('shows a "Denied (stage)" indicator only when execution.guardrailDenial is present, using only stage/code', () => {
+    const observability = new ObservabilityBus();
+    const { element } = mount(observability);
+
+    observability.trackGuardrailDenial({ executionId: 'exec-denied', stage: 'input', code: 'content_too_large' });
+    observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-allowed' });
+
+    const deniedRow = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-denied"]');
+    expect(deniedRow?.querySelector('[data-status="warning"]')?.textContent).toBe('Denied (input)');
+
+    const allowedRow = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-allowed"]');
+    expect(allowedRow?.querySelector('[data-status="warning"]')).toBeNull();
+
+    element.remove();
+  });
+
+  it('never renders a guardrail reason string — only stage/code ever reach the DOM', () => {
+    const observability = new ObservabilityBus();
+    const { element } = mount(observability);
+    const SECRET_REASON = 'denied: prompt contained sk-should-not-appear';
+
+    // trackGuardrailDenial()'s own type has no `reason` field — this
+    // confirms even an attempt to smuggle one through extra metadata
+    // keys can't reach the rendered row, since the element only ever
+    // reads .stage/.code from AdminGuardrailDenial.
+    observability.emit({
+      event: 'guardrail',
+      metadata: { executionId: 'exec-secret', stage: 'output', code: 'output_too_large', reason: SECRET_REASON },
+    });
+
+    expect(element.shadowRoot?.innerHTML).not.toContain(SECRET_REASON);
+
+    element.remove();
+  });
+
+  it('updates reactively when the underlying observability state changes', () => {
+    const observability = new ObservabilityBus();
+    const { element } = mount(observability);
+
+    expect(element.shadowRoot?.querySelector('table')).toBeNull();
+
+    observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-live' });
+
+    expect(element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-live"]')).not.toBeNull();
+
+    element.remove();
+  });
+});

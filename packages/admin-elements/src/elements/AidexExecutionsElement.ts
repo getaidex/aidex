@@ -12,7 +12,18 @@ function describeStatus(execution: ExecutionRecord): string {
   return execution.errorCode ? `error (${execution.errorCode})` : 'error';
 }
 
-/** `<aidex-executions>` — recent executions, requested-vs-actual model/provider/routing, duration, tokens, cost, success/error. */
+/**
+ * `<aidex-executions>` — recent executions, requested-vs-actual model/provider/routing, duration, tokens, cost, success/error.
+ *
+ * Kept unchanged and still exported/registered for compatibility (Row
+ * 14E.2) — the polished AI Control Center Overview screen
+ * (`<aidex-overview>`) composes the newer `<aidex-recent-executions>`
+ * instead, which adds semantic status badges and routing/guardrail-
+ * denial presence indicators this element does not. Both render the same
+ * underlying `AdminSnapshot.executions` data; neither is deprecated —
+ * pick `<aidex-executions>` for a minimal standalone table, or compose
+ * `<aidex-overview>` for the full Overview screen.
+ */
 export class AidexExecutionsElement extends AidexElement {
   protected render(snapshot: AdminSnapshot): void {
     const header = el('tr', {}, [

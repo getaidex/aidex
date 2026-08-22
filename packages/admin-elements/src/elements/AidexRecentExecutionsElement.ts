@@ -1,0 +1,151 @@
+import type { AdminSnapshot, ExecutionRecord } from '@aidex/admin';
+import { AidexElement } from '../AidexElement.js';
+import { el, styleSheet } from '../dom.js';
+
+const EXTRA_STYLE = `
+  .aidex-recent-executions-empty {
+    padding: var(--aidex-space-5, 24px);
+    text-align: center;
+    color: var(--aidex-text-muted, #7a828e);
+    background: var(--aidex-surface-muted, #f1f2f5);
+    border-radius: var(--aidex-radius-md, 8px);
+  }
+  .aidex-recent-executions-empty p:first-child {
+    color: var(--aidex-text-secondary, #4b515c);
+    font-weight: 500;
+    margin-bottom: var(--aidex-space-1, 4px);
+  }
+  .aidex-signal {
+    margin-left: var(--aidex-space-1, 4px);
+  }
+`;
+
+/** `describeStatus()`'s data-status target — never a 4th, invented state; AdminSnapshot's ExecutionRecord.success is boolean|undefined only. */
+function statusTone(execution: ExecutionRecord): 'success' | 'danger' | 'neutral' {
+  if (execution.success === undefined) return 'neutral';
+  return execution.success ? 'success' : 'danger';
+}
+
+function statusText(execution: ExecutionRecord): string {
+  if (execution.success === undefined) return '—';
+  if (execution.success) return 'success';
+  return execution.errorCode ? `error (${execution.errorCode})` : 'error';
+}
+
+/**
+ * Small, non-interactive presence indicators only — no routing/guardrail
+ * detail view (that's a later milestone). "Routed" uses only the fact
+ * that `execution.routing` exists; "Denied (<stage>)" uses only
+ * `guardrailDenial.stage`, never `.reason` (the guardrail's free-form
+ * text, which @aidex/observability itself never emits onto this field in
+ * the first place — see AdminGuardrailDenial's own doc comment).
+ */
+function signals(execution: ExecutionRecord): ReturnType<typeof el>[] {
+  const badges: ReturnType<typeof el>[] = [];
+  if (execution.routing) {
+    badges.push(
+      el('span', { className: 'aidex-signal', text: 'Routed', attrs: { 'data-status': 'info' } })
+    );
+  }
+  if (execution.guardrailDenial) {
+    badges.push(
+      el('span', {
+        className: 'aidex-signal',
+        text: `Denied (${execution.guardrailDenial.stage})`,
+        attrs: { 'data-status': 'warning' },
+      })
+    );
+  }
+  return badges;
+}
+
+/**
+ * Requested model is always the primary line. Actual provider/model only
+ * gets a second, muted line when it genuinely differs from what was
+ * requested (e.g. an OpenRouter `openrouter/auto` request actually
+ * resolving to `anthropic/claude-3-haiku`) — matching "actual model where
+ * different" rather than always showing both regardless of whether they
+ * match.
+ */
+function modelCell(execution: ExecutionRecord): HTMLTableCellElement {
+  const requested = execution.requestedModel ?? '—';
+  const actual = [execution.actualProvider, execution.actualModel].filter(Boolean).join(' / ');
+  const differs = actual.length > 0 && actual !== requested && actual !== execution.requestedModel;
+
+  const children: (Node | string)[] = [el('div', { text: requested })];
+  if (differs) {
+    children.push(el('div', { className: 'aidex-text-muted', text: `→ ${actual}` }));
+  }
+  return el('td', {}, children);
+}
+
+function emptyState(): HTMLDivElement {
+  return el('div', { className: 'aidex-recent-executions-empty' }, [
+    el('p', { text: 'No executions observed yet' }),
+    el('p', { text: 'Your AI activity will appear here when executions begin.' }),
+  ]);
+}
+
+/**
+ * `<aidex-recent-executions>` — a polished presentation of
+ * `AdminSnapshot.executions` (the same bounded, real data
+ * `<aidex-executions>` already renders), with semantic status badges and
+ * small routing/guardrail-denial presence indicators. A new element
+ * rather than an extension of the existing `<aidex-executions>` (kept
+ * unchanged, still exported, still usable standalone) — see that
+ * element's own module for the compatibility note.
+ */
+export class AidexRecentExecutionsElement extends AidexElement {
+  protected render(snapshot: AdminSnapshot): void {
+    const heading = el('h2', { text: 'Recent Executions' });
+
+    if (snapshot.executions.length === 0) {
+      this.shadow.replaceChildren(styleSheet(EXTRA_STYLE), heading, emptyState());
+      return;
+    }
+
+    const header = el('tr', {}, [
+      el('th', { text: 'Execution' }),
+      el('th', { text: 'Model' }),
+      el('th', { text: 'Duration (ms)' }),
+      el('th', { text: 'Tokens / Cost' }),
+      el('th', { text: 'Status' }),
+    ]);
+
+    const rows = snapshot.executions.map((execution) => {
+      const usage = [
+        execution.tokens?.totalTokens !== undefined ? `${execution.tokens.totalTokens} tok` : undefined,
+        execution.totalCostUsd !== undefined ? `$${execution.totalCostUsd.toFixed(4)}` : undefined,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+
+      return el(
+        'tr',
+        { attrs: { 'data-testid': `aidex-recent-executions-row-${execution.executionId}` } },
+        [
+          el('td', {}, [el('span', { className: 'aidex-mono', text: execution.executionId })]),
+          modelCell(execution),
+          el('td', { text: execution.durationMs?.toString() ?? '—' }),
+          el('td', { text: usage || '—' }),
+          el('td', {}, [
+            el('span', { text: statusText(execution), attrs: { 'data-status': statusTone(execution) } }),
+            ...signals(execution),
+          ]),
+        ]
+      );
+    });
+
+    const table = el('table', { attrs: { 'data-testid': 'aidex-recent-executions-table' } }, [
+      el('thead', {}, [header]),
+      el('tbody', {}, rows),
+    ]);
+    const tableWrapper = el('div', { className: 'aidex-table-wrapper' }, [table]);
+
+    this.shadow.replaceChildren(styleSheet(EXTRA_STYLE), heading, tableWrapper);
+  }
+}
+
+if (!customElements.get('aidex-recent-executions')) {
+  customElements.define('aidex-recent-executions', AidexRecentExecutionsElement);
+}

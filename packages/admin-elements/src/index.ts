@@ -14,3 +14,5 @@ export { AidexProvidersElement } from './elements/AidexProvidersElement.js';
 export { AidexHealthElement } from './elements/AidexHealthElement.js';
 export { AidexObservabilityElement } from './elements/AidexObservabilityElement.js';
 export { AidexExecutionsElement } from './elements/AidexExecutionsElement.js';
+export { AidexRecentExecutionsElement } from './elements/AidexRecentExecutionsElement.js';
+export { AidexOverviewElement } from './elements/AidexOverviewElement.js';

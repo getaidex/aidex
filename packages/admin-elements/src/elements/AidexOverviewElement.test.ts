@@ -1,0 +1,219 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { AdminController } from '@aidex/admin';
+import { ConnectionManager } from '@aidex/connections';
+import { InMemoryAIFeatureControl } from '@aidex/ai-control';
+import { ObservabilityBus } from '@aidex/observability';
+import { AidexOverviewElement } from './AidexOverviewElement.js';
+import { AidexRecentExecutionsElement } from './AidexRecentExecutionsElement.js';
+
+function mount(overrides: {
+  connectionManager?: ConnectionManager;
+  aiControl?: InMemoryAIFeatureControl;
+  observability?: ObservabilityBus;
+} = {}): { element: AidexOverviewElement; controller: AdminController; observability: ObservabilityBus } {
+  const observability = overrides.observability ?? new ObservabilityBus();
+  const controller = new AdminController({
+    connectionManager: overrides.connectionManager ?? new ConnectionManager(),
+    aiControl: overrides.aiControl ?? new InMemoryAIFeatureControl(),
+    observability,
+  });
+  const element = new AidexOverviewElement();
+  document.body.append(element);
+  element.controller = controller;
+  return { element, controller, observability };
+}
+
+describe('<aidex-overview>', () => {
+  it('registers as a custom element', () => {
+    expect(customElements.get('aidex-overview')).toBe(AidexOverviewElement);
+  });
+
+  it('renders the "AI Control Center" title', () => {
+    const { element } = mount();
+    expect(element.shadowRoot?.querySelector('h1')?.textContent).toBe('AI Control Center');
+    element.remove();
+  });
+
+  describe('System Health card', () => {
+    it('reflects a real "ok" health value with an operational label', () => {
+      const { element } = mount();
+      const value = element.shadowRoot?.querySelector('[data-testid="aidex-overview-health-value"]');
+      expect(value?.textContent).toBe('Operational');
+      expect(value?.getAttribute('data-status')).toBe('success');
+      element.remove();
+    });
+
+    it('reflects "ai-disabled" using only the real AdminHealthStatus value, not an invented state', () => {
+      const { element } = mount({ aiControl: new InMemoryAIFeatureControl({ enabled: false }) });
+      const value = element.shadowRoot?.querySelector('[data-testid="aidex-overview-health-value"]');
+      expect(value?.textContent).toBe('AI Disabled');
+      expect(value?.getAttribute('data-status')).toBe('warning');
+      element.remove();
+    });
+
+    it('reflects "no-enabled-connections"', () => {
+      const connectionManager = new ConnectionManager();
+      connectionManager.registerProviderFactory('stub', () => ({ name: 'stub', async generate(p) { return { content: p.content }; } }));
+      connectionManager.register({ id: 'c1', providerType: 'stub', config: {}, enabled: false });
+      const { element } = mount({ connectionManager });
+      const value = element.shadowRoot?.querySelector('[data-testid="aidex-overview-health-value"]');
+      expect(value?.textContent).toBe('No Connections');
+      element.remove();
+    });
+  });
+
+  describe('Executions card', () => {
+    it('reflects snapshot.executions.length, labeled as a bounded observed window, not lifetime volume', () => {
+      const observability = new ObservabilityBus();
+      const { element } = mount({ observability });
+
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-2' });
+
+      const value = element.shadowRoot?.querySelector('[data-testid="aidex-overview-executions-value"]');
+      expect(value?.textContent).toBe('2');
+      const card = value?.closest('.aidex-metric-card');
+      expect(card?.textContent).toContain('Recently observed');
+      // The copy explicitly disclaims lifetime volume ("not lifetime
+      // volume") rather than silently implying it — the word itself is
+      // expected to appear as part of that disclaimer.
+      expect(card?.textContent).toMatch(/not lifetime volume/i);
+
+      element.remove();
+    });
+
+    it('shows 0 for a fresh controller with no executions', () => {
+      const { element } = mount();
+      expect(element.shadowRoot?.querySelector('[data-testid="aidex-overview-executions-value"]')?.textContent).toBe('0');
+      element.remove();
+    });
+  });
+
+  describe('Errors card', () => {
+    it('reflects snapshot.observability.errorCount and tints danger when > 0', () => {
+      const observability = new ObservabilityBus();
+      const { element } = mount({ observability });
+
+      observability.trackError({ error: new Error('boom') });
+
+      const value = element.shadowRoot?.querySelector('[data-testid="aidex-overview-errors-value"]');
+      expect(value?.textContent).toBe('1');
+      expect(value?.getAttribute('data-tone')).toBe('danger');
+
+      element.remove();
+    });
+
+    it('is 0 with no tone attribute when there are no errors', () => {
+      const { element } = mount();
+      const value = element.shadowRoot?.querySelector('[data-testid="aidex-overview-errors-value"]');
+      expect(value?.textContent).toBe('0');
+      expect(value?.hasAttribute('data-tone')).toBe(false);
+      element.remove();
+    });
+  });
+
+  describe('Usage card', () => {
+    it('shows both tokens and cost when available', () => {
+      const observability = new ObservabilityBus();
+      const { element } = mount({ observability });
+
+      observability.trackTokens({ totalTokens: 1234 });
+      observability.trackCost({ totalCost: 0.0512 });
+
+      const value = element.shadowRoot?.querySelector('[data-testid="aidex-overview-usage-value"]');
+      const card = value?.closest('.aidex-metric-card');
+      expect(value?.textContent).toBe('1,234 tok');
+      expect(card?.textContent).toContain('$0.0512');
+
+      element.remove();
+    });
+
+    it('shows a "no usage" state, never fake data, when nothing has been recorded', () => {
+      const { element } = mount();
+      const value = element.shadowRoot?.querySelector('[data-testid="aidex-overview-usage-value"]');
+      const card = value?.closest('.aidex-metric-card');
+      expect(value?.textContent).toBe('—');
+      expect(card?.textContent).toContain('No usage recorded yet');
+      element.remove();
+    });
+
+    it('never invents a per-provider/per-model breakdown', () => {
+      const observability = new ObservabilityBus();
+      const { element } = mount({ observability });
+      observability.trackTokens({ totalTokens: 10 });
+
+      const card = element.shadowRoot?.querySelector('[data-testid="aidex-overview-usage-value"]')?.closest('.aidex-metric-card');
+      expect(card?.querySelectorAll('li, tr').length ?? 0).toBe(0);
+
+      element.remove();
+    });
+  });
+
+  it('does not render a "Success Rate" card — the four-card system is Health/Executions/Errors/Usage only', () => {
+    const { element } = mount();
+    const eyebrows = [...(element.shadowRoot?.querySelectorAll('.aidex-eyebrow') ?? [])].map((e) => e.textContent);
+    expect(eyebrows).toEqual(['System Health', 'Executions', 'Errors', 'Usage']);
+    expect(element.shadowRoot?.textContent ?? '').not.toMatch(/success rate/i);
+    element.remove();
+  });
+
+  it('composes <aidex-recent-executions> as a child, reusing the real executions data', () => {
+    const observability = new ObservabilityBus();
+    const { element } = mount({ observability });
+
+    observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-shared' });
+
+    const child = element.shadowRoot?.querySelector('aidex-recent-executions');
+    expect(child).toBeInstanceOf(AidexRecentExecutionsElement);
+    expect(child?.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-shared"]')).not.toBeNull();
+
+    element.remove();
+  });
+
+  it('the metric grid uses CSS Grid (responsive via media queries, not JavaScript breakpoints)', () => {
+    const { element } = mount();
+    const styleText = element.shadowRoot?.querySelector('style')?.textContent ?? '';
+    expect(styleText).toContain('.aidex-metric-grid');
+    expect(styleText).toContain('display: grid');
+    expect(styleText).toContain('@media (max-width: 900px)');
+    expect(styleText).toContain('@media (max-width: 480px)');
+    element.remove();
+  });
+
+  it('every card is built on the shared .aidex-surface-elevated primitive (Row 14E.1), not a new surface system', () => {
+    const { element } = mount();
+    const cards = element.shadowRoot?.querySelectorAll('.aidex-metric-card') ?? [];
+    expect(cards).toHaveLength(4);
+    for (const card of cards) {
+      expect(card.classList.contains('aidex-surface-elevated')).toBe(true);
+    }
+    element.remove();
+  });
+
+  it('updates reactively on a fresh subscribe() event, without polling or timers', () => {
+    const observability = new ObservabilityBus();
+    const { element } = mount({ observability });
+
+    expect(element.shadowRoot?.querySelector('[data-testid="aidex-overview-executions-value"]')?.textContent).toBe('0');
+
+    observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-live' });
+
+    expect(element.shadowRoot?.querySelector('[data-testid="aidex-overview-executions-value"]')?.textContent).toBe('1');
+
+    element.remove();
+  });
+
+  it('does not rebuild the <aidex-recent-executions> child node identity on snapshot updates', () => {
+    const observability = new ObservabilityBus();
+    const { element } = mount({ observability });
+
+    const before = element.shadowRoot?.querySelector('aidex-recent-executions');
+    observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+    const after = element.shadowRoot?.querySelector('aidex-recent-executions');
+
+    expect(before).toBe(after);
+
+    element.remove();
+  });
+});
