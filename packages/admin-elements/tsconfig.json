@@ -12,6 +12,7 @@
     "src"
   ],
   "references": [
-    { "path": "../admin" }
+    { "path": "../admin" },
+    { "path": "../admin-theme" }
   ]
 }

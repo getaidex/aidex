@@ -54,6 +54,7 @@
     "@aidex/admin": "workspace:*"
   },
   "devDependencies": {
+    "@aidex/admin-theme": "workspace:*",
     "@aidex/ai-control": "workspace:*",
     "@aidex/connections": "workspace:*",
     "@aidex/observability": "workspace:*",

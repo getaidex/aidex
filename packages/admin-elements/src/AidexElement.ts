@@ -20,6 +20,16 @@ import type { AdminController, AdminSnapshot } from '@aidex/admin';
  * interpolated snapshot data (connection ids/metadata are
  * application-supplied strings, not Aidex-controlled) — the same
  * discipline as avoiding string-built SQL, applied to markup.
+ *
+ * Theming: every element's shadow stylesheet (see `dom.ts`'s `baseStyle`)
+ * consumes @aidex/admin-theme's `--aidex-*` custom properties via `var()`.
+ * Those properties inherit from the host document into any open shadow
+ * root automatically — this package neither loads nor redefines them. The
+ * host application is responsible for including
+ * `@aidex/admin-theme/tokens.css` once, globally, and for setting
+ * `data-theme="light"`/`"dark"` on a document ancestor (typically
+ * `<html>`) to override the system-preference default; omitting both
+ * still renders correctly, using each rule's own literal fallback value.
  */
 export abstract class AidexElement extends HTMLElement {
   #controller?: AdminController;

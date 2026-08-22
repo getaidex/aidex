@@ -50,8 +50,12 @@ export class AidexExecutionsElement extends AidexElement {
       el('thead', {}, [header]),
       el('tbody', {}, rows),
     ]);
+    // Wrapped for horizontal overflow on narrow screens (baseStyle's
+    // .aidex-table-wrapper) — purely a shadow-DOM structural addition, no
+    // data-testid/attribute on the table itself changed.
+    const tableWrapper = el('div', { className: 'aidex-table-wrapper' }, [table]);
 
-    this.shadow.replaceChildren(styleSheet(), el('h2', { text: 'Executions' }), table);
+    this.shadow.replaceChildren(styleSheet(), el('h2', { text: 'Executions' }), tableWrapper);
   }
 }
 

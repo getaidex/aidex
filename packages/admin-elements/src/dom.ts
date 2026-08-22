@@ -41,17 +41,183 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/** The base stylesheet every element's shadow root gets — layout/typography only, no colors/branding (host application owns theming via `::part()`/CSS custom properties, not implemented in this first pass). */
+/**
+ * The base stylesheet every element's shadow root gets. Every color/
+ * spacing/typography/radius/shadow value below is a `var(--aidex-*, ...)`
+ * reference into @aidex/admin-theme's token contract — this file never
+ * redefines a token, it only consumes one (see that package's tokens.css
+ * for the actual `:root`/light/dark/system definitions). CSS custom
+ * properties inherit through open Shadow DOM roots by default, at any
+ * nesting depth (confirmed by AidexAdminDashboardElement.test.ts, which
+ * nests `aidex-*` elements inside `<aidex-admin>`'s own shadow root) — so
+ * this package takes no runtime dependency on @aidex/admin-theme and does
+ * nothing to "load" it; the host application is responsible for including
+ * @aidex/admin-theme/tokens.css once, globally, exactly as it's already
+ * responsible for setting `data-theme="light"|"dark"` to override system
+ * preference (see AidexElement's own doc comment). Every rule below
+ * includes a literal fallback value (the `var()` second argument) so an
+ * element still renders sensibly even before a host wires the theme in.
+ *
+ * `:host` styling is deliberately typography/color only — no default
+ * padding, border, or background — because not every element is a "card"
+ * (e.g. `<aidex-health>` is a small inline badge; forcing card chrome onto
+ * it would look wrong). `.aidex-surface`/`.aidex-surface-elevated` below
+ * are the reusable, opt-in primitives a future card-shaped component
+ * applies to its own wrapper — establishing them here is this milestone's
+ * job; using them on an existing element's markup is not (that would be a
+ * structural change, not a styling upgrade).
+ */
 export const baseStyle = `
-  :host { display: block; font-family: system-ui, sans-serif; font-size: 14px; }
+  :host {
+    display: block;
+    box-sizing: border-box;
+    font-family: var(--aidex-font-sans, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+    font-size: var(--aidex-font-size-base, 14px);
+    line-height: var(--aidex-line-height-base, 1.5);
+    color: var(--aidex-text, #16181d);
+  }
+  *, *::before, *::after { box-sizing: inherit; }
+
+  /* --- Typography --------------------------------------------------- */
+  h1, h2, h3 {
+    margin: 0 0 var(--aidex-space-3, 12px);
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--aidex-text, #16181d);
+  }
+  h2 { font-size: var(--aidex-font-size-lg, 1rem); }
+  h3 { font-size: var(--aidex-font-size-base, 0.875rem); }
+  p { margin: 0 0 var(--aidex-space-2, 8px); }
+  .aidex-text-muted, [data-muted] {
+    color: var(--aidex-text-muted, #7a828e);
+    font-size: var(--aidex-font-size-sm, 0.8125rem);
+  }
+  code, kbd, .aidex-mono {
+    font-family: var(--aidex-font-mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
+    font-size: var(--aidex-font-size-sm, 0.8125rem);
+  }
+
+  /* --- Surfaces (opt-in primitives for future card-shaped components,
+     not applied to any existing element's markup this milestone) ---- */
+  .aidex-surface {
+    background: var(--aidex-surface, #f8f9fb);
+  }
+  .aidex-surface-elevated {
+    background: var(--aidex-surface-elevated, #ffffff);
+    border: var(--aidex-border-width, 1px) solid var(--aidex-border, #e2e4e9);
+    border-radius: var(--aidex-radius-lg, 12px);
+    box-shadow: var(--aidex-shadow-sm, 0 1px 2px rgb(0 0 0 / 0.06));
+    padding: var(--aidex-space-4, 16px);
+  }
+
+  /* --- Lists ---------------------------------------------------------- */
   ul { list-style: none; margin: 0; padding: 0; }
-  li { padding: 4px 0; }
-  button { margin-left: 8px; cursor: pointer; }
+  li {
+    padding: var(--aidex-space-2, 8px) 0;
+    border-bottom: var(--aidex-border-width, 1px) solid var(--aidex-border-subtle, #edeef1);
+  }
+  li:last-child { border-bottom: none; }
+
+  /* --- Interactive controls: buttons --------------------------------- */
+  button {
+    font: inherit;
+    cursor: pointer;
+    margin-left: var(--aidex-space-2, 8px);
+    padding: var(--aidex-space-1, 4px) var(--aidex-space-3, 12px);
+    color: var(--aidex-text, #16181d);
+    background: var(--aidex-surface-elevated, #ffffff);
+    border: var(--aidex-border-width, 1px) solid var(--aidex-border, #e2e4e9);
+    border-radius: var(--aidex-radius-sm, 4px);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  button:hover:not(:disabled) {
+    background: var(--aidex-surface-muted, #f1f2f5);
+    border-color: var(--aidex-border-strong, #c7cbd3);
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  /* A future component opts into the accent-filled treatment with
+     data-variant="primary" — generic, not tied to any specific action. */
+  button[data-variant='primary'] {
+    color: var(--aidex-text-inverse, #ffffff);
+    background: var(--aidex-accent, #4f46e5);
+    border-color: var(--aidex-accent, #4f46e5);
+  }
+  button[data-variant='primary']:hover:not(:disabled) {
+    background: var(--aidex-accent-hover, #4338ca);
+    border-color: var(--aidex-accent-hover, #4338ca);
+  }
+
+  /* --- Focus (keyboard-only, via :focus-visible — no visible ring on a
+     mouse click, still fully visible for keyboard navigation) --------- */
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--aidex-focus-ring, #4f46e5);
+    outline-offset: 2px;
+  }
+
+  /* --- Form controls (no existing element uses these yet — established
+     for future components, per the theme-foundation milestone scope) -- */
+  input, select {
+    font: inherit;
+    color: var(--aidex-text, #16181d);
+    background: var(--aidex-surface-input, #ffffff);
+    border: var(--aidex-border-width, 1px) solid var(--aidex-border, #e2e4e9);
+    border-radius: var(--aidex-radius-sm, 4px);
+    padding: var(--aidex-space-1, 4px) var(--aidex-space-2, 8px);
+  }
+  input:disabled, select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* --- Status — generic semantic badges for future components. Text
+     content is always the actual signal; color is additive, never the
+     only cue (matches [data-health] below, unchanged in that respect). */
+  [data-status] {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--aidex-space-1, 4px);
+    padding: 2px var(--aidex-space-2, 8px);
+    border-radius: var(--aidex-radius-sm, 4px);
+    font-size: var(--aidex-font-size-sm, 0.8125rem);
+    font-weight: 500;
+  }
+  [data-status='success'] { color: var(--aidex-success, #15803d); background: var(--aidex-success-subtle, #eafaf0); }
+  [data-status='warning'] { color: var(--aidex-warning, #b45309); background: var(--aidex-warning-subtle, #fef6e7); }
+  [data-status='danger']  { color: var(--aidex-danger, #b91c1c); background: var(--aidex-danger-subtle, #fdecec); }
+  [data-status='info']    { color: var(--aidex-info, #1d4ed8); background: var(--aidex-info-subtle, #eaf2fe); }
+  [data-status='neutral'] { color: var(--aidex-neutral, #9aa1ac); background: var(--aidex-surface-muted, #f1f2f5); }
+
+  /* Existing health badge — same [data-health] attribute contract
+     AidexHealthElement already renders (unchanged), only the color
+     values now come from tokens instead of hardcoded hex. */
+  [data-health='ok'] { color: var(--aidex-success, #1a7f37); }
+  [data-health='ai-disabled'], [data-health='no-enabled-connections'] { color: var(--aidex-warning, #b35900); }
+
+  /* --- Tables ---------------------------------------------------------- */
+  .aidex-table-wrapper {
+    overflow-x: auto;
+  }
   table { border-collapse: collapse; width: 100%; }
-  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #ddd; }
-  h2, h3 { margin: 0 0 8px; font-size: 1em; }
-  [data-health="ok"] { color: #1a7f37; }
-  [data-health="ai-disabled"], [data-health="no-enabled-connections"] { color: #b35900; }
+  th, td {
+    text-align: left;
+    padding: var(--aidex-space-2, 8px) var(--aidex-space-3, 12px);
+    border-bottom: var(--aidex-border-width, 1px) solid var(--aidex-border, #e2e4e9);
+    white-space: nowrap;
+  }
+  th {
+    font-weight: 600;
+    color: var(--aidex-text-secondary, #4b515c);
+    background: var(--aidex-surface-muted, #f1f2f5);
+  }
+  tbody tr:hover {
+    background: var(--aidex-surface-muted, #f1f2f5);
+  }
 `;
 
 export function styleSheet(): HTMLStyleElement {
