@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { AdminController } from '@aidex/admin';
 import { Overview } from './Overview.js';
 import { RecentExecutions } from './RecentExecutions.js';
+import { ExecutionInspector } from './ExecutionInspector.js';
 import { RoutingDetail } from './RoutingDetail.js';
 import { GuardrailActivity } from './GuardrailActivity.js';
 import { ConnectionsGrid } from './ConnectionsGrid.js';
@@ -67,12 +68,47 @@ function labelFor(section: ControlCenterSection): string {
   return ALL_ITEMS.find((item) => item.section === section)?.label ?? section;
 }
 
+/**
+ * Owns the "which execution is currently inspected" selection state —
+ * purely local UI state, not a store: it holds one id, derived data comes
+ * from `useAdmin(controller)` inside `RecentExecutions`/`ExecutionInspector`
+ * themselves. Clicking "Inspect" again on the already-selected row clears
+ * the selection (a natural toggle), matching the button's own "Inspecting"
+ * label. The inspector renders inline, beside the list on wide viewports
+ * and stacked below it on narrow ones (`.aidex-executions-workspace`,
+ * CSS-only) — never an overlay/portal, so it needs no focus trap or
+ * Escape handling of its own; `ExecutionInspector`'s "Close inspection"
+ * button is the only dismissal affordance, by design.
+ */
+function ExecutionsSection({ controller }: { controller: AdminController }) {
+  const [selectedExecutionId, setSelectedExecutionId] = useState<string | undefined>(undefined);
+
+  return (
+    <div className="aidex-executions-workspace" data-has-selection={selectedExecutionId !== undefined}>
+      <RecentExecutions
+        controller={controller}
+        selectedExecutionId={selectedExecutionId}
+        onInspectExecution={(executionId) =>
+          setSelectedExecutionId((current) => (current === executionId ? undefined : executionId))
+        }
+      />
+      {selectedExecutionId !== undefined && (
+        <ExecutionInspector
+          controller={controller}
+          executionId={selectedExecutionId}
+          onClose={() => setSelectedExecutionId(undefined)}
+        />
+      )}
+    </div>
+  );
+}
+
 function SectionContent({ section, controller }: { section: ControlCenterSection; controller: AdminController }) {
   switch (section) {
     case 'overview':
       return <Overview controller={controller} />;
     case 'executions':
-      return <RecentExecutions controller={controller} />;
+      return <ExecutionsSection controller={controller} />;
     case 'routing':
       return <RoutingDetail controller={controller} />;
     case 'guardrails':

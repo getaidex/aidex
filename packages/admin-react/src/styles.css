@@ -182,6 +182,15 @@
 .aidex-table tbody tr:hover {
   background: var(--aidex-surface-muted, #f1f2f5);
 }
+/* Selected state is never color-only — the row's own Inspect button text
+   also switches to "Inspecting" (see RecentExecutions). Reuses the same
+   accent tokens as the shell's active nav item. */
+.aidex-table tbody tr[aria-selected='true'] {
+  background: var(--aidex-accent-subtle, #eef0fd);
+}
+.aidex-table tbody tr[aria-selected='true']:hover {
+  background: var(--aidex-accent-subtle, #eef0fd);
+}
 
 /* --- Overview: header + metric grid ------------------------------- */
 .aidex-overview-header {
@@ -266,6 +275,39 @@
   font-weight: 600;
   color: var(--aidex-text-secondary, #4b515c);
   min-width: 1.5em;
+}
+
+/* --- Execution Inspector -------------------------------------------- */
+.aidex-inspector-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aidex-space-3, 12px);
+  margin-bottom: var(--aidex-space-4, 16px);
+}
+.aidex-inspector-header .aidex-h2 {
+  margin: 0;
+}
+.aidex-inspector-section {
+  margin-bottom: var(--aidex-space-5, 24px);
+}
+.aidex-inspector-section:last-child {
+  margin-bottom: 0;
+}
+
+/* --- Executions workspace: Recent Executions + Execution Inspector,
+   side by side once something is selected, stacked on narrow viewports
+   (CSS only — no JS viewport detection). ----------------------------- */
+.aidex-executions-workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--aidex-space-4, 16px);
+  align-items: start;
+}
+@media (min-width: 1024px) {
+  .aidex-executions-workspace[data-has-selection='true'] {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
 }
 
 /* --- Guardrail activity summary line ------------------------------ */

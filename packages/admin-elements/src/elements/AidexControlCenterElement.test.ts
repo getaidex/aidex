@@ -45,7 +45,9 @@ describe('<aidex-control-center>', () => {
     const { element } = mount();
     expect(element.activeSection).toBe('overview');
     expect((element.shadowRoot?.querySelector('aidex-overview') as HTMLElement).hidden).toBe(false);
-    expect((element.shadowRoot?.querySelector('aidex-recent-executions') as HTMLElement).hidden).toBe(true);
+    expect((element.shadowRoot?.querySelector('[data-testid="aidex-control-center-executions-workspace"]') as HTMLElement).hidden).toBe(
+      true
+    );
     expect((element.shadowRoot?.querySelector('aidex-routing-activity') as HTMLElement).hidden).toBe(true);
     expect((element.shadowRoot?.querySelector('aidex-guardrail-activity') as HTMLElement).hidden).toBe(true);
   });
@@ -75,6 +77,102 @@ describe('<aidex-control-center>', () => {
     expect((element.shadowRoot?.querySelector('aidex-overview') as HTMLElement).hidden).toBe(true);
     expect((element.shadowRoot?.querySelector('aidex-recent-executions') as HTMLElement).hidden).toBe(false);
     expect(button?.getAttribute('aria-current')).toBe('page');
+  });
+
+  describe('execution inspection workflow (Row 14L)', () => {
+    it('does not render the inspector until an execution is inspected', () => {
+      const { element, observability } = mount();
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-executions"]')?.click();
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector') as HTMLElement;
+      expect(inspector.hidden).toBe(true);
+    });
+
+    it('clicking Inspect opens the inspector showing the correct execution', () => {
+      const { element, observability } = mount();
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-executions"]')?.click();
+      observability.trackProvider({ provider: 'gemini', requestedModel: 'gemini-2.0-flash', success: true, executionId: 'exec-1' });
+      observability.trackProvider({ provider: 'openai', requestedModel: 'gpt-4o', success: true, executionId: 'exec-2' });
+
+      element.shadowRoot?.querySelector('aidex-recent-executions')?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-1"]')?.click();
+
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector') as HTMLElement;
+      expect(inspector.hidden).toBe(false);
+      expect(inspector.shadowRoot?.textContent).toContain('exec-1');
+      expect(inspector.shadowRoot?.textContent).toContain('gemini-2.0-flash');
+      expect(inspector.shadowRoot?.textContent).not.toContain('gpt-4o');
+    });
+
+    it('switching to inspect a different execution updates the displayed detail', () => {
+      const { element, observability } = mount();
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-executions"]')?.click();
+      observability.trackProvider({ provider: 'gemini', requestedModel: 'gemini-2.0-flash', success: true, executionId: 'exec-1' });
+      observability.trackProvider({ provider: 'openai', requestedModel: 'gpt-4o', success: true, executionId: 'exec-2' });
+
+      element.shadowRoot?.querySelector('aidex-recent-executions')?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-1"]')?.click();
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector') as HTMLElement;
+      expect(inspector.shadowRoot?.textContent).toContain('gemini-2.0-flash');
+
+      element.shadowRoot?.querySelector('aidex-recent-executions')?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-2"]')?.click();
+      expect(inspector.shadowRoot?.textContent).toContain('gpt-4o');
+      expect(inspector.shadowRoot?.textContent).not.toContain('gemini-2.0-flash');
+    });
+
+    it('the "Close inspection" button closes the inspector', () => {
+      const { element, observability } = mount();
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-executions"]')?.click();
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+
+      element.shadowRoot?.querySelector('aidex-recent-executions')?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-1"]')?.click();
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector') as HTMLElement;
+      expect(inspector.hidden).toBe(false);
+
+      inspector.shadowRoot?.querySelector<HTMLButtonElement>('[aria-label="Close inspection"]')?.click();
+
+      expect(inspector.hidden).toBe(true);
+    });
+
+    it('clicking "Inspecting" again toggles the inspector closed', () => {
+      const { element, observability } = mount();
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-executions"]')?.click();
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+
+      element.shadowRoot?.querySelector('aidex-recent-executions')?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-1"]')?.click();
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector') as HTMLElement;
+      expect(inspector.hidden).toBe(false);
+
+      element.shadowRoot?.querySelector('aidex-recent-executions')?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspecting execution exec-1"]')?.click();
+
+      expect(inspector.hidden).toBe(true);
+    });
+
+    it('sets data-has-selection on the workspace to drive the responsive split, CSS only', () => {
+      const { element, observability } = mount();
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-executions"]')?.click();
+
+      const workspace = element.shadowRoot?.querySelector('[data-testid="aidex-control-center-executions-workspace"]');
+      expect(workspace?.getAttribute('data-has-selection')).toBe('false');
+
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+      element.shadowRoot?.querySelector('aidex-recent-executions')?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-1"]')?.click();
+
+      expect(workspace?.getAttribute('data-has-selection')).toBe('true');
+    });
+
+    it('the inspector reflects new controller data reactively while open', () => {
+      const { element, observability } = mount();
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-executions"]')?.click();
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+      element.shadowRoot?.querySelector('aidex-recent-executions')?.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-1"]')?.click();
+
+      const inspector = element.shadowRoot?.querySelector('aidex-execution-inspector') as HTMLElement;
+      expect(inspector.shadowRoot?.textContent).not.toContain('250ms');
+
+      observability.trackDuration({ durationMs: 250, executionId: 'exec-1' });
+
+      expect(inspector.shadowRoot?.textContent).toContain('250ms');
+    });
   });
 
   it('clicking "Routing" shows the real Routing Activity element with real data', () => {

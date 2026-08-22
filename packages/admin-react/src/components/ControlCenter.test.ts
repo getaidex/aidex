@@ -52,6 +52,109 @@ describe('ControlCenter', () => {
     expect(screen.getByTestId('control-center-nav-overview')).not.toHaveAttribute('aria-current');
   });
 
+  describe('execution inspection workflow (Row 14L)', () => {
+    it('does not render the inspector until an execution is inspected', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-executions'));
+
+      act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' }));
+
+      expect(screen.queryByTestId('execution-inspector')).not.toBeInTheDocument();
+    });
+
+    it('clicking Inspect opens the inspector showing the correct execution', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-executions'));
+
+      act(() => {
+        observability.trackProvider({ provider: 'gemini', requestedModel: 'gemini-2.0-flash', success: true, executionId: 'exec-1' });
+        observability.trackProvider({ provider: 'openai', requestedModel: 'gpt-4o', success: true, executionId: 'exec-2' });
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-1' }));
+
+      expect(screen.getByTestId('execution-inspector')).toHaveTextContent('exec-1');
+      expect(screen.getByTestId('execution-inspector')).toHaveTextContent('gemini-2.0-flash');
+      expect(screen.getByTestId('execution-inspector')).not.toHaveTextContent('gpt-4o');
+    });
+
+    it('switching to inspect a different execution updates the displayed detail', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-executions'));
+
+      act(() => {
+        observability.trackProvider({ provider: 'gemini', requestedModel: 'gemini-2.0-flash', success: true, executionId: 'exec-1' });
+        observability.trackProvider({ provider: 'openai', requestedModel: 'gpt-4o', success: true, executionId: 'exec-2' });
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-1' }));
+      expect(screen.getByTestId('execution-inspector')).toHaveTextContent('gemini-2.0-flash');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-2' }));
+      expect(screen.getByTestId('execution-inspector')).toHaveTextContent('gpt-4o');
+      expect(screen.getByTestId('execution-inspector')).not.toHaveTextContent('gemini-2.0-flash');
+    });
+
+    it('the "Close inspection" button closes the inspector', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-executions'));
+
+      act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-1' }));
+      expect(screen.getByTestId('execution-inspector')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close inspection' }));
+
+      expect(screen.queryByTestId('execution-inspector')).not.toBeInTheDocument();
+    });
+
+    it('clicking "Inspecting" again toggles the inspector closed', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-executions'));
+
+      act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-1' }));
+      expect(screen.getByTestId('execution-inspector')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Inspecting execution exec-1' }));
+
+      expect(screen.queryByTestId('execution-inspector')).not.toBeInTheDocument();
+    });
+
+    it('sets data-has-selection on the workspace layout to drive the responsive split, CSS only', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-executions'));
+
+      const workspace = screen.getByTestId('recent-executions').parentElement;
+      expect(workspace).toHaveAttribute('data-has-selection', 'false');
+
+      act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-1' }));
+
+      expect(workspace).toHaveAttribute('data-has-selection', 'true');
+    });
+
+    it('the inspector reflects new controller data reactively while open', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-executions'));
+
+      act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-1' }));
+
+      expect(screen.getByTestId('execution-inspector')).not.toHaveTextContent('250ms');
+      act(() => observability.trackDuration({ durationMs: 250, executionId: 'exec-1' }));
+
+      expect(screen.getByTestId('execution-inspector')).toHaveTextContent('250ms');
+    });
+  });
+
   it('clicking "Routing" renders the real RoutingDetail with real data', () => {
     const { controller, observability } = makeController();
     act(() =>

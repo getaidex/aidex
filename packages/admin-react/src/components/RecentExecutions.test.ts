@@ -262,4 +262,65 @@ describe('RecentExecutions', () => {
     expect(screen.getByRole('columnheader', { name: 'Execution' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
   });
+
+  describe('execution inspection (Row 14L)', () => {
+    it('shows an "Inspect" button on every row only when onInspectExecution is supplied', () => {
+      const { controller, observability } = makeController();
+      const onInspectExecution = vi.fn();
+      render(React.createElement(RecentExecutions, { controller, onInspectExecution }));
+
+      act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' }));
+
+      expect(screen.getByRole('button', { name: 'Inspect execution exec-1' })).toBeInTheDocument();
+    });
+
+    it('omits the Inspect button when onInspectExecution is not supplied', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(RecentExecutions, { controller }));
+
+      act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' }));
+
+      expect(screen.queryByRole('button', { name: /Inspect/ })).not.toBeInTheDocument();
+    });
+
+    it('clicking "Inspect" invokes onInspectExecution with the executionId', () => {
+      const { controller, observability } = makeController();
+      const onInspectExecution = vi.fn();
+      render(React.createElement(RecentExecutions, { controller, onInspectExecution }));
+
+      act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Inspect execution exec-1' }));
+
+      expect(onInspectExecution).toHaveBeenCalledWith('exec-1');
+    });
+
+    it('marks the selected row with aria-selected and relabels its button to "Inspecting" — a text cue, not color alone', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(RecentExecutions, { controller, onInspectExecution: vi.fn(), selectedExecutionId: 'exec-1' }));
+
+      act(() => {
+        observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+        observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-2' });
+      });
+
+      const selectedRow = screen.getByTestId('recent-executions-row-exec-1');
+      const otherRow = screen.getByTestId('recent-executions-row-exec-2');
+      expect(selectedRow).toHaveAttribute('aria-selected', 'true');
+      expect(otherRow).toHaveAttribute('aria-selected', 'false');
+      expect(screen.getByRole('button', { name: 'Inspecting execution exec-1' })).toHaveTextContent('Inspecting');
+      expect(screen.getByRole('button', { name: 'Inspect execution exec-2' })).toHaveTextContent('Inspect');
+    });
+
+    it('every row remains keyboard-accessible via its real <button> Inspect control', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(RecentExecutions, { controller, onInspectExecution: vi.fn() }));
+
+      act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' }));
+
+      const button = screen.getByRole('button', { name: 'Inspect execution exec-1' });
+      expect(button.tagName).toBe('BUTTON');
+      button.focus();
+      expect(document.activeElement).toBe(button);
+    });
+  });
 });

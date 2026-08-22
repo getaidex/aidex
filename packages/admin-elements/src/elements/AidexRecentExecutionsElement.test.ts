@@ -189,7 +189,7 @@ describe('<aidex-recent-executions>', () => {
       expect(button?.textContent).toBe('View routing');
 
       const plainRow = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-plain"]');
-      expect(plainRow?.querySelector('button')).toBeNull();
+      expect(plainRow?.querySelector('button[aria-label^="View routing"]')).toBeNull();
 
       element.remove();
     });
@@ -243,6 +243,83 @@ describe('<aidex-recent-executions>', () => {
       button?.click();
 
       expect(detail).toEqual({ executionId: 'exec-denied' });
+
+      element.remove();
+    });
+  });
+
+  describe('Row 14L — execution inspection', () => {
+    it('shows an "Inspect" button on every row, with an accessible name', () => {
+      const observability = new ObservabilityBus();
+      const { element } = mount(observability);
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+
+      const button = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-1"] button[aria-label="Inspect execution exec-1"]');
+      expect(button?.textContent).toBe('Inspect');
+
+      element.remove();
+    });
+
+    it('clicking "Inspect" dispatches a bubbling, composed aidex-inspect-execution CustomEvent carrying the executionId', () => {
+      const observability = new ObservabilityBus();
+      const { element } = mount(observability);
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+
+      let detail: unknown;
+      document.addEventListener('aidex-inspect-execution', (event) => {
+        detail = (event as CustomEvent).detail;
+      });
+
+      element.shadowRoot
+        ?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-1"]')
+        ?.click();
+
+      expect(detail).toEqual({ executionId: 'exec-1' });
+
+      element.remove();
+    });
+
+    it('marks the selected row with aria-selected and relabels its button to "Inspecting" — a text cue, not color alone', () => {
+      const observability = new ObservabilityBus();
+      const { element } = mount(observability);
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-2' });
+
+      element.selectedExecutionId = 'exec-1';
+
+      const selectedRow = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-1"]');
+      const otherRow = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-2"]');
+      expect(selectedRow?.getAttribute('aria-selected')).toBe('true');
+      expect(otherRow?.getAttribute('aria-selected')).toBe('false');
+      expect(selectedRow?.querySelector('button[aria-label="Inspecting execution exec-1"]')?.textContent).toBe('Inspecting');
+      expect(otherRow?.querySelector('button[aria-label="Inspect execution exec-2"]')?.textContent).toBe('Inspect');
+
+      element.remove();
+    });
+
+    it('every row remains keyboard-accessible via its real <button> Inspect control', () => {
+      const observability = new ObservabilityBus();
+      const { element } = mount(observability);
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+
+      const button = element.shadowRoot?.querySelector<HTMLButtonElement>('button[aria-label="Inspect execution exec-1"]');
+      expect(button?.tagName).toBe('BUTTON');
+
+      element.remove();
+    });
+
+    it('selectedExecutionId is a settable property that re-renders without a click', () => {
+      const observability = new ObservabilityBus();
+      const { element } = mount(observability);
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+
+      expect(element.selectedExecutionId).toBeUndefined();
+      element.selectedExecutionId = 'exec-1';
+
+      expect(element.selectedExecutionId).toBe('exec-1');
+      expect(
+        element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-1"]')?.getAttribute('aria-selected')
+      ).toBe('true');
 
       element.remove();
     });

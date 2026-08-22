@@ -55,6 +55,29 @@ function viewButton(
   return button;
 }
 
+/**
+ * "Inspect"/"Inspecting" — same dispatch mechanism as `viewButton`, always
+ * rendered (the Web Component has no equivalent of React's "only render
+ * when a callback is supplied," since any number of listeners, or none,
+ * may be attached). `aria-pressed` plus the label swap communicate the
+ * selected state as text, not color alone; the row itself also carries
+ * `aria-selected` (see `row()` below).
+ */
+function inspectButton(executionId: string, isSelected: boolean): HTMLButtonElement {
+  const button = el('button', {
+    className: 'aidex-signal',
+    text: isSelected ? 'Inspecting' : 'Inspect',
+    attrs: {
+      'aria-label': `${isSelected ? 'Inspecting' : 'Inspect'} execution ${executionId}`,
+      'aria-pressed': String(isSelected),
+    },
+  });
+  button.addEventListener('click', () => {
+    button.dispatchEvent(new CustomEvent('aidex-inspect-execution', { detail: { executionId }, bubbles: true, composed: true }));
+  });
+  return button;
+}
+
 function signals(execution: ExecutionRecord): ReturnType<typeof el>[] {
   const badges: ReturnType<typeof el>[] = [];
   if (execution.routing) {
@@ -134,8 +157,32 @@ function emptyState(): HTMLDivElement {
  * milestone's scope calls for. A host application (or a future dashboard-
  * composition milestone) listens for the event and sets
  * `routingActivityElement.executionId = event.detail.executionId`.
+ *
+ * Every row also gets an "Inspect"/"Inspecting" button (Row 14L),
+ * dispatching a bubbling, composed `aidex-inspect-execution` CustomEvent
+ * (`detail: { executionId }`) — the entry point into
+ * `<aidex-execution-inspector>`, following the identical event pattern as
+ * `aidex-view-routing`/`aidex-view-guardrail` above. `selectedExecutionId`
+ * is a plain settable property (same pattern as
+ * `AidexRoutingActivityElement.executionId`) that marks the matching
+ * row's `aria-selected` state and relabels its button, without this
+ * element needing any awareness of what "inspecting" means to its host.
  */
 export class AidexRecentExecutionsElement extends AidexElement {
+  #selectedExecutionId?: string;
+
+  get selectedExecutionId(): string | undefined {
+    return this.#selectedExecutionId;
+  }
+
+  /** Same settable-property pattern as `AidexRoutingActivityElement.executionId` — marks a row's selected state without this element needing to know what "selected" means to its host. */
+  set selectedExecutionId(value: string | undefined) {
+    this.#selectedExecutionId = value;
+    if (this.controller) {
+      this.render(this.controller.getSnapshot());
+    }
+  }
+
   protected render(snapshot: AdminSnapshot): void {
     const heading = el('h2', { text: 'Recent Executions' });
 
@@ -160,9 +207,16 @@ export class AidexRecentExecutionsElement extends AidexElement {
         .filter(Boolean)
         .join(' · ');
 
+      const isSelected = execution.executionId === this.#selectedExecutionId;
+
       return el(
         'tr',
-        { attrs: { 'data-testid': `aidex-recent-executions-row-${execution.executionId}` } },
+        {
+          attrs: {
+            'data-testid': `aidex-recent-executions-row-${execution.executionId}`,
+            'aria-selected': String(isSelected),
+          },
+        },
         [
           el('td', {}, [el('span', { className: 'aidex-mono', text: execution.executionId })]),
           modelCell(execution),
@@ -171,6 +225,7 @@ export class AidexRecentExecutionsElement extends AidexElement {
           el('td', {}, [
             el('span', { text: statusText(execution), attrs: { 'data-status': statusTone(execution) } }),
             ...signals(execution),
+            inspectButton(execution.executionId, isSelected),
           ]),
         ]
       );

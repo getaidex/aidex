@@ -246,6 +246,15 @@ export const baseStyle = `
   tbody tr:hover {
     background: var(--aidex-surface-muted, #f1f2f5);
   }
+  /* Selected state is never color-only — the row's own Inspect button
+     text also switches to "Inspecting" (see AidexRecentExecutionsElement).
+     Reuses the same accent tokens as the shell's active nav item. */
+  tbody tr[aria-selected='true'] {
+    background: var(--aidex-accent-subtle, #eef0fd);
+  }
+  tbody tr[aria-selected='true']:hover {
+    background: var(--aidex-accent-subtle, #eef0fd);
+  }
 
   /* --- Motion — respected globally; every transition above becomes
      effectively instant rather than removed outright, so state changes

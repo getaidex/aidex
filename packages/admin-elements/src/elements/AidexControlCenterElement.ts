@@ -3,6 +3,7 @@ import { AidexElement } from '../AidexElement.js';
 import { el, styleSheet } from '../dom.js';
 import { AidexOverviewElement } from './AidexOverviewElement.js';
 import { AidexRecentExecutionsElement } from './AidexRecentExecutionsElement.js';
+import { AidexExecutionInspectorElement } from './AidexExecutionInspectorElement.js';
 import { AidexRoutingActivityElement } from './AidexRoutingActivityElement.js';
 import { AidexGuardrailActivityElement } from './AidexGuardrailActivityElement.js';
 import { AidexConnectionsGridElement } from './AidexConnectionsGridElement.js';
@@ -153,6 +154,20 @@ const EXTRA_STYLE = `
     font-weight: 500;
     margin-bottom: var(--aidex-space-1, 4px);
   }
+  /* Executions + Execution Inspector, side by side once something is
+     selected, stacked on narrow viewports (CSS only — no JS viewport
+     detection). */
+  .aidex-executions-workspace {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--aidex-space-4, 16px);
+    align-items: start;
+  }
+  @media (min-width: 1024px) {
+    .aidex-executions-workspace[data-has-selection='true'] {
+      grid-template-columns: minmax(0, 1fr) 380px;
+    }
+  }
   .aidex-shell-menu-button {
     display: none;
     align-items: center;
@@ -233,16 +248,26 @@ let instanceCount = 0;
  * mirroring `AidexRecentExecutionsElement`'s `aidex-view-routing`/
  * `aidex-view-guardrail` event precedent.
  *
- * The eight section elements are built once and mounted simultaneously
- * (same "build once, reuse" pattern as `AidexAdminDashboardElement`);
- * switching sections toggles their native `.hidden` property rather than
- * detaching/reattaching them, so each keeps its own live subscription and
- * there's no rebuild flicker when navigating back to a previously visited
- * section.
+ * The eight section elements (plus `<aidex-execution-inspector>`, nested
+ * inside the Executions section) are built once and mounted
+ * simultaneously (same "build once, reuse" pattern as
+ * `AidexAdminDashboardElement`); switching sections toggles their native
+ * `.hidden` property rather than detaching/reattaching them, so each
+ * keeps its own live subscription and there's no rebuild flicker when
+ * navigating back to a previously visited section.
+ *
+ * Row 14L: the Executions section composes `<aidex-recent-executions>`
+ * and `<aidex-execution-inspector>` inside a `.aidex-executions-workspace`
+ * wrapper (a two-column split once something is selected, on wide
+ * viewports; stacked on narrow ones — CSS only). Selection is local to
+ * this element (`#selectedExecutionId`), driven entirely by the existing
+ * `aidex-inspect-execution`/`aidex-close-inspection` CustomEvents those
+ * two elements already dispatch — no new store, no router.
  */
 export class AidexControlCenterElement extends AidexElement {
   readonly #overview = new AidexOverviewElement();
   readonly #executions = new AidexRecentExecutionsElement();
+  readonly #executionInspector = new AidexExecutionInspectorElement();
   readonly #routing = new AidexRoutingActivityElement();
   readonly #guardrails = new AidexGuardrailActivityElement();
   readonly #connections = new AidexConnectionsGridElement();
@@ -255,6 +280,7 @@ export class AidexControlCenterElement extends AidexElement {
   #menuOpen = false;
   #built = false;
   #escapeListener?: (event: KeyboardEvent) => void;
+  #selectedExecutionId?: string;
 
   #sidebarEl?: HTMLElement;
   #backdropEl?: HTMLElement;
@@ -262,6 +288,7 @@ export class AidexControlCenterElement extends AidexElement {
   #placeholderEl?: HTMLElement;
   #placeholderTitleEl?: HTMLElement;
   #currentSectionEl?: HTMLElement;
+  #executionsWorkspaceEl?: HTMLElement;
 
   get activeSection(): ControlCenterSection {
     return this.#active;
@@ -304,6 +331,7 @@ export class AidexControlCenterElement extends AidexElement {
     for (const child of [
       this.#overview,
       this.#executions,
+      this.#executionInspector,
       this.#routing,
       this.#guardrails,
       this.#connections,
@@ -390,20 +418,39 @@ export class AidexControlCenterElement extends AidexElement {
     placeholder.hidden = true;
 
     this.#overview.hidden = true;
-    this.#executions.hidden = true;
     this.#routing.hidden = true;
     this.#guardrails.hidden = true;
     this.#connections.hidden = true;
     this.#providers.hidden = true;
     this.#aiControl.hidden = true;
     this.#observability.hidden = true;
+    this.#executionInspector.hidden = true;
+
+    const executionsWorkspace = el(
+      'div',
+      {
+        className: 'aidex-executions-workspace',
+        attrs: { 'data-testid': 'aidex-control-center-executions-workspace', 'data-has-selection': 'false' },
+      },
+      [this.#executions, this.#executionInspector]
+    );
+    executionsWorkspace.hidden = true;
+    executionsWorkspace.addEventListener('aidex-inspect-execution', (event) => {
+      const { executionId } = (event as CustomEvent<{ executionId: string }>).detail;
+      this.#selectedExecutionId = this.#selectedExecutionId === executionId ? undefined : executionId;
+      this.#syncExecutionsWorkspace();
+    });
+    executionsWorkspace.addEventListener('aidex-close-inspection', () => {
+      this.#selectedExecutionId = undefined;
+      this.#syncExecutionsWorkspace();
+    });
 
     const content = el(
       'main',
       { className: 'aidex-shell-content', attrs: { 'data-testid': 'aidex-control-center-content' } },
       [
         this.#overview,
-        this.#executions,
+        executionsWorkspace,
         this.#routing,
         this.#guardrails,
         this.#connections,
@@ -424,6 +471,15 @@ export class AidexControlCenterElement extends AidexElement {
     this.#placeholderEl = placeholder;
     this.#placeholderTitleEl = placeholderTitle;
     this.#currentSectionEl = currentSectionEl;
+    this.#executionsWorkspaceEl = executionsWorkspace;
+  }
+
+  /** Keeps `#executions`/`#executionInspector` and the workspace's own `data-has-selection` attribute (which drives the responsive split via CSS) in sync with `#selectedExecutionId`. */
+  #syncExecutionsWorkspace(): void {
+    this.#executions.selectedExecutionId = this.#selectedExecutionId;
+    this.#executionInspector.executionId = this.#selectedExecutionId;
+    this.#executionInspector.hidden = this.#selectedExecutionId === undefined;
+    this.#executionsWorkspaceEl?.setAttribute('data-has-selection', String(this.#selectedExecutionId !== undefined));
   }
 
   #syncNavState(): void {
@@ -443,7 +499,9 @@ export class AidexControlCenterElement extends AidexElement {
 
   #syncContentVisibility(): void {
     this.#overview.hidden = this.#active !== 'overview';
-    this.#executions.hidden = this.#active !== 'executions';
+    if (this.#executionsWorkspaceEl) {
+      this.#executionsWorkspaceEl.hidden = this.#active !== 'executions';
+    }
     this.#routing.hidden = this.#active !== 'routing';
     this.#guardrails.hidden = this.#active !== 'guardrails';
     this.#connections.hidden = this.#active !== 'connections';

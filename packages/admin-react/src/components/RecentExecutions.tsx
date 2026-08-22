@@ -8,6 +8,10 @@ export interface RecentExecutionsProps {
   onViewRouting?: (executionId: string) => void;
   /** Rendered as a "View guardrail" button on any row with `execution.guardrailDenial`, only when supplied. */
   onViewGuardrail?: (executionId: string) => void;
+  /** Rendered as an "Inspect" button on every row, only when supplied — the entry point into ExecutionInspector. */
+  onInspectExecution?: (executionId: string) => void;
+  /** The currently-inspected execution, if any — marks its row with `aria-selected` plus an accent treatment and switches its Inspect button's label to "Inspecting" (a text cue, not color-only). */
+  selectedExecutionId?: string;
 }
 
 /** Never a 4th, invented state — ExecutionRecord.success is boolean|undefined only. */
@@ -37,6 +41,29 @@ function ModelCell({ execution }: { execution: ExecutionRecord }) {
       <div>{requested}</div>
       {differs && <div className="aidex-text-muted">→ {actual}</div>}
     </td>
+  );
+}
+
+function InspectButton({
+  execution,
+  isSelected,
+  onInspectExecution,
+}: {
+  execution: ExecutionRecord;
+  isSelected: boolean;
+  onInspectExecution?: (executionId: string) => void;
+}) {
+  if (!onInspectExecution) return null;
+  return (
+    <button
+      type="button"
+      className="aidex-btn aidex-signal"
+      aria-label={`${isSelected ? 'Inspecting' : 'Inspect'} execution ${execution.executionId}`}
+      aria-pressed={isSelected}
+      onClick={() => onInspectExecution(execution.executionId)}
+    >
+      {isSelected ? 'Inspecting' : 'Inspect'}
+    </button>
   );
 }
 
@@ -98,8 +125,24 @@ function Signals({
  * sibling element was disproportionate for that milestone), this component
  * takes real `onViewRouting`/`onViewGuardrail` callback props — React's
  * prop model makes direct wiring natural rather than disproportionate.
+ *
+ * `onInspectExecution`/`selectedExecutionId` (Row 14L) follow the same
+ * pattern for the "Inspect" action — a row's Inspect button is rendered
+ * only when a callback is supplied, and `selectedExecutionId` marks the
+ * currently-inspected row via `aria-selected` plus its button relabeling
+ * to "Inspecting" (a text cue, never color alone). This component has no
+ * opinion on what "inspecting" means — the caller (e.g. `ControlCenter`)
+ * owns the selection state and decides whether/how to render
+ * `ExecutionInspector` alongside it.
  */
-export function RecentExecutions({ controller, className, onViewRouting, onViewGuardrail }: RecentExecutionsProps) {
+export function RecentExecutions({
+  controller,
+  className,
+  onViewRouting,
+  onViewGuardrail,
+  onInspectExecution,
+  selectedExecutionId,
+}: RecentExecutionsProps) {
   const snapshot = useAdmin(controller);
   const rootClassName = ['aidex-root', className].filter(Boolean).join(' ');
 
@@ -138,8 +181,14 @@ export function RecentExecutions({ controller, className, onViewRouting, onViewG
                 .filter(Boolean)
                 .join(' · ');
 
+              const isSelected = execution.executionId === selectedExecutionId;
+
               return (
-                <tr key={execution.executionId} data-testid={`recent-executions-row-${execution.executionId}`}>
+                <tr
+                  key={execution.executionId}
+                  data-testid={`recent-executions-row-${execution.executionId}`}
+                  aria-selected={isSelected}
+                >
                   <td>
                     <span className="aidex-mono">{execution.executionId}</span>
                   </td>
@@ -149,6 +198,7 @@ export function RecentExecutions({ controller, className, onViewRouting, onViewG
                   <td>
                     <span data-status={statusTone(execution)}>{statusText(execution)}</span>
                     <Signals execution={execution} onViewRouting={onViewRouting} onViewGuardrail={onViewGuardrail} />
+                    <InspectButton execution={execution} isSelected={isSelected} onInspectExecution={onInspectExecution} />
                   </td>
                 </tr>
               );

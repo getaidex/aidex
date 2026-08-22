@@ -25,3 +25,5 @@ export { AIControlPanel } from './components/AIControlPanel.js';
 export type { AIControlPanelProps } from './components/AIControlPanel.js';
 export { ObservabilityPanel } from './components/ObservabilityPanel.js';
 export type { ObservabilityPanelProps } from './components/ObservabilityPanel.js';
+export { ExecutionInspector } from './components/ExecutionInspector.js';
+export type { ExecutionInspectorProps } from './components/ExecutionInspector.js';

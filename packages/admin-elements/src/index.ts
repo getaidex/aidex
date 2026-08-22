@@ -24,3 +24,4 @@ export { AidexConnectionsGridElement } from './elements/AidexConnectionsGridElem
 export { AidexProvidersGridElement } from './elements/AidexProvidersGridElement.js';
 export { AidexAIControlPanelElement } from './elements/AidexAIControlPanelElement.js';
 export { AidexObservabilityPanelElement } from './elements/AidexObservabilityPanelElement.js';
+export { AidexExecutionInspectorElement } from './elements/AidexExecutionInspectorElement.js';
