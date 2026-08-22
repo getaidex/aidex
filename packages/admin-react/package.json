@@ -1,6 +1,6 @@
 {
   "name": "@aidex/admin-react",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Aidex Admin React adapter — useAdmin(controller) plus a set of Admin components (AdminOverview, AIControl, ConnectionList, ObservabilitySummary, plus the styled AI Control Center surfaces Overview, RecentExecutions, RoutingDetail, GuardrailActivity) over @aidex/admin's AdminController. No business logic — React is the entire concern this package owns.",
   "keywords": [
     "ai",

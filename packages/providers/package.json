@@ -1,6 +1,6 @@
 {
   "name": "@aidex/providers",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Aidex Providers — concrete Provider implementations (model vendors) supplied by applications.",
   "keywords": [
     "ai",
@@ -54,6 +54,7 @@
   "dependencies": {
     "@aidex/core": "workspace:*",
     "@aidex/observability": "workspace:*",
+    "@aidex/tools": "workspace:*",
     "@anthropic-ai/sdk": "^0.115.0",
     "@google/genai": "^2.13.0",
     "openai": "^7.4.0"

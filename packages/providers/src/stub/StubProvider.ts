@@ -1,4 +1,4 @@
-import type { AidexOptions, Prompt, Provider, ProviderResponse } from '@aidex/core';
+import type { AidexOptions, ContentPart, Prompt, Provider, ProviderResponse } from '@aidex/core';
 import {
   ProviderCapability,
   createProviderCapabilities,
@@ -13,6 +13,7 @@ import type {
   StructuredOutputRequest,
   StructuredOutputResult,
 } from '../structured-output/types.js';
+import type { ConversationTurn, ToolCallingProvider, ToolDeclaration } from '../tool-calling/types.js';
 
 export interface StubProviderConfig {
   name?: string;
@@ -31,7 +32,7 @@ function extractText(content: Prompt['content']): string {
   return content.map((part) => (part.type === 'text' ? part.text : `[${part.type}]`)).join(' ');
 }
 
-export class StubProvider implements Provider, CapableProvider, StructuredOutputProvider {
+export class StubProvider implements Provider, CapableProvider, StructuredOutputProvider, ToolCallingProvider {
   readonly name: string;
 
   /** prompt.content containing this deterministically triggers unparseable JSON, for testing StructuredOutputGenerationError. */
@@ -44,12 +45,17 @@ export class StubProvider implements Provider, CapableProvider, StructuredOutput
    */
   static readonly SCHEMA_MISMATCH_TRIGGER = '__aidex_stub_schema_mismatch__';
 
-  // Reflects what generate()/generateStructured() below actually do, not
-  // what a "real" model could theoretically do — flip a capability to true
-  // only once the matching implementation genuinely exists.
+  /** The deterministic `tool_use.id` StubProvider's generateWithTools() assigns to the one call it ever requests per round trip. */
+  static readonly STUB_TOOL_CALL_ID = 'stub-call-1';
+
+  // Reflects what generate()/generateStructured()/generateWithTools() below
+  // actually do, not what a "real" model could theoretically do — flip a
+  // capability to true only once the matching implementation genuinely
+  // exists.
   private readonly capabilities = createProviderCapabilities([
     ProviderCapability.TextGeneration,
     ProviderCapability.StructuredOutput,
+    ProviderCapability.FunctionCalling,
   ]);
 
   constructor(config: StubProviderConfig = {}) {
@@ -92,6 +98,46 @@ export class StubProvider implements Provider, CapableProvider, StructuredOutput
       data,
       metadata: { ...prompt.metadata, provider: this.name },
       raw: { prompt, options: options ?? null },
+    };
+  }
+
+  /**
+   * Deterministic, no-network stand-in for a real vendor's tool-calling
+   * round trip — one caller-driven turn at a time, never a loop: if the
+   * conversation's last turn doesn't yet carry a `tool_result`, requests
+   * the first declared tool (a fixed, empty-input call, `id` =
+   * `STUB_TOOL_CALL_ID`); once a `tool_result` is present, responds with
+   * deterministic text acknowledging it instead. Mirrors real providers'
+   * own convention (`content: ''` when returning a tool call, populated
+   * only for the final text response).
+   */
+  async generateWithTools(
+    turns: readonly ConversationTurn[],
+    tools: readonly ToolDeclaration[],
+    _options?: AidexOptions
+  ): Promise<ProviderResponse> {
+    const lastTurn = turns[turns.length - 1];
+    const hasToolResult = lastTurn?.content.some((part) => part.type === 'tool_result');
+
+    if (hasToolResult || tools.length === 0) {
+      return {
+        content: `stub:${extractText(lastTurn?.content ?? [])}`,
+        metadata: { provider: this.name },
+        raw: { turns, tools },
+      };
+    }
+
+    const toolUse: ContentPart = {
+      type: 'tool_use',
+      id: StubProvider.STUB_TOOL_CALL_ID,
+      name: tools[0].name,
+      input: {},
+    };
+    return {
+      content: '',
+      toolCalls: [toolUse],
+      metadata: { provider: this.name },
+      raw: { turns, tools },
     };
   }
 

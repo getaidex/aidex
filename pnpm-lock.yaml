@@ -614,6 +614,9 @@ importers:
       '@aidex/observability':
         specifier: workspace:*
         version: link:../observability
+      '@aidex/tools':
+        specifier: workspace:*
+        version: link:../tools
       '@anthropic-ai/sdk':
         specifier: ^0.115.0
         version: 0.115.0(zod@4.3.6)

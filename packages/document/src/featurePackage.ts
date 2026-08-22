@@ -43,7 +43,7 @@ export type DocumentWorkflow =
  */
 export const DOCUMENT_FEATURE_PACKAGE: FeaturePackage<DocumentWorkflow> = {
   name: '@aidex/document',
-  version: '1.0.1',
+  version: '1.1.0',
   engines: [
     new DocumentExtractEngine(),
     new DocumentOcrEngine(),

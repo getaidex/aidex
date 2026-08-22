@@ -75,6 +75,59 @@ without hand-rolling a stub every time.
   `getCapabilities()`). Every provider in this package — `StubProvider` and
   `GeminiProvider` — implements `CapableProvider` and exposes `getCapabilities()`.
 
+## Tool calling
+
+`ToolCallingProvider.generateWithTools(turns, tools, options)` — implemented
+by `GeminiProvider`, `OpenAIProvider`, and `ClaudeProvider` — performs
+exactly one caller-driven round trip: declares `tools`, sends `turns` as
+conversation history, and returns whatever the model said (final text, or
+one or more `tool_use` `ContentPart`s on `ProviderResponse.toolCalls` for
+the caller to resolve). It never executes a tool itself, never loops, and
+never decides when a conversation is "done" — the caller drives
+continuation by constructing the next `ConversationTurn` (an assistant
+`tool_use` turn plus a `tool` `tool_result` turn) and calling this again.
+This is deliberately a foundation, not an autonomous agent runtime.
+
+`toToolDeclarations(tools)` / `resolveToolCalls(registry, toolCalls)` —
+the registry-integration half of that round trip, bridging
+`@aidex/tools`' `Tool`/`ToolRegistry` to this package's wire-level types:
+
+```ts
+import { ToolRegistry } from '@aidex/tools';
+import { StubProvider, toToolDeclarations, resolveToolCalls } from '@aidex/providers';
+
+const registry = new ToolRegistry();
+registry.register(weatherTool);
+
+const provider = new StubProvider();
+const declarations = toToolDeclarations(registry.list());
+
+// 1. Ask the model — it may request a tool call.
+const first = await provider.generateWithTools([userTurn], declarations);
+
+// 2. Resolve any tool_use calls against the real registry.
+const toolUseCalls = (first.toolCalls ?? []).filter((p) => p.type === 'tool_use');
+const results = await resolveToolCalls(registry, toolUseCalls);
+
+// 3. Feed the results back for the next round trip.
+const final = await provider.generateWithTools(
+  [userTurn, { role: 'assistant', content: toolUseCalls }, { role: 'tool', content: results }],
+  declarations
+);
+```
+
+`toToolDeclarations()` declares each tool to the model under its `id`, not
+its `name` — `id` is the only field `ToolRegistry` guarantees is unique
+and resolvable via `execute()`. `resolveToolCalls()` never throws for a
+failed call (unregistered id, missing permission, or the tool's own
+`execute()` rejecting) — it returns a `tool_result` with `isError: true`
+instead, so the model can see and react to the failure. This integration
+lives here, and `@aidex/providers` depends on `@aidex/tools` (never the
+reverse), because `@aidex/tools` documents a deliberate "`@aidex/core`
+only" dependency boundary — see that package's own README, "Tool-calling
+foundation and the `@aidex/mcp` boundary," for the full rationale
+including why `@aidex/mcp` stays unconnected.
+
 ## Rules this package follows
 
 - Imports only the public contracts from `@aidex/core` (`Provider`, `Prompt`,

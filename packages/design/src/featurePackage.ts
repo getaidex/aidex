@@ -44,7 +44,7 @@ export type DesignWorkflow = BrandKitWorkflow | PresentationWorkflow;
  */
 export const DESIGN_FEATURE_PACKAGE: FeaturePackage<DesignWorkflow> = {
   name: '@aidex/design',
-  version: '1.0.1',
+  version: '1.1.0',
   engines: [
     new DesignGenerateEngine(),
     new DesignLayoutEngine(),

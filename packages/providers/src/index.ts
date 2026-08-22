@@ -62,3 +62,13 @@ export { validateAgainstSchema } from './structured-output/validateJsonSchema.js
 export type { ToolDeclaration, ConversationTurn, ToolCallingProvider } from './tool-calling/types.js';
 export { isToolCallingProvider } from './tool-calling/types.js';
 export { ToolCallArgumentsParseError } from './tool-calling/errors.js';
+/**
+ * The caller-driven round trip's registry-integration step (Row 11):
+ * `toToolDeclarations()` turns `@aidex/tools` `Tool`s into what
+ * `generateWithTools()` expects; `resolveToolCalls()` executes a model's
+ * returned tool calls against a `ToolRegistry` and converts the results
+ * back into `tool_result` `ContentPart`s. See this package's README,
+ * "Tool calling," for the full round trip and why this integration lives
+ * here rather than in `@aidex/tools` itself.
+ */
+export { toToolDeclarations, resolveToolCalls } from './tool-calling/registryBridge.js';

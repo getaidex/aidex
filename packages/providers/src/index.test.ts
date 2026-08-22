@@ -83,14 +83,20 @@ describe('@aidex/providers public API (via package barrel)', () => {
     expect(mod.resolveRouting).toBeDefined();
   });
 
-  it('reports GeminiProvider as FunctionCalling-capable via isToolCallingProvider and getCapabilities, and StubProvider as not', () => {
+  it('reports GeminiProvider and StubProvider as FunctionCalling-capable via isToolCallingProvider and getCapabilities (Row 11: StubProvider now implements generateWithTools() too)', () => {
     const gemini = new GeminiProvider({ apiKey: 'test-key' });
     const stub = new StubProvider();
 
     expect(isToolCallingProvider(gemini)).toBe(true);
     expect(gemini.getCapabilities()[ProviderCapability.FunctionCalling]).toBe(true);
-    expect(isToolCallingProvider(stub)).toBe(false);
-    expect(stub.getCapabilities()[ProviderCapability.FunctionCalling]).toBe(false);
+    expect(isToolCallingProvider(stub)).toBe(true);
+    expect(stub.getCapabilities()[ProviderCapability.FunctionCalling]).toBe(true);
+  });
+
+  it('isToolCallingProvider still returns false for a Provider that genuinely has no generateWithTools()', () => {
+    const bareProvider: Provider = { name: 'bare', generate: async () => ({ content: '' }) };
+
+    expect(isToolCallingProvider(bareProvider)).toBe(false);
   });
 
   it('ToolDeclaration/ConversationTurn compose through the barrel into a real ToolCallingProvider method call shape', () => {

@@ -1,7 +1,7 @@
 {
   "name": "@aidex/admin-theme",
-  "version": "0.1.0",
-  "description": "Aidex AI Control Center — shared design tokens (CSS custom properties) for future Admin UI packages. CSS-first: no components, no framework dependency, no runtime theme manager.",
+  "version": "1.1.0",
+  "description": "Aidex Admin Theme — shared design tokens (CSS custom properties) powering the AI Control Center UI (@aidex/admin-elements, @aidex/admin-react). CSS-first: no components, no framework dependency, no runtime theme manager.",
   "keywords": [
     "ai",
     "admin",

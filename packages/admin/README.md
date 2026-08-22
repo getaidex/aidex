@@ -14,8 +14,11 @@ Framework-agnostic composition layer over `@aidex/connections`,
 `@aidex/ai-control`, and `@aidex/observability`. `AdminController` owns no
 state of its own — every read and command goes straight to the same
 manager/control/bus instances your application already handed to `Aidex`.
-This is the foundation for future `@aidex/admin-react`/`-angular`/`-vue`
-adapters; no UI is implemented here. See [ADR-003](../../docs/decisions/ADR-003-admin-composition-layer.md).
+This is the data/composition layer the AI Control Center UI is built on —
+`@aidex/admin-elements`, `@aidex/admin-react`, `@aidex/admin-angular`, and
+`@aidex/admin-vue` all render `AdminController` directly; no UI is
+implemented in this package itself. See [ADR-003](../../docs/decisions/ADR-003-admin-composition-layer.md)
+and the "UI packages" section below.
 
 ## Usage
 
@@ -194,8 +197,25 @@ admin.getSnapshot().executions[0].guardrailDenial;
   live in `@aidex/observability`, which both `@aidex/gateway` and
   `@aidex/admin` already depended on.
 
-**Not built here:** the AI Control Center dashboard/UI itself. This section
-documents the data foundation that UI will eventually consume.
+## UI packages
+
+`@aidex/admin` never renders anything itself — no UI, no DOM, no framework
+dependency. The AI Control Center this data foundation powers ships as:
+
+- [`@aidex/admin-elements`](../admin-elements) — a framework-independent Web
+  Components implementation (`<aidex-control-center>` and its composed
+  sections: Overview, Executions, Routing, Guardrails, Connections,
+  Providers, AI Control, Observability, plus a shared Execution Inspector),
+  usable from any framework or vanilla JS.
+- [`@aidex/admin-react`](../admin-react) — the same shell and sections as
+  real React components (`ControlCenter`, `ExecutionInspector`,
+  `RoutingDetail`, `GuardrailActivity`, and more).
+- [`@aidex/admin-angular`](../admin-angular) / [`@aidex/admin-vue`](../admin-vue) —
+  thin adapters that host `<aidex-control-center>` inside an Angular/Vue
+  application rather than reimplementing it natively.
+
+All four consume the exact same `AdminController` instance this package
+constructs — see each package's own README for its rendering API.
 
 ## Design notes
 

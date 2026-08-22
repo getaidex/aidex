@@ -86,28 +86,91 @@ wiring — see [`packages/sdk`](packages/sdk) for what it does underneath, and
 [`packages/core`](packages/core) for the frozen kernel itself if you need to
 go lower-level.
 
+## AI Gateway
+
+Beyond a single `Provider`, `AI.gateway()`/`AIBuilder.gateway()` expose
+cross-provider selection, retry, and safety on top of the same kernel:
+
+- **Multimodal content** — a provider-agnostic `ContentPart` model
+  (`normalizeContent()`) and real image/PDF mapping for Gemini, OpenAI, and
+  Claude.
+- **Model Catalog** — a queryable registry of available models and their
+  declared capabilities (modalities, tool-calling, structured output),
+  independent of any one provider.
+- **Routing, retry, and fallback** ([`@aidex/gateway`](packages/gateway)) —
+  select a candidate from the catalog by declared capability, retry
+  transient failures, and fall back across candidates on exhaustion.
+- **Guardrails** ([`@aidex/guardrails`](packages/guardrails)) — composable
+  input/output validators (size limits, MIME allow-lists, JSON Schema
+  validation) that a Gateway execution can enforce before/after a provider
+  call.
+- **Tool-calling foundation** — a one-round-trip, caller-driven
+  function-calling contract (`generateWithTools()`), implemented by Gemini,
+  OpenAI, and Claude; the caller drives any further conversation turns, not
+  the provider.
+- **Provider health-check contract** — an optional `HealthCheckableProvider`
+  interface for providers that can report their own health without a full
+  billed call; not yet implemented by any bundled provider.
+- **Document OCR** ([`@aidex/document`](packages/document)) — the first
+  Feature Pack engine built on real multimodal input.
+- **Connection/AI-control persistence adapters** — optional, storage-agnostic
+  ports for persisting connection and feature-override state, following the
+  same pattern as `@aidex/admin`'s `AdminSnapshotStore`.
+
+See [`packages/gateway`](packages/gateway) and [`packages/guardrails`](packages/guardrails)
+for the full API.
+
+## AI Control Center
+
+A full admin UI, in two implementations, over the same `AdminController`
+composition layer ([`@aidex/admin`](packages/admin)):
+
+- **Eight sections** — Overview, Executions, Routing, Guardrails,
+  Connections, Providers, AI Control, and Observability, behind one sidebar
+  navigation shell.
+- **Execution Inspector** — a detail panel for one execution's overview,
+  metadata, error, Gateway routing decision, and guardrail-denial data,
+  reachable from Overview, Executions, Routing, and Guardrails alike.
+- **[`@aidex/admin-elements`](packages/admin-elements)** — a
+  framework-independent Web Components implementation.
+- **[`@aidex/admin-react`](packages/admin-react)** — the same shell as real
+  React components.
+- **[`@aidex/admin-angular`](packages/admin-angular)** /
+  **[`@aidex/admin-vue`](packages/admin-vue)** — thin adapters hosting the
+  Web Components shell inside an Angular/Vue application.
+- **[`@aidex/admin-theme`](packages/admin-theme)** — the shared design-token
+  foundation (light/dark/system) both UI implementations style themselves
+  through.
+
+See [`packages/admin-elements`](packages/admin-elements)/[`packages/admin-react`](packages/admin-react)
+for usage.
+
 ## Architecture
 
 ```
 apps/ (playground)             — reference applications built on the SDK
-  └─ packages/sdk               — developer-facing façade (AI, AIBuilder)
+  └─ packages/sdk               — developer-facing façade (AI, AIBuilder, AI.gateway())
        ├─ packages/core         — frozen kernel: dispatch, lifecycle, contracts
        ├─ packages/strategies   — concrete Strategy implementations
-       ├─ packages/providers    — concrete Provider implementations (Gemini, ...)
+       ├─ packages/providers    — concrete Provider implementations (Gemini, OpenAI, Claude, ...)
+       ├─ packages/catalog      — model/engine metadata registries
+       ├─ packages/gateway      — cross-provider routing, retry, fallback
+       │    └─ packages/guardrails  — composable input/output validators
        └─ packages/plugins      — Plugin System (lifecycle hooks + extension registration)
             ├─ packages/engines      — Engine contract + EngineRegistry
             ├─ packages/prompts      — versioned Prompt Registry
             └─ packages/tools        — permission-gated Tool Registry
 packages/workflow                — standalone sequential step orchestration
 packages/memory                  — standalone generic key/value store
-packages/observability            — metrics, cost, timeline, unified event bus
+packages/observability            — metrics, cost, timeline, unified event bus (incl. Gateway routing/guardrail correlation)
 packages/evaluation                — benchmark engines, compare providers
 packages/adapters, packages/cli    — Express/Node adapters, command-dispatch CLI class
 packages/admin                    — framework-independent Admin control plane
-  └─ packages/admin-elements       — Web Components UI over @aidex/admin
-       ├─ packages/admin-react     — thin React adapter
-       ├─ packages/admin-angular   — thin Angular adapter
-       └─ packages/admin-vue       — thin Vue adapter
+  ├─ packages/admin-theme          — shared design tokens for the Admin UI
+  └─ packages/admin-elements       — Web Components UI over @aidex/admin (AI Control Center shell)
+       ├─ packages/admin-react     — the same shell as React components
+       ├─ packages/admin-angular   — thin Angular adapter (hosts the Web Components shell)
+       └─ packages/admin-vue       — thin Vue adapter (hosts the Web Components shell)
 ```
 
 Every arrow points one way — dependents depend on `@aidex/core`'s contracts,

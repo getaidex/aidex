@@ -36,6 +36,12 @@
  *     own composeGuardrails(), only ever called, never reimplemented
  *   - enforce feature-flag/budget policy (@aidex/ai-control wiring,
  *     BudgetPolicy) — out of this milestone's scope
+ *   - resolve tool calls against a registry, or orchestrate a
+ *     tool-calling round trip at all (Row 11 / "Tool-calling foundation")
+ *     — that lives in @aidex/providers (ToolCallingProvider,
+ *     generateWithTools(), toToolDeclarations()/resolveToolCalls()),
+ *     independent of GatewayExecutor; see that package's README, "Tool
+ *     calling"
  */
 export { DefaultRoutingPolicy } from './routing/DefaultRoutingPolicy.js';
 export type {

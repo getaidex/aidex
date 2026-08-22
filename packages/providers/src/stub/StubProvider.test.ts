@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { JsonSchema } from '../structured-output/JsonSchema.js';
 import { StructuredOutputGenerationError, StructuredOutputValidationError } from '../structured-output/errors.js';
+import { isToolCallingProvider, type ConversationTurn, type ToolDeclaration } from '../tool-calling/types.js';
 import { StubProvider } from './StubProvider.js';
 
 const personSchema: JsonSchema = {
@@ -205,7 +206,7 @@ describe('StubProvider', () => {
         embeddings: false,
         streaming: false,
         'tool-calling': false,
-        'function-calling': false,
+        'function-calling': true,
         'json-output': false,
         'multimodal-input': false,
         'model-routing': false,
@@ -221,6 +222,56 @@ describe('StubProvider', () => {
 
       expect(first).toBe(second);
       expect(Object.isFrozen(first)).toBe(true);
+    });
+  });
+
+  describe('generateWithTools()', () => {
+    const weatherTool: ToolDeclaration = {
+      name: 'get_weather',
+      description: 'Get the current weather for a city',
+      parameters: { type: 'object', properties: { city: { type: 'string' } }, required: ['city'] },
+    };
+    const userTurn: ConversationTurn = { role: 'user', content: [{ type: 'text', text: 'What is the weather?' }] };
+
+    it('is feature-detected as a ToolCallingProvider', () => {
+      expect(isToolCallingProvider(new StubProvider())).toBe(true);
+    });
+
+    it('requests the first declared tool when no tool_result is in the conversation yet', async () => {
+      const provider = new StubProvider();
+
+      const response = await provider.generateWithTools([userTurn], [weatherTool]);
+
+      expect(response.content).toBe('');
+      expect(response.toolCalls).toEqual([
+        { type: 'tool_use', id: StubProvider.STUB_TOOL_CALL_ID, name: 'get_weather', input: {} },
+      ]);
+    });
+
+    it('never requests a tool call when no tools are declared', async () => {
+      const provider = new StubProvider();
+
+      const response = await provider.generateWithTools([userTurn], []);
+
+      expect(response.toolCalls).toBeUndefined();
+      expect(response.content).toContain('stub:');
+    });
+
+    it('responds with deterministic text once the conversation already carries a tool_result', async () => {
+      const provider = new StubProvider();
+      const assistantTurn: ConversationTurn = {
+        role: 'assistant',
+        content: [{ type: 'tool_use', id: StubProvider.STUB_TOOL_CALL_ID, name: 'get_weather', input: {} }],
+      };
+      const toolTurn: ConversationTurn = {
+        role: 'tool',
+        content: [{ type: 'tool_result', toolUseId: StubProvider.STUB_TOOL_CALL_ID, content: '{"tempC":21}' }],
+      };
+
+      const response = await provider.generateWithTools([userTurn, assistantTurn, toolTurn], [weatherTool]);
+
+      expect(response.toolCalls).toBeUndefined();
+      expect(response.content).toContain('tool_result');
     });
   });
 });

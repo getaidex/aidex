@@ -10,12 +10,20 @@ pnpm add @aidex/admin-elements
 npm install @aidex/admin-elements
 ```
 
-Universal, framework-independent Admin UI: seven native [Custom
+Universal, framework-independent Admin UI: 17 native [Custom
 Elements](https://developer.mozilla.org/en-US/docs/Web/API/Web_components)
 rendering `@aidex/admin`'s `AdminController` — no React/Angular/Vue/Lit
 dependency. Works from vanilla JS, or from any framework via its own thin
 adapter (`@aidex/admin-react` and friends compose these, or wrap
 `AdminController` directly — see each adapter's own README).
+
+The flagship surface is `<aidex-control-center>` — a full AI Control Center
+application shell (sidebar navigation, 8 sections, a shared Execution
+Inspector). Every section it composes, and the shared Inspector itself, also
+registers as its own independently-usable element — pick the whole shell, or
+just the one piece you need. Style everything by importing
+[`@aidex/admin-theme`](../admin-theme)'s `tokens.css` once, globally; see that
+package's README for the light/dark/system theme model.
 
 **Requires a DOM** (browser, or Node with a DOM shim like `jsdom`) —
 importing this package registers Custom Elements via `customElements.define`
@@ -26,41 +34,67 @@ client-side bundle.
 
 ## Usage
 
+The full AI Control Center shell:
+
 ```ts
-import '@aidex/admin-elements'; // registers all seven <aidex-*> elements
+import '@aidex/admin-elements'; // registers all 17 <aidex-*> elements
+import '@aidex/admin-theme/tokens.css'; // once, globally
 import { AdminController } from '@aidex/admin';
 
 const controller = new AdminController({ connectionManager, aiControl, observability });
 
-const dashboard = document.querySelector('aidex-admin');
-dashboard.controller = controller; // a live object, not a string attribute
+const shell = document.querySelector('aidex-control-center');
+shell.controller = controller; // a live object, not a string attribute
 ```
 
 ```html
-<aidex-admin></aidex-admin>
+<aidex-control-center></aidex-control-center>
 ```
 
-Or use one element standalone:
+Or use any single element standalone — every section of the shell, and the
+Execution Inspector, registers as its own independently-usable element too:
 
 ```html
-<aidex-connections></aidex-connections>
+<aidex-routing-activity></aidex-routing-activity>
 <script type="module">
   import '@aidex/admin-elements';
-  document.querySelector('aidex-connections').controller = controller;
+  document.querySelector('aidex-routing-activity').controller = controller;
 </script>
 ```
 
 ## Elements
 
+### AI Control Center (`<aidex-control-center>` and its composed sections)
+
 | Element | Renders | Commands |
 |---|---|---|
-| `<aidex-admin>` | The full dashboard — composes every element below | — |
-| `<aidex-ai-control>` | Global AI enabled/disabled + per-feature overrides | `setAIEnabled`, `setFeatureEnabled`, `clearFeatureOverride` |
+| `<aidex-control-center>` | The full application shell — sidebar navigation across 8 sections, mobile drawer, and the shared Execution Inspector | — (delegates to the elements it composes) |
+| `<aidex-overview>` | Overview section: operational metric cards plus embedded Recent Executions | — (read-only) |
+| `<aidex-recent-executions>` | Recent executions table with an "Inspect" action per row | — (read-only; dispatches inspect/navigation events) |
+| `<aidex-execution-inspector>` | Detail panel for one inspected execution — overview, metadata, error, routing, and guardrail-denial sections, each shown only when that execution actually has the data | — (read-only) |
+| `<aidex-routing-activity>` | One execution's Gateway routing decision: candidates considered, the ordered attempt sequence, and the selected candidate, with an "Inspect" action | — (read-only) |
+| `<aidex-guardrail-activity>` | Every observed guardrail denial (stage + code only, never the guardrail's free-form reason), with an "Inspect" action per row | — (read-only) |
+| `<aidex-connections-grid>` | Card-based connection listing (identity/provider/enabled state) | — (read-only) |
+| `<aidex-providers-grid>` | Card-based provider capability discovery, including Gateway routing flags | — (read-only) |
+| `<aidex-ai-control-panel>` | Read-only presentation of global AI enabled/disabled and per-feature overrides | — (read-only) |
+| `<aidex-observability-panel>` | Operational summary: tokens, cost, error count, execution count, last activity | — (read-only) |
+
+### Standalone building blocks (independent of the Control Center shell)
+
+| Element | Renders | Commands |
+|---|---|---|
+| `<aidex-admin>` | A flat, single-screen dashboard — composes the elements below, no navigation | — |
+| `<aidex-ai-control>` | Global AI enabled/disabled + per-feature overrides, interactively | `setAIEnabled`, `setFeatureEnabled`, `clearFeatureOverride` |
 | `<aidex-connections>` | Connections, identity/provider/enabled state | `enableConnection`, `disableConnection`, `removeConnection` |
 | `<aidex-providers>` | Capability discovery per connection (`ProviderSummary`), including gateway-routing flags | — (read-only) |
 | `<aidex-health>` | Derived health badge (`AdminSnapshot.health`) | — (read-only) |
-| `<aidex-observability>` | Tokens, cost, error count, last activity — covers usage and cost, no separate elements for those | — (read-only) |
+| `<aidex-observability>` | Tokens, cost, error count, last activity — a compact summary line | — (read-only) |
 | `<aidex-executions>` | Recent executions: requested vs. actual model/provider/routing, duration, tokens, cost, success/error | — (read-only) |
+
+These seven elements predate the Control Center shell and remain fully
+independent of it — `<aidex-admin>` is not `<aidex-control-center>` under a
+different name; it's a deliberately separate, minimal, navigation-free
+dashboard some existing consumer may already depend on.
 
 ## Design notes
 
@@ -79,15 +113,18 @@ Or use one element standalone:
   string interpolation would be an XSS vector the same way string-built SQL
   is an injection vector. Every element's test suite asserts secrets/error
   messages never reach the DOM.
-- **`<aidex-admin>` builds its children once** (on first controller
-  assignment) and reuses them across snapshot changes — each child already
-  subscribes to the controller itself and re-renders independently; the
-  dashboard only re-propagates `controller` when its reference changes.
-- **No separate `<aidex-routing>`, `<aidex-usage>`, `<aidex-cost>`
-  elements.** Routing capability (`model-routing`/`provider-routing`) is
-  part of `<aidex-providers>`'s capability list; usage and cost are both
-  already in `<aidex-observability>`'s summary — a second element for the
-  same numbers would be a speculative abstraction, not a new capability.
-- **No styling/theming system.** Each shadow root gets a minimal
-  layout-only stylesheet (no colors/branding) — a host application owns
-  theming via its own CSS, not implemented here in this first release.
+- **`<aidex-admin>` and `<aidex-control-center>` each build their children
+  once** (on first controller assignment) and reuse them across snapshot
+  changes — every child already subscribes to the controller itself and
+  re-renders independently; the parent only re-propagates `controller` when
+  its reference changes.
+- **`<aidex-control-center>` shares one `<aidex-execution-inspector>`
+  instance** between its Overview and Executions sections, relocating it
+  (a same-document DOM move, not a teardown/recreate) rather than
+  duplicating it — "Inspect" behaves identically regardless of which
+  section the user started from.
+- **Themed via `@aidex/admin-theme`.** Each shadow root's stylesheet
+  consumes `--aidex-*` custom properties via `var(...)`; import
+  `@aidex/admin-theme/tokens.css` once, globally, in the host application —
+  see that package's README for the light/dark/system model. Omitting it
+  still renders correctly, using each rule's own literal fallback value.

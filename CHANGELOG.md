@@ -5,6 +5,93 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-08-22
+
+Aidex 1.1.0 = Gateway 1.1 + AI Control Center — two workstreams built
+together on the unchanged, frozen `@aidex/core` kernel. Every change below
+is additive; no existing public API was removed or given a newly-required
+parameter (`Prompt.content` widens from `string` to `string | readonly ContentPart[]` —
+existing `string` values remain valid).
+
+### Added — Gateway 1.1
+
+- `@aidex/core`: a provider-agnostic multimodal content model —
+  `ContentPart`/`ContentSource` types and `normalizeContent()`. `Prompt.content`
+  now also accepts `readonly ContentPart[]`; `ProviderResponse` gained
+  optional `structuredContent`/`toolCalls` fields.
+- `@aidex/providers`: real multimodal image/PDF request mapping for Gemini,
+  OpenAI, and Claude.
+- `@aidex/providers`: a one-round-trip, caller-driven function-calling
+  contract (`ToolCallingProvider.generateWithTools()`), implemented by
+  Gemini, OpenAI, and Claude — declares tools, sends conversation history,
+  returns text or `tool_use` content parts. It performs exactly one provider
+  call; it never executes a tool itself and never loops — the caller drives
+  any further turns.
+- `@aidex/providers`: an optional provider health-check contract
+  (`HealthCheckableProvider`, `isHealthCheckableProvider`) for providers
+  that can report their own health without a full billed call. Not yet
+  implemented by Gemini, OpenAI, or Claude, and not yet consulted by
+  Gateway routing.
+- `@aidex/providers`: explicit `retryable` classification on `ProviderError`.
+- `@aidex/catalog`: `ModelCatalog` — a queryable registry of models and
+  their declared capabilities (modalities, tool-calling, structured
+  output), added alongside the existing `EngineCatalog`.
+- `@aidex/gateway` (new package): cross-provider candidate selection
+  (`DefaultRoutingPolicy`, capability-aware — including filtering by
+  declared structured-output support), retry (`DefaultRetryPolicy`) and
+  fallback (`DefaultFallbackPolicy`) execution, and `GatewayExecutor` tying
+  them together. Native structured-output *execution* remains available
+  only where a provider already implements `generateStructured()` (Gemini);
+  OpenAI and Claude do not yet implement it.
+- `@aidex/guardrails` (new package): composable input/output validators —
+  `SizeLimitGuardrail`, `MimeAllowlistGuardrail`, `SchemaValidatorGuardrail` —
+  enforced via `GatewayExecutor.executeWithGuardrails()`.
+- `@aidex/observability`: typed routing/attempt/guardrail-denial metadata
+  and `ObservabilityBus` support for them. `GatewayExecutor` emits these
+  events at runtime; `@aidex/admin` correlates them by `executionId` into
+  each `ExecutionRecord` (see the AI Control Center section below).
+- `@aidex/connections`: an optional, storage-agnostic `ConnectionStore`
+  port (`InMemoryConnectionStore` provided) for applications that want
+  persisted connection state.
+- `@aidex/ai-control`: an optional, storage-agnostic `FeatureControlStore`
+  port (`InMemoryFeatureControlStore` provided) for applications that want
+  persisted feature-override state.
+- `@aidex/document`: `DocumentOcrEngine`/`DocumentOcrStrategy` — a real
+  implementation on top of the new multimodal content model.
+- `@aidex/sdk`: `AI.gateway()` / `AIBuilder.gateway()`, exposing Gateway
+  execution through the SDK's existing façade.
+
+Not included in this release: AI Control/budget-policy integration in
+Gateway routing or execution; health-aware routing (routing does not yet
+consult `HealthCheckableProvider`); autonomous/looping tool execution
+(`generateWithTools()` is a single round-trip only); native structured-output
+execution for OpenAI or Claude.
+
+### Added — AI Control Center
+
+- `@aidex/admin-theme` (new package): the shared design-token foundation
+  (light/dark/system) for the Admin UI.
+- `@aidex/admin`: `ExecutionRecord` gained optional `routing` and
+  `guardrailDenial` fields, derived from the new Gateway/guardrail
+  observability events above.
+- `@aidex/admin-elements`: a full AI Control Center shell —
+  `<aidex-control-center>` — with eight sections (Overview, Executions,
+  Routing, Guardrails, Connections, Providers, AI Control, Observability)
+  and a shared `<aidex-execution-inspector>` reachable from Overview,
+  Executions, Routing, and Guardrails alike.
+- `@aidex/admin-react`: the same shell and sections as React components
+  (`ControlCenter`, `ExecutionInspector`, `RoutingDetail`,
+  `GuardrailActivity`, and more).
+- `@aidex/admin-angular` / `@aidex/admin-vue`: verified hosting of the
+  `<aidex-control-center>` Web Component inside an Angular/Vue application
+  (no native reimplementation).
+- Accessibility: mobile-drawer keyboard focus now matches between
+  implementations — opening the drawer moves focus to its first nav item,
+  Tab/Shift+Tab are contained inside it, and closing it (via Escape,
+  backdrop, or selecting a section) restores focus to the trigger. Nested
+  heading levels inside the Execution Inspector, and `scope="col"` on every
+  Web Components data-table column header, were also corrected.
+
 ## [1.0.1] - 2026-08-11
 
 ### Changed
