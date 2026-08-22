@@ -37,11 +37,14 @@ const EXTRA_STYLE = `
  * `features` (`Readonly<Record<string, boolean>>`) holds only *overrides*
  * — a feature id present here has been explicitly set, true or false; a
  * feature with no override simply has no entry. Each entry is rendered as
- * "Override: Enabled"/"Override: Disabled" rather than bare "Enabled"/
+ * "Enabled (override)"/"Disabled (override)" rather than bare "Enabled"/
  * "Disabled" so it's never confused with the separate, derived "effective"
  * state (`enabled && (override ?? true)`) that `<aidex-ai-control>` computes
  * for its own checkboxes — this panel shows exactly the stored override
- * value, nothing derived or invented.
+ * value, nothing derived or invented. (Row 14P: reworded from the earlier
+ * "Override: Enabled"/"Override: Disabled" — same meaning, more natural
+ * phrasing; still never implies runtime health, since `AIControlState`
+ * carries no such concept.)
  */
 export class AidexAIControlPanelElement extends AidexElement {
   protected render(snapshot: AdminSnapshot): void {
@@ -77,7 +80,7 @@ export class AidexAIControlPanelElement extends AidexElement {
               el('li', { className: 'aidex-feature-row', attrs: { 'data-testid': `aidex-ai-control-panel-feature-${featureId}` } }, [
                 el('span', { className: 'aidex-mono', text: featureId }),
                 el('span', {
-                  text: aiControl.features[featureId] ? 'Override: Enabled' : 'Override: Disabled',
+                  text: aiControl.features[featureId] ? 'Enabled (override)' : 'Disabled (override)',
                   attrs: { 'data-status': aiControl.features[featureId] ? 'success' : 'neutral' },
                 }),
               ])

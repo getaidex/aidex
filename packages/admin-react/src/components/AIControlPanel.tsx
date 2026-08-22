@@ -19,10 +19,13 @@ export interface AIControlPanelProps {
  * `features` (`Readonly<Record<string, boolean>>`) holds only *overrides*
  * — a feature id present here has been explicitly set, true or false; a
  * feature with no override simply has no entry. Each entry is rendered as
- * "Override: Enabled"/"Override: Disabled" rather than bare "Enabled"/
+ * "Enabled (override)"/"Disabled (override)" rather than bare "Enabled"/
  * "Disabled" so it's never confused with the separate, derived "effective"
  * state `AIControl` computes for its own checkboxes — this panel shows
- * exactly the stored override value, nothing derived or invented.
+ * exactly the stored override value, nothing derived or invented. (Row
+ * 14P: reworded from the earlier "Override: Enabled"/"Override: Disabled"
+ * — same meaning, more natural phrasing; still never implies runtime
+ * health, since `AIControlState` carries no such concept.)
  */
 export function AIControlPanel({ controller, className }: AIControlPanelProps) {
   const snapshot = useAdmin(controller);
@@ -57,7 +60,7 @@ export function AIControlPanel({ controller, className }: AIControlPanelProps) {
             <li key={featureId} className="aidex-feature-row" data-testid={`ai-control-panel-feature-${featureId}`}>
               <span className="aidex-mono">{featureId}</span>
               <span data-status={aiControl.features[featureId] ? 'success' : 'neutral'}>
-                {aiControl.features[featureId] ? 'Override: Enabled' : 'Override: Disabled'}
+                {aiControl.features[featureId] ? 'Enabled (override)' : 'Disabled (override)'}
               </span>
             </li>
           ))}

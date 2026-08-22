@@ -308,6 +308,73 @@ describe('ControlCenter', () => {
     });
   });
 
+  describe('heading hierarchy validity (Row 14P)', () => {
+    const SECTION_H2: Record<string, string> = {
+      overview: 'AI Control Center',
+      executions: 'Recent Executions',
+      routing: 'Routing Detail',
+      guardrails: 'Guardrail Activity',
+      connections: 'Connections',
+      providers: 'Providers',
+      'ai-control': 'AI Control',
+      observability: 'Observability',
+    };
+
+    it.each(Object.keys(SECTION_H2))('the %s section has its own real h2 section heading, nested under the shell h1', (section) => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId(`control-center-nav-${section}`));
+
+      expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: SECTION_H2[section] })).toBeInTheDocument();
+    });
+
+    it('AI Control\'s h3 ("Feature Overrides") is preceded by its own h2 ("AI Control") — no orphaned heading level', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-ai-control'));
+
+      const headings = screen.getAllByRole('heading');
+      const levels = headings.map((heading) => Number(heading.tagName.slice(1)));
+      const h3Index = levels.indexOf(3);
+      expect(h3Index).toBeGreaterThan(-1);
+      // Every heading before the h3 includes at least one h2 — no jump straight from h1 to h3.
+      expect(levels.slice(0, h3Index)).toContain(2);
+    });
+
+    it('Routing\'s h3s ("Candidates considered"/"Attempts"/"Selected") are preceded by their own h2 ("Routing Detail")', () => {
+      const { controller, observability } = makeController();
+      act(() =>
+        observability.trackRoutingDecision({
+          executionId: 'exec-routed',
+          candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+          selected: { providerType: 'gemini', modelId: 'a' },
+        })
+      );
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-routing'));
+
+      const headings = screen.getAllByRole('heading');
+      const levels = headings.map((heading) => Number(heading.tagName.slice(1)));
+      const firstH3Index = levels.indexOf(3);
+      expect(firstH3Index).toBeGreaterThan(-1);
+      expect(levels.slice(0, firstH3Index)).toContain(2);
+    });
+
+    it('no heading level jumps directly from h1 to h3 anywhere — h2 always appears first', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+      fireEvent.click(screen.getByTestId('control-center-nav-ai-control'));
+
+      const headings = screen.getAllByRole('heading');
+      const levels = headings.map((heading) => Number(heading.tagName.slice(1)));
+      expect(levels[0]).toBe(1);
+      // The first non-h1 heading encountered must be h2, not h3+.
+      const firstAfterH1 = levels.slice(1).find((level) => level !== 1);
+      expect(firstAfterH1).toBe(2);
+    });
+  });
+
   it('clicking "Routing" renders the real RoutingDetail with real data', () => {
     const { controller, observability } = makeController();
     act(() =>

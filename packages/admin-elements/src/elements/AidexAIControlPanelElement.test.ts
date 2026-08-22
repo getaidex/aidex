@@ -54,7 +54,7 @@ describe('<aidex-ai-control-panel>', () => {
 
     const row = element.shadowRoot?.querySelector('[data-testid="aidex-ai-control-panel-feature-summarize"]');
     expect(row?.textContent).toContain('summarize');
-    expect(row?.querySelector('[data-status="success"]')?.textContent).toBe('Override: Enabled');
+    expect(row?.querySelector('[data-status="success"]')?.textContent).toBe('Enabled (override)');
   });
 
   it('renders a real feature override as Disabled', () => {
@@ -63,7 +63,7 @@ describe('<aidex-ai-control-panel>', () => {
     const { element } = mount(aiControl);
 
     const row = element.shadowRoot?.querySelector('[data-testid="aidex-ai-control-panel-feature-translate"]');
-    expect(row?.querySelector('[data-status="neutral"]')?.textContent).toBe('Override: Disabled');
+    expect(row?.querySelector('[data-status="neutral"]')?.textContent).toBe('Disabled (override)');
   });
 
   it('renders multiple feature overrides', () => {
@@ -115,5 +115,49 @@ describe('<aidex-ai-control-panel>', () => {
 
     const badge = element.shadowRoot?.querySelector('[data-testid="aidex-ai-control-panel-global-value"]');
     expect(badge?.textContent).toBe('Disabled');
+  });
+
+  describe('feature-override wording (Row 14P)', () => {
+    it('never renders the old "Override: Enabled"/"Override: Disabled" wording', () => {
+      const aiControl = new InMemoryAIFeatureControl();
+      aiControl.setFeatureEnabled('summarize', true);
+      aiControl.setFeatureEnabled('translate', false);
+      const { element } = mount(aiControl);
+
+      expect(element.shadowRoot?.innerHTML).not.toContain('Override: Enabled');
+      expect(element.shadowRoot?.innerHTML).not.toContain('Override: Disabled');
+    });
+
+    it('uses the exact same wording as AIControlPanel: "Enabled (override)" / "Disabled (override)"', () => {
+      const aiControl = new InMemoryAIFeatureControl();
+      aiControl.setFeatureEnabled('summarize', true);
+      aiControl.setFeatureEnabled('translate', false);
+      const { element } = mount(aiControl);
+
+      expect(element.shadowRoot?.querySelector('[data-testid="aidex-ai-control-panel-feature-summarize"]')?.textContent).toContain(
+        'Enabled (override)'
+      );
+      expect(element.shadowRoot?.querySelector('[data-testid="aidex-ai-control-panel-feature-translate"]')?.textContent).toContain(
+        'Disabled (override)'
+      );
+    });
+
+    it('never implies runtime health — no Healthy/Online/Operational/Active/Working wording anywhere in the panel\'s rendered content', () => {
+      const aiControl = new InMemoryAIFeatureControl();
+      aiControl.setFeatureEnabled('summarize', true);
+      const { element } = mount(aiControl);
+
+      // Excludes the <style> element's own text — its CSS comments are free
+      // prose (e.g. "the shell's active nav item") that never renders as
+      // visible content, so they're not part of what a user actually reads.
+      const bodyText = [...(element.shadowRoot?.children ?? [])]
+        .filter((child) => child.tagName !== 'STYLE')
+        .map((child) => child.textContent ?? '')
+        .join(' ')
+        .toLowerCase();
+      for (const forbidden of ['healthy', 'online', 'operational', 'active', 'working']) {
+        expect(bodyText).not.toContain(forbidden);
+      }
+    });
   });
 });

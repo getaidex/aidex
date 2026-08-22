@@ -52,7 +52,7 @@ describe('AIControlPanel', () => {
 
     const row = screen.getByTestId('ai-control-panel-feature-summarize');
     expect(row).toHaveTextContent('summarize');
-    expect(row.querySelector('[data-status="success"]')).toHaveTextContent('Override: Enabled');
+    expect(row.querySelector('[data-status="success"]')).toHaveTextContent('Enabled (override)');
   });
 
   it('renders a real feature override as Disabled', () => {
@@ -62,7 +62,7 @@ describe('AIControlPanel', () => {
     render(React.createElement(AIControlPanel, { controller }));
 
     const row = screen.getByTestId('ai-control-panel-feature-translate');
-    expect(row.querySelector('[data-status="neutral"]')).toHaveTextContent('Override: Disabled');
+    expect(row.querySelector('[data-status="neutral"]')).toHaveTextContent('Disabled (override)');
   });
 
   it('renders multiple feature overrides', () => {
@@ -120,5 +120,41 @@ describe('AIControlPanel', () => {
     render(React.createElement(AIControlPanel, { controller, className: 'consumer-class' }));
 
     expect(screen.getByTestId('ai-control-panel')).toHaveClass('consumer-class');
+  });
+
+  describe('feature-override wording (Row 14P)', () => {
+    it('never renders the old "Override: Enabled"/"Override: Disabled" wording', () => {
+      const aiControl = new InMemoryAIFeatureControl();
+      aiControl.setFeatureEnabled('summarize', true);
+      aiControl.setFeatureEnabled('translate', false);
+      const { controller } = makeController(aiControl);
+      render(React.createElement(AIControlPanel, { controller }));
+
+      expect(document.body.innerHTML).not.toContain('Override: Enabled');
+      expect(document.body.innerHTML).not.toContain('Override: Disabled');
+    });
+
+    it('uses the exact same wording as <aidex-ai-control-panel>: "Enabled (override)" / "Disabled (override)"', () => {
+      const aiControl = new InMemoryAIFeatureControl();
+      aiControl.setFeatureEnabled('summarize', true);
+      aiControl.setFeatureEnabled('translate', false);
+      const { controller } = makeController(aiControl);
+      render(React.createElement(AIControlPanel, { controller }));
+
+      expect(screen.getByTestId('ai-control-panel-feature-summarize')).toHaveTextContent('Enabled (override)');
+      expect(screen.getByTestId('ai-control-panel-feature-translate')).toHaveTextContent('Disabled (override)');
+    });
+
+    it('never implies runtime health — no Healthy/Online/Operational/Active/Working wording anywhere in the panel', () => {
+      const aiControl = new InMemoryAIFeatureControl();
+      aiControl.setFeatureEnabled('summarize', true);
+      const { controller } = makeController(aiControl);
+      render(React.createElement(AIControlPanel, { controller }));
+
+      const text = screen.getByTestId('ai-control-panel').textContent?.toLowerCase() ?? '';
+      for (const forbidden of ['healthy', 'online', 'operational', 'active', 'working']) {
+        expect(text).not.toContain(forbidden);
+      }
+    });
   });
 });

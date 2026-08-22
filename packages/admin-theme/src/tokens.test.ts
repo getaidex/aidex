@@ -216,3 +216,22 @@ describe('tokens.css — semantic categories required by this milestone', () => 
     expect(ADMIN_THEME_TOKENS).toContain(token);
   });
 });
+
+/**
+ * Row 14P evaluated whether the type scale needed a fourth font-size
+ * token (something around 18-20px, between --aidex-font-size-lg's 16px
+ * and the *computed* 32px metric-value size) and concluded no: nothing
+ * in the shipped UI actually needs an intermediate size — h1/h2/h3 are
+ * already clearly differentiated by a combination of size, weight, and
+ * DOM position (a section's own top heading vs. a nested subsection),
+ * and the entire design brief is "restrained"/"minimal," which a fourth
+ * size step would work against rather than for. This test pins the
+ * scale at exactly three sizes so a future addition is a deliberate,
+ * reviewed decision rather than an accidental one.
+ */
+describe('tokens.css — typography scale (Row 14P evaluation)', () => {
+  it('has exactly three font-size tokens — sm/base/lg — the scale was evaluated and found adequate, not expanded', () => {
+    const fontSizeTokens = ADMIN_THEME_TOKENS.filter((token) => token.startsWith('--aidex-font-size-'));
+    expect(fontSizeTokens).toEqual(['--aidex-font-size-sm', '--aidex-font-size-base', '--aidex-font-size-lg']);
+  });
+});

@@ -319,6 +319,72 @@ describe('<aidex-control-center>', () => {
     });
   });
 
+  describe('heading hierarchy validity (Row 14P)', () => {
+    const SECTION_CHILD_TAG: Record<string, string> = {
+      overview: 'aidex-overview',
+      executions: 'aidex-recent-executions',
+      routing: 'aidex-routing-activity',
+      guardrails: 'aidex-guardrail-activity',
+      connections: 'aidex-connections-grid',
+      providers: 'aidex-providers-grid',
+      'ai-control': 'aidex-ai-control-panel',
+      observability: 'aidex-observability-panel',
+    };
+    const SECTION_H2: Record<string, string> = {
+      overview: 'AI Control Center',
+      executions: 'Recent Executions',
+      routing: 'Routing Activity',
+      guardrails: 'Guardrail Activity',
+      connections: 'Connections',
+      providers: 'Providers',
+      'ai-control': 'AI Control',
+      observability: 'Observability',
+    };
+
+    it.each(Object.keys(SECTION_CHILD_TAG))(
+      'the %s section has its own real h2 section heading, one shadow tree below the shell h1',
+      (section) => {
+        const { element } = mount();
+        element.shadowRoot?.querySelector<HTMLButtonElement>(`[data-testid="aidex-control-center-nav-${section}"]`)?.click();
+
+        expect(element.shadowRoot?.querySelector('h1')?.textContent).toBe('AI Control Center');
+        const child = element.shadowRoot?.querySelector(SECTION_CHILD_TAG[section]);
+        expect(child?.shadowRoot?.querySelector('h2')?.textContent).toBe(SECTION_H2[section]);
+        // No h1 exists anywhere inside a composed section's own shadow tree — the shell owns the only one.
+        expect(child?.shadowRoot?.querySelector('h1')).toBeNull();
+      }
+    );
+
+    it('AI Control\'s h3 ("Feature Overrides") is preceded by its own h2 ("AI Control") — no orphaned heading level', () => {
+      const { element } = mount();
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-ai-control"]')?.click();
+
+      const aiControl = element.shadowRoot?.querySelector('aidex-ai-control-panel');
+      const headings = [...(aiControl?.shadowRoot?.querySelectorAll('h1, h2, h3') ?? [])];
+      const levels = headings.map((heading) => Number(heading.tagName.slice(1)));
+      const h3Index = levels.indexOf(3);
+      expect(h3Index).toBeGreaterThan(-1);
+      expect(levels.slice(0, h3Index)).toContain(2);
+    });
+
+    it('Routing\'s h3s ("Candidates considered"/"Attempts"/"Selected") are preceded by their own h2 ("Routing Activity")', () => {
+      const { element, observability } = mount();
+      observability.trackRoutingDecision({
+        executionId: 'exec-routed',
+        candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+        selected: { providerType: 'gemini', modelId: 'a' },
+      });
+      element.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="aidex-control-center-nav-routing"]')?.click();
+
+      const routing = element.shadowRoot?.querySelector('aidex-routing-activity');
+      const headings = [...(routing?.shadowRoot?.querySelectorAll('h1, h2, h3') ?? [])];
+      const levels = headings.map((heading) => Number(heading.tagName.slice(1)));
+      const firstH3Index = levels.indexOf(3);
+      expect(firstH3Index).toBeGreaterThan(-1);
+      expect(levels.slice(0, firstH3Index)).toContain(2);
+    });
+  });
+
   describe('responsive design-system consistency (Row 14O)', () => {
     it('establishes a named inline-size container on .aidex-shell-content, so descendant grids can query the actual sidebar-narrowed content width', () => {
       const { element } = mount();
