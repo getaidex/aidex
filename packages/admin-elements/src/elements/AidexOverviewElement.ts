@@ -1,6 +1,7 @@
-import type { AdminHealthStatus, AdminSnapshot, ObservabilitySummary } from '@aidex/admin';
+import type { AdminHealthStatus, AdminSnapshot, ExecutionRecord, ObservabilitySummary } from '@aidex/admin';
 import { AidexElement } from '../AidexElement.js';
 import { el, styleSheet } from '../dom.js';
+import { svgEl } from '../dom.js';
 import { AidexRecentExecutionsElement } from './AidexRecentExecutionsElement.js';
 
 const EXTRA_STYLE = `
@@ -32,6 +33,12 @@ const EXTRA_STYLE = `
   .aidex-metric-grid {
     margin-bottom: var(--aidex-space-6, 32px);
   }
+  .aidex-sparkline {
+    display: block;
+    width: 100%;
+    height: 20px;
+    margin: var(--aidex-space-1, 4px) 0;
+  }
 `;
 
 const HEALTH_PRESENTATION: Record<
@@ -47,10 +54,11 @@ const HEALTH_PRESENTATION: Record<
   },
 };
 
-function metricCard(eyebrow: string, valueNode: HTMLElement, context: string): HTMLDivElement {
+function metricCard(eyebrow: string, valueNodes: HTMLElement | readonly (HTMLElement | SVGElement)[], context: string): HTMLDivElement {
+  const middle = Array.isArray(valueNodes) ? valueNodes : [valueNodes];
   return el('div', { className: 'aidex-surface-elevated aidex-metric-card' }, [
     el('p', { className: 'aidex-eyebrow', text: eyebrow }),
-    valueNode,
+    ...middle,
     el('p', { className: 'aidex-metric-context', text: context }),
   ]);
 }
@@ -66,13 +74,51 @@ function healthCard(health: AdminHealthStatus): HTMLDivElement {
   return metricCard('System Health', badge, presentation.context);
 }
 
-function executionsCard(executionCount: number): HTMLDivElement {
+/**
+ * `snapshot.executions` is newest-first (AdminController's own insertion
+ * order — see docs/superpowers/specs/2026-08-23-admin-elements-shell-redesign-design.md
+ * §6) — reverse for chronological left-to-right reading, then keep only
+ * the most recent 10 with a defined token count.
+ */
+function sparklinePoints(executions: readonly ExecutionRecord[]): number[] {
+  const chronological = [...executions].reverse();
+  const withTokens = chronological.map((e) => e.tokens?.totalTokens).filter((t): t is number => t !== undefined);
+  return withTokens.slice(-10);
+}
+
+/** No fabricated data: below 2 usable points, there is nothing honest to draw. */
+function sparkline(values: readonly number[]): SVGSVGElement | undefined {
+  if (values.length < 2) return undefined;
+
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const width = 64;
+  const height = 20;
+  const pad = 2;
+
+  const points = values
+    .map((v, i) => {
+      const x = (i / (values.length - 1)) * width;
+      const y = max === min ? height / 2 : height - pad - ((v - min) / (max - min)) * (height - pad * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+
+  const svg = svgEl('svg', { class: 'aidex-sparkline', viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
+  svg.append(svgEl('polyline', { points, fill: 'none', stroke: 'var(--aidex-accent, #4f46e5)', 'stroke-width': '1.5' }));
+  return svg;
+}
+
+function executionsCard(executions: readonly ExecutionRecord[]): HTMLDivElement {
   const value = el('p', {
     className: 'aidex-metric-value',
-    text: String(executionCount),
+    text: String(executions.length),
     attrs: { 'data-testid': 'aidex-overview-executions-value' },
   });
-  return metricCard('Executions', value, 'Recently observed — not lifetime volume');
+  const points = sparklinePoints(executions);
+  const spark = sparkline(points);
+  const children = spark ? [value, spark] : [value];
+  return metricCard('Executions', children, 'Recently observed — not lifetime volume');
 }
 
 function errorsCard(errorCount: number): HTMLDivElement {
@@ -131,7 +177,7 @@ function buildMetricGrid(snapshot: AdminSnapshot): HTMLDivElement {
     { className: 'aidex-metric-grid', attrs: { 'data-testid': 'aidex-overview-metric-grid' } },
     [
       healthCard(snapshot.health),
-      executionsCard(snapshot.executions.length),
+      executionsCard(snapshot.executions),
       errorsCard(snapshot.observability.errorCount),
       usageCard(snapshot.observability),
     ]

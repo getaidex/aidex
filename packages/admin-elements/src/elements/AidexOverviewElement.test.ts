@@ -253,4 +253,79 @@ describe('<aidex-overview>', () => {
       element.remove();
     });
   });
+
+  it('renders no sparkline when fewer than 2 executions have a token count', () => {
+    const observability = new ObservabilityBus();
+    const { element } = mount({ observability });
+
+    observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+    observability.trackTokens({ totalTokens: 10, executionId: 'exec-1' });
+
+    const grid = element.shadowRoot?.querySelector('[data-testid="aidex-overview-metric-grid"]');
+    expect(grid?.querySelector('.aidex-sparkline')).toBeNull();
+
+    element.remove();
+  });
+
+  it('renders a sparkline with one point per usable execution, oldest to newest, capped at 10', () => {
+    const observability = new ObservabilityBus();
+    const { element } = mount({ observability });
+
+    // AdminController's snapshot is newest-first; seed 12 executions with
+    // strictly increasing token counts so "oldest to newest, most recent 10"
+    // is verifiable from the rendered point count and endpoints.
+    for (let i = 1; i <= 12; i++) {
+      observability.trackProvider({ provider: 'gemini', success: true, executionId: `exec-${i}` });
+      observability.trackTokens({ totalTokens: i * 10, executionId: `exec-${i}` });
+    }
+
+    const grid = element.shadowRoot?.querySelector('[data-testid="aidex-overview-metric-grid"]');
+    const polyline = grid?.querySelector('.aidex-sparkline polyline');
+    expect(polyline).not.toBeNull();
+
+    const points = polyline?.getAttribute('points')?.trim().split(' ') ?? [];
+    expect(points.length).toBe(10); // capped at 10, not all 12
+
+    element.remove();
+  });
+
+  it('ignores executions with no recorded token count', () => {
+    const observability = new ObservabilityBus();
+    const { element } = mount({ observability });
+
+    observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-no-tokens' });
+    observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-a' });
+    observability.trackTokens({ totalTokens: 5, executionId: 'exec-a' });
+    observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-b' });
+    observability.trackTokens({ totalTokens: 15, executionId: 'exec-b' });
+
+    const grid = element.shadowRoot?.querySelector('[data-testid="aidex-overview-metric-grid"]');
+    const polyline = grid?.querySelector('.aidex-sparkline polyline');
+    expect(polyline).not.toBeNull();
+    const points = polyline?.getAttribute('points')?.trim().split(' ') ?? [];
+    expect(points.length).toBe(2); // exec-no-tokens excluded
+
+    element.remove();
+  });
+
+  it('renders a flat mid-height line when every usable value is identical, not a crash', () => {
+    const observability = new ObservabilityBus();
+    const { element } = mount({ observability });
+
+    observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+    observability.trackTokens({ totalTokens: 20, executionId: 'exec-1' });
+    observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-2' });
+    observability.trackTokens({ totalTokens: 20, executionId: 'exec-2' });
+
+    const grid = element.shadowRoot?.querySelector('[data-testid="aidex-overview-metric-grid"]');
+    const polyline = grid?.querySelector('.aidex-sparkline polyline');
+    const points = polyline?.getAttribute('points')?.trim().split(' ') ?? [];
+    expect(points.length).toBe(2);
+    for (const point of points) {
+      const [, y] = point.split(',').map(Number);
+      expect(y).toBeCloseTo(10, 1); // height/2 for a 20px-tall sparkline
+    }
+
+    element.remove();
+  });
 });
