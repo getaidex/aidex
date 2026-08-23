@@ -144,6 +144,38 @@ describe('<aidex-recent-executions>', () => {
     element.remove();
   });
 
+  it('routed, denied, success, and danger badges each render an icon; neutral does not', () => {
+    const observability = new ObservabilityBus();
+    const { element } = mount(observability);
+
+    observability.trackRoutingDecision({
+      executionId: 'exec-routed',
+      candidatesConsidered: [{ providerType: 'gemini', modelId: 'a' }],
+      selected: { providerType: 'gemini', modelId: 'a' },
+    });
+    observability.trackGuardrailDenial({ executionId: 'exec-denied', stage: 'input', code: 'content_too_large' });
+    observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-success' });
+    observability.trackProvider({ provider: 'gemini', success: false, executionId: 'exec-danger' });
+    observability.trackDuration({ durationMs: 10, executionId: 'exec-neutral' });
+
+    const routedRow = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-routed"]');
+    expect(routedRow?.querySelector('[data-status="info"] svg')).not.toBeNull();
+
+    const deniedRow = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-denied"]');
+    expect(deniedRow?.querySelector('[data-status="warning"] svg')).not.toBeNull();
+
+    const successRow = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-success"]');
+    expect(successRow?.querySelector('[data-status="success"] svg')).not.toBeNull();
+
+    const dangerRow = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-danger"]');
+    expect(dangerRow?.querySelector('[data-status="danger"] svg')).not.toBeNull();
+
+    const neutralRow = element.shadowRoot?.querySelector('[data-testid="aidex-recent-executions-row-exec-neutral"]');
+    expect(neutralRow?.querySelector('[data-status="neutral"] svg')).toBeNull();
+
+    element.remove();
+  });
+
   it('never renders a guardrail reason string — only stage/code ever reach the DOM', () => {
     const observability = new ObservabilityBus();
     const { element } = mount(observability);

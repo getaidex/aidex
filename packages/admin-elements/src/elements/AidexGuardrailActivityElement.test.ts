@@ -52,6 +52,17 @@ describe('<aidex-guardrail-activity>', () => {
     element.remove();
   });
 
+  it('renders an icon alongside the stage badge', () => {
+    const { element, observability } = mount();
+    observability.trackGuardrailDenial({ executionId: 'exec-in', stage: 'input', code: 'content_too_large' });
+
+    const row = element.shadowRoot?.querySelector('[data-testid="aidex-guardrail-row-exec-in"]');
+    expect(row?.querySelector('[data-status="warning"] svg')).not.toBeNull();
+    expect(row?.querySelector('[data-status="warning"]')?.textContent).toBe('INPUT');
+
+    element.remove();
+  });
+
   it('renders an output denial', () => {
     const { element, observability } = mount();
     observability.trackGuardrailDenial({ executionId: 'exec-out', stage: 'output', code: 'output_too_large' });

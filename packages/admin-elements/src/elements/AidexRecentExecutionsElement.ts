@@ -1,6 +1,7 @@
 import type { AdminSnapshot, ExecutionRecord } from '@aidex/admin';
 import { AidexElement } from '../AidexElement.js';
 import { el, styleSheet } from '../dom.js';
+import { icon } from '../icons.js';
 
 const EXTRA_STYLE = `
   .aidex-recent-executions-empty {
@@ -18,6 +19,14 @@ const EXTRA_STYLE = `
   .aidex-signal {
     margin-left: var(--aidex-space-1, 4px);
   }
+  .aidex-signal-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--aidex-space-1, 4px);
+    /* No fallback on this one — @aidex/admin-theme is a direct dependency
+       and this is a Phase A token, guaranteed present. */
+    min-height: var(--aidex-control-height-sm);
+  }
 `;
 
 /** `describeStatus()`'s data-status target — never a 4th, invented state; AdminSnapshot's ExecutionRecord.success is boolean|undefined only. */
@@ -30,6 +39,19 @@ function statusText(execution: ExecutionRecord): string {
   if (execution.success === undefined) return '—';
   if (execution.success) return 'success';
   return execution.errorCode ? `error (${execution.errorCode})` : 'error';
+}
+
+/** success → check icon, danger → x icon, neutral → no icon (nothing meaningful to signal). */
+function statusSpan(execution: ExecutionRecord): ReturnType<typeof el> {
+  const tone = statusTone(execution);
+  const text = statusText(execution);
+  if (tone === 'success') {
+    return el('span', { className: 'aidex-signal-icon', attrs: { 'data-status': tone } }, [icon('check'), document.createTextNode(text)]);
+  }
+  if (tone === 'danger') {
+    return el('span', { className: 'aidex-signal-icon', attrs: { 'data-status': tone } }, [icon('x'), document.createTextNode(text)]);
+  }
+  return el('span', { text, attrs: { 'data-status': tone } });
 }
 
 /**
@@ -82,7 +104,10 @@ function signals(execution: ExecutionRecord): ReturnType<typeof el>[] {
   const badges: ReturnType<typeof el>[] = [];
   if (execution.routing) {
     badges.push(
-      el('span', { className: 'aidex-signal', text: 'Routed', attrs: { 'data-status': 'info' } }),
+      el('span', { className: 'aidex-signal aidex-signal-icon', attrs: { 'data-status': 'info' } }, [
+        icon('check'),
+        document.createTextNode('Routed'),
+      ]),
       viewButton(
         'aidex-view-routing',
         'View routing',
@@ -93,11 +118,10 @@ function signals(execution: ExecutionRecord): ReturnType<typeof el>[] {
   }
   if (execution.guardrailDenial) {
     badges.push(
-      el('span', {
-        className: 'aidex-signal',
-        text: `Denied (${execution.guardrailDenial.stage})`,
-        attrs: { 'data-status': 'warning' },
-      }),
+      el('span', { className: 'aidex-signal aidex-signal-icon', attrs: { 'data-status': 'warning' } }, [
+        icon('x'),
+        document.createTextNode(`Denied (${execution.guardrailDenial.stage})`),
+      ]),
       viewButton(
         'aidex-view-guardrail',
         'View guardrail',
@@ -223,7 +247,7 @@ export class AidexRecentExecutionsElement extends AidexElement {
           el('td', { text: execution.durationMs?.toString() ?? '—' }),
           el('td', { text: usage || '—' }),
           el('td', {}, [
-            el('span', { text: statusText(execution), attrs: { 'data-status': statusTone(execution) } }),
+            statusSpan(execution),
             ...signals(execution),
             inspectButton(execution.executionId, isSelected),
           ]),

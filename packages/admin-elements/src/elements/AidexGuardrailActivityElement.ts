@@ -1,6 +1,7 @@
 import type { AdminSnapshot, ExecutionRecord } from '@aidex/admin';
 import { AidexElement } from '../AidexElement.js';
 import { el, styleSheet } from '../dom.js';
+import { icon } from '../icons.js';
 
 const EXTRA_STYLE = `
   .aidex-guardrail-empty {
@@ -24,6 +25,14 @@ const EXTRA_STYLE = `
      elements. */
   .aidex-signal {
     margin-left: var(--aidex-space-1, 4px);
+  }
+  .aidex-signal-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--aidex-space-1, 4px);
+    /* No fallback on this one — @aidex/admin-theme is a direct dependency
+       and this is a Phase A token, guaranteed present. */
+    min-height: var(--aidex-control-height-sm);
   }
 `;
 
@@ -103,10 +112,10 @@ export class AidexGuardrailActivityElement extends AidexElement {
           inspectButton(execution.executionId),
         ]),
         el('td', {}, [
-          el('span', {
-            text: execution.guardrailDenial.stage.toUpperCase(),
-            attrs: { 'data-status': 'warning' },
-          }),
+          el('span', { className: 'aidex-signal-icon', attrs: { 'data-status': 'warning' } }, [
+            icon('x'),
+            document.createTextNode(execution.guardrailDenial.stage.toUpperCase()),
+          ]),
         ]),
         el('td', {}, [el('span', { className: 'aidex-mono', text: execution.guardrailDenial.code ?? '—' })]),
       ])
