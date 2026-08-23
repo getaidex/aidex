@@ -3,11 +3,11 @@
 ## Installation
 
 ```sh
-pnpm add @aidex/admin-react @aidex/admin react
+pnpm add @aidex/admin-react @aidex/admin @aidex/admin-theme @aidex/connections @aidex/ai-control @aidex/observability react
 ```
 
 ```sh
-npm install @aidex/admin-react @aidex/admin react
+npm install @aidex/admin-react @aidex/admin @aidex/admin-theme @aidex/connections @aidex/ai-control @aidex/observability react
 ```
 
 The React implementation of the Aidex AI Control Center — a full

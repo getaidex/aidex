@@ -1,6 +1,6 @@
 {
   "name": "@aidex/adapters",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Aidex Adapters — thin wrappers connecting external frameworks (Express, plain Node) to @aidex/sdk. No AI logic.",
   "keywords": [
     "ai",

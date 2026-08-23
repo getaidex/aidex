@@ -1,6 +1,6 @@
 {
   "name": "@aidex/observability",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Aidex Observability — reusable execution metrics, timeline, cost estimation, and logging utilities. Not a Plugin itself.",
   "keywords": [
     "observability",

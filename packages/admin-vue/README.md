@@ -3,11 +3,11 @@
 ## Installation
 
 ```sh
-pnpm add @aidex/admin-vue @aidex/admin vue
+pnpm add @aidex/admin-vue @aidex/admin @aidex/admin-theme @aidex/connections @aidex/ai-control @aidex/observability vue
 ```
 
 ```sh
-npm install @aidex/admin-vue @aidex/admin vue
+npm install @aidex/admin-vue @aidex/admin @aidex/admin-theme @aidex/connections @aidex/ai-control @aidex/observability vue
 ```
 
 A single composable, `useAdmin(controller)`, adapting `@aidex/admin`'s

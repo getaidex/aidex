@@ -3,11 +3,11 @@
 ## Installation
 
 ```sh
-pnpm add @aidex/admin
+pnpm add @aidex/admin @aidex/core @aidex/connections @aidex/ai-control @aidex/observability
 ```
 
 ```sh
-npm install @aidex/admin
+npm install @aidex/admin @aidex/core @aidex/connections @aidex/ai-control @aidex/observability
 ```
 
 Framework-agnostic composition layer over `@aidex/connections`,

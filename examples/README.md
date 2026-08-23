@@ -53,12 +53,14 @@ the levels above it, and 15 deliberately introduces nothing new.
 
 ## Bonus: Package Coverage
 
-These 7 examples aren't part of the 9-level narrative arc — they exist
+These 10 examples aren't part of the 9-level narrative arc — they exist
 so more of Aidex's publishable `@aidex/*` packages have a runnable
 example, not just the ones a "build an app" story naturally visits.
-Coverage is 22 of 28 packages, not all of them — see the package
-cross-reference table below for the 6 that still have no dedicated
-example, and why.
+Coverage is 30 of 32 `@aidex/*` packages, not all of them — see the
+package cross-reference table below for the 2 that still have no
+dedicated example, and why. (`getaidex`, the unscoped project
+initializer, is intentionally outside this table's scope — see its own
+README.)
 
 | # | Example | Difficulty | Time | Concept |
 |---|---------|------------|------|---------|
@@ -69,6 +71,9 @@ example, and why.
 | 20 | [Build a CLI](src/20-build-a-cli/README.md) | Beginner | 5 min | `@aidex/cli` — a command-dispatch class over one `AI` |
 | 21 | [Admin Panel](src/21-admin-panel/README.md) | Intermediate | 10 min | `@aidex/admin` + `@aidex/admin-react` — a reactive Admin UI composing `@aidex/connections`/`@aidex/ai-control`/`@aidex/observability` |
 | 22 | [Connection Manager: Multi-Provider Wiring](src/22-connection-manager-providers/README.md) | Intermediate | 5 min | `@aidex/connections` — `ConnectionManager.registerProviderFactory()` wiring multiple providers (OpenAI, Claude, OpenRouter) with opaque credentials |
+| 23 | [Admin Panel (Angular)](src/23-admin-panel-angular/README.md) | Intermediate | 10 min | `@aidex/admin-angular` — `AdminService` (Angular `Signal`) plus the hosted `@aidex/admin-elements` Control Center shell and `@aidex/admin-theme` |
+| 24 | [Admin Panel (Vue)](src/24-admin-panel-vue/README.md) | Intermediate | 10 min | `@aidex/admin-vue` — `useAdmin()` (Vue `ref`) plus the hosted `@aidex/admin-elements` Control Center shell and `@aidex/admin-theme` |
+| 25 | [Gateway Routing](src/25-gateway-routing/README.md) | Intermediate | 10 min | `@aidex/gateway` + `@aidex/guardrails` — real routing, retry/fallback, and guardrail denial against `GatewayExecutor`, with `@aidex/catalog`'s `ModelCatalog` and `@aidex/observability` correlation |
 
 ## Which example teaches X?
 
@@ -96,8 +101,8 @@ example, and why.
 | `@aidex/workflow` | 11 | — |
 | `@aidex/plugins` | 12 | — |
 | `@aidex/tools` | 13 (12 also exercises the tool registry, but indirectly via `PluginManager.getToolRegistry()`, not a direct import) | — |
-| `@aidex/catalog` | none | A queryable metadata registry aggregating engines from installed Feature Packs — a supporting/internal package meant to be queried by an application's own code, not something an example calls directly |
-| `@aidex/strategies` | none (exercised indirectly) | Only exports `StubStrategy`/`TextGenerationStrategy`; `TextGenerationStrategy` is already exercised indirectly by every example that calls `ai.text()` (01-06, 15, 16, 17, 20) via the SDK's `AIBuilder`, so no dedicated example exists |
+| `@aidex/catalog` | 25 | — |
+| `@aidex/strategies` | 21, 23, 24 (also exercised indirectly by every example that calls `ai.text()` — 01-06, 15, 16, 17, 20 — via the SDK's `AIBuilder`) | — |
 | `@aidex/observability` | 06, 15 | — |
 | `@aidex/engines` | 14, 19 | — |
 | `@aidex/core` | 03, 04, 05, 07, 08, 09, 10, 11, 12, 15, 19 (wherever `Provider` is imported as a type, or the raw kernel is used) | — |
@@ -108,12 +113,16 @@ example, and why.
 | `@aidex/mcp` | 18, 19 | — |
 | `@aidex/mcp-aidex` | 19 | — |
 | `@aidex/cli` | 20 | — |
-| `@aidex/connections` | 21, 22 | — |
-| `@aidex/ai-control` | 21 | — |
-| `@aidex/admin` | 21 | — |
+| `@aidex/connections` | 21, 22, 23, 24 | — |
+| `@aidex/ai-control` | 21, 23, 24 | — |
+| `@aidex/admin` | 21, 23, 24 | — |
 | `@aidex/admin-react` | 21 | — |
-| `@aidex/admin-angular` | none | Angular binding for `@aidex/admin`, same shape as `@aidex/admin-react` — no dedicated example yet |
-| `@aidex/admin-vue` | none | Vue binding for `@aidex/admin`, same shape as `@aidex/admin-react` — no dedicated example yet |
+| `@aidex/admin-angular` | 23 | — |
+| `@aidex/admin-vue` | 24 | — |
+| `@aidex/admin-elements` | 23, 24 | — |
+| `@aidex/admin-theme` | 23, 24 | — |
+| `@aidex/gateway` | 25 | — |
+| `@aidex/guardrails` | 25 | — |
 
 ## Design notes
 

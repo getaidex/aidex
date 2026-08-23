@@ -14,13 +14,13 @@ rewriting the AI stack each time.
 
 ## Status
 
-`1.0.1`, published to npm under the `@aidex` scope. The
+`1.1.0`, published to npm under the `@aidex` scope. The
 kernel (`@aidex/core`) is frozen and stable: public API, lifecycle, and type
 contracts are implemented and tested. Every other package listed below is
 real, tested, working code — not a roadmap item — and the platform as a
 whole is now stable, with semantic versioning governing all future changes.
 See [`docs/roadmap/roadmap.md`](docs/roadmap/roadmap.md) for what's next and
-[`CHANGELOG.md`](CHANGELOG.md) for what shipped in `1.0.1`.
+[`CHANGELOG.md`](CHANGELOG.md) for what shipped in `1.1.0`.
 
 ## Installation
 
@@ -122,28 +122,73 @@ for the full API.
 
 ## AI Control Center
 
-A full admin UI, in two implementations, over the same `AdminController`
-composition layer ([`@aidex/admin`](packages/admin)):
+A full admin UI for everything an Aidex application already tracks at
+runtime, over one framework-agnostic composition layer,
+[`@aidex/admin`](packages/admin). Nothing in the Control Center keeps a
+second copy of your application's state — every read and command goes
+straight through the same `ConnectionManager`/`AIFeatureControl`/
+`ObservabilityBus` instances your application already constructed.
 
-- **Eight sections** — Overview, Executions, Routing, Guardrails,
-  Connections, Providers, AI Control, and Observability, behind one sidebar
-  navigation shell.
-- **Execution Inspector** — a detail panel for one execution's overview,
-  metadata, error, Gateway routing decision, and guardrail-denial data,
-  reachable from Overview, Executions, Routing, and Guardrails alike.
-- **[`@aidex/admin-elements`](packages/admin-elements)** — a
-  framework-independent Web Components implementation.
-- **[`@aidex/admin-react`](packages/admin-react)** — the same shell as real
-  React components.
-- **[`@aidex/admin-angular`](packages/admin-angular)** /
-  **[`@aidex/admin-vue`](packages/admin-vue)** — thin adapters hosting the
-  Web Components shell inside an Angular/Vue application.
-- **[`@aidex/admin-theme`](packages/admin-theme)** — the shared design-token
-  foundation (light/dark/system) both UI implementations style themselves
-  through.
+**What you can manage through it:**
 
-See [`packages/admin-elements`](packages/admin-elements)/[`packages/admin-react`](packages/admin-react)
-for usage.
+- **Connections** — enable, disable, register, and inspect provider
+  connections.
+- **AI Control** — a global AI enabled/disabled switch, plus per-feature
+  overrides, toggled live.
+- **Providers** — each connection's discovered capabilities (modalities,
+  tool-calling, structured output, Gateway routing support).
+- **Executions** — recent requests, requested-vs-actual model/provider,
+  tokens, cost, duration, and success/error, with an Execution Inspector
+  for any single execution's full detail.
+- **Routing** — for executions that went through `@aidex/gateway`, the
+  candidates considered, the ordered retry/fallback attempt sequence, and
+  which candidate was ultimately selected.
+- **Guardrails** — every observed guardrail denial (stage and a structural
+  code, never the guardrail's own free-form reason).
+- **Observability** — an operational summary: tokens, cost, error count,
+  execution count, last activity.
+- **Overview** — operational metric cards, including a derived health
+  badge summarizing connection/provider state, plus recent executions.
+
+These are the eight sections behind the Control Center's sidebar
+navigation, plus a shared Execution Inspector reachable from several of
+them.
+
+**Package responsibilities:**
+
+| Package | Responsibility |
+|---|---|
+| [`@aidex/admin`](packages/admin) | Framework-agnostic `AdminController` — the data/composition layer every UI below renders. Owns no state of its own. |
+| [`@aidex/admin-elements`](packages/admin-elements) | Native Web Components — `<aidex-control-center>` and its sections, usable from any framework or vanilla JS. |
+| [`@aidex/admin-react`](packages/admin-react) | The same shell and sections as real React components, plus a `useAdmin(controller)` hook. |
+| [`@aidex/admin-angular`](packages/admin-angular) | An `AdminService` (Angular `Signal`) wrapping `AdminController`; hosts the `admin-elements` Web Components shell rather than reimplementing it. |
+| [`@aidex/admin-vue`](packages/admin-vue) | A `useAdmin(controller)` composable (Vue `ref`) wrapping `AdminController`; hosts the `admin-elements` shell the same way. |
+| [`@aidex/admin-theme`](packages/admin-theme) | The shared CSS custom-property design tokens (light/dark/system) every implementation above styles itself through. |
+
+See [`packages/admin`](packages/admin) for the full `AdminController` API.
+
+## Getting Started with the AI Control Center
+
+Add it to an existing frontend project with one command:
+
+```sh
+npx getaidex init
+```
+
+It detects your framework (React, Angular, Vue, or Web Components),
+recommends the matching `@aidex/admin-*` integration package, and shows
+the exact `package.json` change before making it — nothing is installed
+without your explicit confirmation, and `getaidex` never runs your package
+manager for you.
+
+```
+1. npx getaidex init   — detect your framework, preview the change
+2. Confirm (y/N)       — package.json is updated only on an explicit "yes"
+3. Run the printed install command — pnpm/npm/yarn/bun, detected from your lockfile
+4. Render the Control Center — see the recommended package's own README for usage
+```
+
+See [`packages/getaidex`](packages/getaidex) for the full command reference.
 
 ## Architecture
 

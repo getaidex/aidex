@@ -1,6 +1,6 @@
 {
   "name": "@aidex/admin-vue",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Aidex Admin Vue adapter — a useAdmin(controller) composable wrapping @aidex/admin's AdminController in a Vue ref. No business logic, no UI components; Vue is the entire concern this package owns.",
   "keywords": [
     "ai",

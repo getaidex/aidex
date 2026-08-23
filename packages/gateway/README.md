@@ -3,11 +3,11 @@
 ## Installation
 
 ```sh
-pnpm add @aidex/gateway
+pnpm add @aidex/gateway @aidex/catalog @aidex/providers @aidex/guardrails
 ```
 
 ```sh
-npm install @aidex/gateway
+npm install @aidex/gateway @aidex/catalog @aidex/providers @aidex/guardrails
 ```
 
 Aidex Gateway 1.1's cross-provider selection/routing, retry/fallback

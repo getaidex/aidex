@@ -1,6 +1,6 @@
 {
   "name": "@aidex/gateway",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Aidex Gateway — cross-provider selection/routing, retry/fallback execution, and optional @aidex/guardrails wiring, built on @aidex/catalog's ModelCatalog and @aidex/providers' ProviderError hierarchy. No connection resolution — callers supply how a candidate becomes a live Provider (see the package's own README/architecture docs for the layer boundary).",
   "keywords": [
     "ai",

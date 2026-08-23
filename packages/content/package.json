@@ -1,6 +1,6 @@
 {
   "name": "@aidex/content",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Aidex Content — an Aidex Feature Pack: engine identifiers and typed request/response contracts for content generation and editing (generate, rewrite, expand, shorten, translate, summarize, tone, SEO, blog, email, social, product descriptions, headlines, taglines).",
   "keywords": [
     "ai",

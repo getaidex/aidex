@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Follow-up work after 1.1.0's publish. `getaidex` has since been published
+separately as `getaidex@1.1.0` (its own unscoped npm package, distinct from
+the `@aidex/*` scoped `1.1.0` package set) — the entry below documents what
+it does, not a pending release.
+
+### Added
+
+- `getaidex` (new, unscoped package): the official Aidex project
+  initializer, run via `npx getaidex init`. Detects the current project's
+  frontend framework (React, Angular, Vue, or Web Components via `lit`)
+  from `package.json`, recommends the matching `@aidex/admin-*` + `@aidex/admin-theme`
+  integration, and previews the exact `package.json` change before making
+  it. Requires explicit `y`/`yes` confirmation — Enter, any other input, or
+  Ctrl+C all leave `package.json` untouched. On confirmation, adds only the
+  packages not already installed, preserves every existing field/value/key
+  order, and never adds `@aidex/admin` directly (every adapter already
+  depends on it). Detects the project's package manager from its lockfile
+  (`pnpm`/`npm`/`yarn`/`bun`) and prints the install command — it never
+  runs one itself. Safe to rerun: once everything recommended is already
+  installed, it reports that Aidex is already configured and makes no
+  further changes. Deliberately not `npx aidex init` — that unscoped npm
+  name belongs to an unrelated package.
+
 ## [1.1.0] - 2026-08-22
 
 Aidex 1.1.0 = Gateway 1.1 + AI Control Center — two workstreams built

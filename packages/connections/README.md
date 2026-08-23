@@ -3,11 +3,11 @@
 ## Installation
 
 ```sh
-pnpm add @aidex/connections
+pnpm add @aidex/connections @aidex/providers
 ```
 
 ```sh
-npm install @aidex/connections
+npm install @aidex/connections @aidex/providers
 ```
 
 A framework-agnostic manager for named AI-provider **connection**
@@ -34,9 +34,10 @@ only, composed by the application, never imported by `@aidex/core` itself.
 
 - **`manager/ConnectionManager`** — `register()`, `get()`, `list()`, `has()`,
   `update()`, `remove()`, `enable()`, `disable()`, `registerProviderFactory()`,
-  `resolve()`. Duplicate registrations throw `@aidex/core`'s own
-  `DuplicateRegistrationError` (reused, not reimplemented) — mirrors
-  `EngineRegistry`'s own convention for the same case.
+  `resolve()`, plus the optional store-backed `load()`/`persist()`/
+  `persistRemoval()` — see "Persistence" below. Duplicate registrations throw
+  `@aidex/core`'s own `DuplicateRegistrationError` (reused, not reimplemented)
+  — mirrors `EngineRegistry`'s own convention for the same case.
 - **`types/Connection`** — what `get()`/`list()` return: `{ id, providerType,
   enabled, metadata? }`. Deliberately has **no `config` field** — see
   Secrets below.
@@ -51,6 +52,12 @@ only, composed by the application, never imported by `@aidex/core` itself.
   extending `@aidex/core`'s `AidexError` and accepting an optional trailing
   `executionId` so an operation inside an `Aidex.execute()` flow can
   correlate its error with the rest of that execution.
+- **`store/ConnectionStore`** — the pluggable, async persistence-backend
+  interface (`get()`/`list()`/`save()`/`remove()`) a `ConnectionManager` can
+  optionally be configured with. `InMemoryConnectionStore` is the only
+  implementation this package ships — process-local, no real persistence —
+  for testing store injection end to end and as the shape a real
+  Firestore/Redis/Postgres-backed store should match.
 
 ## Secrets
 
@@ -82,6 +89,45 @@ const provider = manager.resolve('primary');
 // Hand `provider` to AIBuilder/Aidex exactly as any other Provider:
 // new AIBuilder().provider(provider).build();
 ```
+
+## Persistence (optional)
+
+`ConnectionManager` is still fully synchronous and in-memory-only by
+default (see "Secrets" above) — persistence is opt-in, and every existing
+method behaves identically whether or not it's configured:
+
+```ts
+import { ConnectionManager, InMemoryConnectionStore } from '@aidex/connections';
+
+const store = new InMemoryConnectionStore();
+const manager = new ConnectionManager({ store });
+
+manager.register({ id: 'primary', providerType: 'gemini', config: { apiKey: '...' } });
+await manager.persist('primary'); // writes the current in-memory state to the store
+
+// Elsewhere — a fresh manager sharing the same store:
+const manager2 = new ConnectionManager({ store });
+await manager2.load(); // hydrates in-memory state FROM the store
+manager2.get('primary'); // { id: 'primary', providerType: 'gemini', enabled: true, metadata: undefined }
+```
+
+- **`load()`** hydrates in-memory state from the store, overwriting any
+  existing entry with the same id — the store is authoritative for a
+  `load()`. A no-op (resolves immediately) when no store is configured.
+- **`persist(id)`** writes the current in-memory state for `id` to the
+  store. Always validates `id` is registered first (throws
+  `ConnectionNotFoundError` otherwise, regardless of whether a store
+  exists) — a no-op after that check when no store is configured.
+- **`persistRemoval(id)`** removes `id` from the store only — it does
+  **not** touch in-memory state; pair it with the existing synchronous
+  `remove()` for that. Resolves `false` when no store is configured.
+- **Nothing is automatic.** `register()`/`update()`/`enable()`/`disable()`/
+  `remove()` never touch the store themselves — an application decides
+  when to call `persist()`/`persistRemoval()`, and whether to call
+  `load()` at startup.
+- **`InMemoryConnectionStore` is process-local — it does not survive a
+  restart.** A concrete persistent implementation (Firestore, Redis,
+  Postgres, ...) is application code; this package does not ship one.
 
 ## Dependency direction
 

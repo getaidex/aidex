@@ -39,13 +39,21 @@
     "mcp-engine-bridge": "node dist/19-mcp-engine-bridge/index.js",
     "build-a-cli": "node dist/20-build-a-cli/index.js",
     "connection-manager-providers": "node dist/22-connection-manager-providers/index.js",
-    "admin-panel": "node dist/21-admin-panel/index.js"
+    "admin-panel": "node dist/21-admin-panel/index.js",
+    "admin-panel-angular": "node dist/23-admin-panel-angular/index.js",
+    "admin-panel-vue": "node dist/24-admin-panel-vue/index.js",
+    "gateway-routing": "node dist/25-gateway-routing/index.js"
   },
   "dependencies": {
     "@aidex/adapters": "workspace:*",
     "@aidex/admin": "workspace:*",
+    "@aidex/admin-angular": "workspace:*",
+    "@aidex/admin-elements": "workspace:*",
     "@aidex/admin-react": "workspace:*",
+    "@aidex/admin-theme": "workspace:*",
+    "@aidex/admin-vue": "workspace:*",
     "@aidex/ai-control": "workspace:*",
+    "@aidex/catalog": "workspace:*",
     "@aidex/cli": "workspace:*",
     "@aidex/connections": "workspace:*",
     "@aidex/core": "workspace:*",
@@ -53,6 +61,8 @@
     "@aidex/document": "workspace:*",
     "@aidex/engines": "workspace:*",
     "@aidex/evaluation": "workspace:*",
+    "@aidex/gateway": "workspace:*",
+    "@aidex/guardrails": "workspace:*",
     "@aidex/marketing": "workspace:*",
     "@aidex/mcp": "workspace:*",
     "@aidex/mcp-aidex": "workspace:*",
@@ -65,8 +75,10 @@
     "@aidex/strategies": "workspace:*",
     "@aidex/tools": "workspace:*",
     "@aidex/workflow": "workspace:*",
+    "@angular/core": "21.2.19",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "vue": "^3.5.0"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "6.9.1",

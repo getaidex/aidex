@@ -1,6 +1,6 @@
 {
   "name": "@aidex/admin",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Aidex Admin — framework-agnostic composition layer over @aidex/connections, @aidex/ai-control, and @aidex/observability. Owns no state itself; powers the AI Control Center UI shipped as @aidex/admin-elements, @aidex/admin-react, @aidex/admin-angular, and @aidex/admin-vue.",
   "keywords": [
     "ai",

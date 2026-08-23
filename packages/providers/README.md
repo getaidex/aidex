@@ -90,7 +90,9 @@ This is deliberately a foundation, not an autonomous agent runtime.
 
 `toToolDeclarations(tools)` / `resolveToolCalls(registry, toolCalls)` —
 the registry-integration half of that round trip, bridging
-`@aidex/tools`' `Tool`/`ToolRegistry` to this package's wire-level types:
+`@aidex/tools`' `Tool`/`ToolRegistry` to this package's wire-level types.
+This integration requires `@aidex/tools` as a direct dependency
+(`pnpm add @aidex/tools`) — it's not pulled in by `@aidex/providers` itself:
 
 ```ts
 import { ToolRegistry } from '@aidex/tools';

@@ -31,6 +31,13 @@
     { "path": "../packages/connections" },
     { "path": "../packages/ai-control" },
     { "path": "../packages/admin" },
-    { "path": "../packages/admin-react" }
+    { "path": "../packages/admin-react" },
+    { "path": "../packages/admin-angular" },
+    { "path": "../packages/admin-vue" },
+    { "path": "../packages/admin-elements" },
+    { "path": "../packages/admin-theme" },
+    { "path": "../packages/catalog" },
+    { "path": "../packages/gateway" },
+    { "path": "../packages/guardrails" }
   ]
 }

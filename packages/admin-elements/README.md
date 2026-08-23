@@ -3,11 +3,11 @@
 ## Installation
 
 ```sh
-pnpm add @aidex/admin-elements
+pnpm add @aidex/admin-elements @aidex/admin @aidex/admin-theme @aidex/connections @aidex/ai-control @aidex/observability
 ```
 
 ```sh
-npm install @aidex/admin-elements
+npm install @aidex/admin-elements @aidex/admin @aidex/admin-theme @aidex/connections @aidex/ai-control @aidex/observability
 ```
 
 Universal, framework-independent Admin UI: 17 native [Custom

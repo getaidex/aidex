@@ -108,12 +108,27 @@ importers:
       '@aidex/admin':
         specifier: workspace:*
         version: link:../packages/admin
+      '@aidex/admin-angular':
+        specifier: workspace:*
+        version: link:../packages/admin-angular
+      '@aidex/admin-elements':
+        specifier: workspace:*
+        version: link:../packages/admin-elements
       '@aidex/admin-react':
         specifier: workspace:*
         version: link:../packages/admin-react
+      '@aidex/admin-theme':
+        specifier: workspace:*
+        version: link:../packages/admin-theme
+      '@aidex/admin-vue':
+        specifier: workspace:*
+        version: link:../packages/admin-vue
       '@aidex/ai-control':
         specifier: workspace:*
         version: link:../packages/ai-control
+      '@aidex/catalog':
+        specifier: workspace:*
+        version: link:../packages/catalog
       '@aidex/cli':
         specifier: workspace:*
         version: link:../packages/cli
@@ -135,6 +150,12 @@ importers:
       '@aidex/evaluation':
         specifier: workspace:*
         version: link:../packages/evaluation
+      '@aidex/gateway':
+        specifier: workspace:*
+        version: link:../packages/gateway
+      '@aidex/guardrails':
+        specifier: workspace:*
+        version: link:../packages/guardrails
       '@aidex/marketing':
         specifier: workspace:*
         version: link:../packages/marketing
@@ -171,12 +192,18 @@ importers:
       '@aidex/workflow':
         specifier: workspace:*
         version: link:../packages/workflow
+      '@angular/core':
+        specifier: 21.2.19
+        version: 21.2.19(@angular/compiler@21.2.19)(rxjs@7.8.2)
       react:
         specifier: ^19.0.0
         version: 19.2.8
       react-dom:
         specifier: ^19.0.0
         version: 19.2.8(react@19.2.8)
+      vue:
+        specifier: ^3.5.0
+        version: 3.5.41(typescript@5.9.3)
     devDependencies:
       '@testing-library/jest-dom':
         specifier: 6.9.1
@@ -504,6 +531,8 @@ importers:
       '@aidex/providers':
         specifier: workspace:*
         version: link:../providers
+
+  packages/getaidex: {}
 
   packages/guardrails:
     dependencies:

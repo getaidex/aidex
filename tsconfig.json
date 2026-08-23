@@ -27,6 +27,7 @@
     { "path": "packages/strategies" },
     { "path": "packages/adapters" },
     { "path": "packages/cli" },
+    { "path": "packages/getaidex" },
     { "path": "packages/plugins" },
     { "path": "packages/observability" },
     { "path": "packages/workflow" },

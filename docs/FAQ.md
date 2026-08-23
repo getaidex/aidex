@@ -12,9 +12,10 @@ adapters, and a CLI.
 
 ## Is Aidex production-ready?
 
-Not yet. The kernel is stable and every package listed in the README is
-real, tested code — not a roadmap item — but the platform is pre-1.0 and its
-APIs may still change before a `1.0.0` release. See [Status](../README.md#status)
+Yes. Aidex is `1.1.0`, published to npm. The kernel (`@aidex/core`) is
+frozen and stable, and every package listed in the README is real, tested
+code — not a roadmap item. The platform as a whole is stable, with semantic
+versioning governing all future changes. See [Status](../README.md#status)
 and the [roadmap](roadmap/roadmap.md).
 
 ## Why not just use LangChain / LlamaIndex / the Vercel AI SDK?

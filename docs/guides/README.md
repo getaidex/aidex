@@ -14,6 +14,13 @@ architecture docs as background and focus on what to actually do.
 - [`platform-adoption.md`](platform-adoption.md) — the general pattern for
   adopting Aidex inside an application that already has AI functionality
   calling a vendor SDK directly, without a rewrite.
+- [`gateway-usage.md`](gateway-usage.md) — wiring `@aidex/gateway`'s
+  routing, retry, fallback, guardrails, and correlated observability
+  together in a real application.
+- [`ai-control-center-setup.md`](ai-control-center-setup.md) — the full
+  chain from your application's existing connection/AI-control/
+  observability state to a rendered AI Control Center, for React,
+  Angular, Vue, and Web Components.
 
 These are practical integration guides: each one walks through a concrete
 task — integrating a provider, adopting Aidex in an existing application —

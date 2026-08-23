@@ -3,11 +3,11 @@
 ## Installation
 
 ```sh
-pnpm add @aidex/admin-angular @aidex/admin @angular/core
+pnpm add @aidex/admin-angular @aidex/admin @aidex/admin-theme @aidex/connections @aidex/ai-control @aidex/observability @angular/core
 ```
 
 ```sh
-npm install @aidex/admin-angular @aidex/admin @angular/core
+npm install @aidex/admin-angular @aidex/admin @aidex/admin-theme @aidex/connections @aidex/ai-control @aidex/observability @angular/core
 ```
 
 An `AdminService` wrapping `@aidex/admin`'s `AdminController` in an Angular
