@@ -128,3 +128,10 @@ dashboard some existing consumer may already depend on.
   `@aidex/admin-theme/tokens.css` once, globally, in the host application —
   see that package's README for the light/dark/system model. Omitting it
   still renders correctly, using each rule's own literal fallback value.
+- **Three exceptions have no fallback value: icon sizing and the two
+  control-height tokens** (`--aidex-icon-size`, `--aidex-control-height-md`,
+  `--aidex-control-height-sm`). These don't degrade gracefully like every
+  other token in this package — omitting the `tokens.css` import leaves
+  every icon's `<svg>` with no numeric `width`/`height`, so it renders at
+  the browser's default replaced-element size (roughly 150–300px) instead
+  of its intended size, and the two `min-height` rules simply collapse.

@@ -39,6 +39,9 @@ const EXTRA_STYLE = `
     height: 20px;
     margin: var(--aidex-space-1, 4px) 0;
   }
+  .aidex-sparkline polyline {
+    stroke: var(--aidex-accent, #4f46e5);
+  }
 `;
 
 const HEALTH_PRESENTATION: Record<
@@ -98,14 +101,19 @@ function sparkline(values: readonly number[]): SVGSVGElement | undefined {
 
   const points = values
     .map((v, i) => {
-      const x = (i / (values.length - 1)) * width;
+      const x = pad + (i / (values.length - 1)) * (width - pad * 2);
       const y = max === min ? height / 2 : height - pad - ((v - min) / (max - min)) * (height - pad * 2);
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(' ');
 
-  const svg = svgEl('svg', { class: 'aidex-sparkline', viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
-  svg.append(svgEl('polyline', { points, fill: 'none', stroke: 'var(--aidex-accent, #4f46e5)', 'stroke-width': '1.5' }));
+  const svg = svgEl('svg', {
+    class: 'aidex-sparkline',
+    viewBox: `0 0 ${width} ${height}`,
+    preserveAspectRatio: 'none',
+    'aria-hidden': 'true',
+  });
+  svg.append(svgEl('polyline', { points, fill: 'none', 'stroke-width': '1.5' }));
   return svg;
 }
 
@@ -118,7 +126,7 @@ function executionsCard(executions: readonly ExecutionRecord[]): HTMLDivElement 
   const points = sparklinePoints(executions);
   const spark = sparkline(points);
   const children = spark ? [value, spark] : [value];
-  return metricCard('Executions', children, 'Recently observed — not lifetime volume');
+  return metricCard('Executions', children, 'Recently observed — not lifetime volume. Line shows tokens per execution.');
 }
 
 function errorsCard(errorCount: number): HTMLDivElement {

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { icon } from './icons.js';
+import { icon, ICON_NAMES } from './icons.js';
 
-const ICON_NAMES = [
+const EXPECTED_NAMES = [
   'layout-dashboard',
   'activity',
   'route',
@@ -18,7 +18,7 @@ const ICON_NAMES = [
 // One shape-count per icon, transcribed from the verified lucide-static@1.33.0
 // source in docs/superpowers/specs/2026-08-23-admin-elements-shell-redesign-design.md §1 —
 // catches a transcription error (a dropped or duplicated <path>/<rect>/<circle>/<line>).
-const EXPECTED_SHAPE_COUNT: Record<(typeof ICON_NAMES)[number], number> = {
+const EXPECTED_SHAPE_COUNT: Record<(typeof EXPECTED_NAMES)[number], number> = {
   'layout-dashboard': 4,
   activity: 1,
   route: 3,
@@ -33,6 +33,10 @@ const EXPECTED_SHAPE_COUNT: Record<(typeof ICON_NAMES)[number], number> = {
 
 describe('icons', () => {
   it('exports exactly the 10 approved icon names, no more, no fewer', () => {
+    expect([...ICON_NAMES].sort()).toEqual([...EXPECTED_NAMES].sort());
+  });
+
+  it('every approved icon name renders without throwing', () => {
     for (const name of ICON_NAMES) {
       expect(() => icon(name)).not.toThrow();
     }

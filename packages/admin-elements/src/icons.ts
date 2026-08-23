@@ -89,6 +89,9 @@ const ICONS: Record<IconName, readonly IconShape[]> = {
   x: [{ tag: 'path', attrs: { d: 'M18 6 6 18' } }, { tag: 'path', attrs: { d: 'm6 6 12 12' } }],
 };
 
+/** The authoritative list of every icon this module actually defines — derived from `ICONS`, not maintained by hand, so it can never drift from the record above. */
+export const ICON_NAMES: readonly IconName[] = Object.keys(ICONS) as IconName[];
+
 /**
  * Sized via the Phase A `--aidex-icon-size` token (SVG `width`/`height`
  * presentation attributes do not accept `var()`; the `style` attribute
@@ -107,6 +110,11 @@ export function icon(name: IconName, options: { decorative?: boolean } = {}): SV
     'stroke-width': '2',
     'stroke-linecap': 'round',
     'stroke-linejoin': 'round',
+    // Deliberately no pixel fallback (see this package's README: tokens.css
+    // is a required global import). Unlike min-height, this one fails loudly
+    // if skipped — a viewBox-only <svg> with no numeric width/height falls
+    // back to the browser's default replaced-element size (~150-300px), not
+    // a graceful "just unstyled" state.
     style: 'width: var(--aidex-icon-size); height: var(--aidex-icon-size);',
   });
   if (decorative) {

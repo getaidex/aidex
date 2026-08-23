@@ -23,8 +23,10 @@ const EXTRA_STYLE = `
     display: inline-flex;
     align-items: center;
     gap: var(--aidex-space-1, 4px);
-    /* No fallback on this one — @aidex/admin-theme is a direct dependency
-       and this is a Phase A token, guaranteed present. */
+    /* No fallback on this one — @aidex/admin-theme's tokens.css is a
+       documented, required global import for any consumer of this package
+       (see this package's README), not merely a graceful-degradation
+       convenience. */
     min-height: var(--aidex-control-height-sm);
   }
 `;
