@@ -286,6 +286,15 @@ describe('<aidex-overview>', () => {
     const points = polyline?.getAttribute('points')?.trim().split(' ') ?? [];
     expect(points.length).toBe(10); // capped at 10, not all 12
 
+    const yCoordinates = points.map((p) => Number(p.split(',')[1]));
+    for (let i = 1; i < yCoordinates.length; i++) {
+      expect(yCoordinates[i]).toBeLessThan(yCoordinates[i - 1]);
+    }
+    // The lowest value kept (exec-3, totalTokens=30) is the highest y (bottom);
+    // the highest value kept (exec-12, totalTokens=120) is the lowest y (top).
+    expect(yCoordinates[0]).toBeCloseTo(18, 0); // near the bottom (height - pad = 18)
+    expect(yCoordinates[yCoordinates.length - 1]).toBeCloseTo(2, 0); // near the top (pad = 2)
+
     element.remove();
   });
 
