@@ -42,6 +42,25 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 }
 
 /**
+ * `el()`'s SVG counterpart — `document.createElement` cannot build SVG
+ * elements (`<svg>`, `<path>`, `<polyline>`, ...); they require
+ * `document.createElementNS`. Attribute-only: this codebase's two SVG
+ * consumers (icons.ts's static icon geometry, AidexOverviewElement's
+ * sparkline) are both attribute-driven leaf/near-leaf nodes with no text
+ * content and no click handlers, so `el()`'s `text`/`onClick` options have
+ * no SVG equivalent here.
+ */
+export function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, attrs?: Record<string, string>): SVGElementTagNameMap[K] {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag) as SVGElementTagNameMap[K];
+  if (attrs) {
+    for (const [name, value] of Object.entries(attrs)) {
+      node.setAttribute(name, value);
+    }
+  }
+  return node;
+}
+
+/**
  * The base stylesheet every element's shadow root gets. Every color/
  * spacing/typography/radius/shadow value below is a `var(--aidex-*, ...)`
  * reference into @aidex/admin-theme's token contract — this file never
