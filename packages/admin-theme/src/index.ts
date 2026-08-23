@@ -70,9 +70,14 @@ export const ADMIN_THEME_TOKENS = [
   '--aidex-radius-md',
   '--aidex-radius-lg',
   '--aidex-border-width',
+  // Icons & controls
+  '--aidex-icon-size',
+  '--aidex-control-height-sm',
+  '--aidex-control-height-md',
   // Elevation
   '--aidex-shadow-sm',
   '--aidex-shadow-md',
+  '--aidex-shadow-lg',
   // Overlay
   '--aidex-scrim',
 ] as const;

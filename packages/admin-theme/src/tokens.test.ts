@@ -69,8 +69,12 @@ const STRUCTURAL_TOKENS = new Set([
   '--aidex-radius-md',
   '--aidex-radius-lg',
   '--aidex-border-width',
+  '--aidex-icon-size',
+  '--aidex-control-height-sm',
+  '--aidex-control-height-md',
   '--aidex-shadow-sm',
   '--aidex-shadow-md',
+  '--aidex-shadow-lg',
   '--aidex-scrim',
 ]);
 

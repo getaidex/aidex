@@ -106,13 +106,24 @@
   --aidex-radius-lg: 12px;
   --aidex-border-width: 1px;
 
-  /* --- Elevation (kept deliberately restrained — two steps only; dark
-     mode below reuses the same values rather than adding more, since
-     dark-mode elevation in this system is carried by
+  /* --- Icons & controls ---------------------------------------------
+     --aidex-icon-size is the standard/default size for an inline UI
+     icon — not a claim that every icon anywhere must be exactly this
+     size; a genuinely distinct size (e.g. a larger icon in an empty
+     state) is a later-phase, deliberate addition, not a violation of
+     this one. -------------------------------------------------------- */
+  --aidex-icon-size: 16px;
+  --aidex-control-height-sm: 28px;
+  --aidex-control-height-md: 36px;
+
+  /* --- Elevation (kept deliberately restrained — three steps only;
+     dark mode below reuses the same values rather than adding more,
+     since dark-mode elevation in this system is carried by
      --aidex-surface-elevated vs --aidex-surface, not by heavier
      shadows) ----------------------------------------------------------- */
   --aidex-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
   --aidex-shadow-md: 0 4px 12px rgb(0 0 0 / 0.08);
+  --aidex-shadow-lg: 0 8px 24px rgb(0 0 0 / 0.12);
 
   /* --- Overlay scrim (theme-invariant, like spacing/radius/shadow above:
      a modal/drawer backdrop is a fixed compositing effect that dims
