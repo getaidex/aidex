@@ -96,7 +96,8 @@ use it:
 | Typography | `--aidex-font-sans`, `--aidex-font-mono`, `--aidex-font-size-sm`/`-base`/`-lg`, `--aidex-line-height-base` |
 | Spacing (4px base unit) | `--aidex-space-1` through `--aidex-space-6` |
 | Radius / border width | `--aidex-radius-sm`/`-md`/`-lg`, `--aidex-border-width` |
-| Elevation | `--aidex-shadow-sm`, `--aidex-shadow-md` |
+| Icons & controls | `--aidex-icon-size`, `--aidex-control-height-sm`/`-md` |
+| Elevation | `--aidex-shadow-sm`, `--aidex-shadow-md`, `--aidex-shadow-lg` |
 | Overlay | `--aidex-scrim` (theme-invariant — a backdrop dim reads correctly over either theme) |
 
 Semantic-state tokens are deliberately never the only signal a status uses in
@@ -107,7 +108,7 @@ with a text label, not color alone.
 
 - **Restrained by design, not by oversight.** The typography scale stops at
   three sizes (`sm`/`base`/`lg`); the spacing scale is a single 4px-based
-  progression; elevation is two steps. Consuming packages have evaluated
+  progression; elevation is three steps. Consuming packages have evaluated
   whether a gap is genuine before proposing a new token — see
   `@aidex/admin-react`'s and `@aidex/admin-elements`' own typography
   evaluation notes.
