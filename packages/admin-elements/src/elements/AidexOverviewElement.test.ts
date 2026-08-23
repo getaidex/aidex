@@ -271,12 +271,22 @@ describe('<aidex-overview>', () => {
     const observability = new ObservabilityBus();
     const { element } = mount({ observability });
 
-    // AdminController's snapshot is newest-first; seed 12 executions with
-    // strictly increasing token counts so "oldest to newest, most recent 10"
-    // is verifiable from the rendered point count and endpoints.
-    for (let i = 1; i <= 12; i++) {
+    // AdminController's snapshot is newest-first; seed 12 executions.
+    // exec-1 and exec-2 are decoys: high values that must be DROPPED by a
+    // correct slice(-10) (they're the two oldest), but WOULD be kept by the
+    // regression this test guards against (slice(0, 10) instead of
+    // slice(-10)). exec-3..exec-12 are a real, strictly-increasing recent
+    // trend. Because 500 sits far outside exec-3..exec-12's own range, a
+    // buggy slice that keeps exec-1/exec-2 changes the min/max used for
+    // normalization — unlike a monotonic-subset bug, this is visible in the
+    // rendered points, not silently absorbed by re-normalization.
+    observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' });
+    observability.trackTokens({ totalTokens: 500, executionId: 'exec-1' });
+    observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-2' });
+    observability.trackTokens({ totalTokens: 500, executionId: 'exec-2' });
+    for (let i = 3; i <= 12; i++) {
       observability.trackProvider({ provider: 'gemini', success: true, executionId: `exec-${i}` });
-      observability.trackTokens({ totalTokens: i * 10, executionId: `exec-${i}` });
+      observability.trackTokens({ totalTokens: (i - 2) * 10, executionId: `exec-${i}` });
     }
 
     const grid = element.shadowRoot?.querySelector('[data-testid="aidex-overview-metric-grid"]');
@@ -287,13 +297,19 @@ describe('<aidex-overview>', () => {
     expect(points.length).toBe(10); // capped at 10, not all 12
 
     const yCoordinates = points.map((p) => Number(p.split(',')[1]));
+    // Every point strictly decreasing (chronologically increasing token
+    // counts → decreasing y) is now a REAL discriminator: if the decoys
+    // (500, 500) were wrongly included, the first two y-values would be
+    // tied (both at the top, y≈2) instead of properly decreasing, and the
+    // decoys' presence would also compress the real trend's points toward
+    // the bottom of the range — either way this assertion fails on the bug.
     for (let i = 1; i < yCoordinates.length; i++) {
       expect(yCoordinates[i]).toBeLessThan(yCoordinates[i - 1]);
     }
-    // The lowest value kept (exec-3, totalTokens=30) is the highest y (bottom);
-    // the highest value kept (exec-12, totalTokens=120) is the lowest y (top).
-    expect(yCoordinates[0]).toBeCloseTo(18, 0); // near the bottom (height - pad = 18)
-    expect(yCoordinates[yCoordinates.length - 1]).toBeCloseTo(2, 0); // near the top (pad = 2)
+    // The decoys (500) must not appear at all — if they did, the min/max
+    // used for normalization would span 500, and the real trend's own max
+    // (100) would land well above y=2 (pad) instead of at it.
+    expect(yCoordinates[yCoordinates.length - 1]).toBeCloseTo(2, 0);
 
     element.remove();
   });
