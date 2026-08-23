@@ -60,6 +60,27 @@ describe('<aidex-control-center>', () => {
     expect(executionsButton?.getAttribute('aria-current')).toBeNull();
   });
 
+  it('each of the 8 nav items renders exactly one decorative icon before its label text', () => {
+    const { element } = mount();
+    const sections = [
+      'overview',
+      'executions',
+      'routing',
+      'guardrails',
+      'connections',
+      'providers',
+      'ai-control',
+      'observability',
+    ];
+    for (const section of sections) {
+      const button = element.shadowRoot?.querySelector(`[data-testid="aidex-control-center-nav-${section}"]`);
+      const icons = button?.querySelectorAll('svg');
+      expect(icons?.length).toBe(1);
+      expect(icons?.[0]?.getAttribute('aria-hidden')).toBe('true');
+      expect(button?.textContent?.trim().length).toBeGreaterThan(0);
+    }
+  });
+
   it('renders the real Overview content — actual health/executions data, not fabricated', () => {
     const { element, observability } = mount();
     observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-real' });

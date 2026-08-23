@@ -1,6 +1,8 @@
 import type { AdminSnapshot } from '@aidex/admin';
 import { AidexElement } from '../AidexElement.js';
 import { el, styleSheet } from '../dom.js';
+import { icon } from '../icons.js';
+import type { IconName } from '../icons.js';
 import { AidexOverviewElement } from './AidexOverviewElement.js';
 import { AidexRecentExecutionsElement } from './AidexRecentExecutionsElement.js';
 import { AidexExecutionInspectorElement } from './AidexExecutionInspectorElement.js';
@@ -24,6 +26,7 @@ export type ControlCenterSection =
 interface NavItem {
   readonly section: ControlCenterSection;
   readonly label: string;
+  readonly icon: IconName;
 }
 interface NavGroup {
   readonly label: string | null;
@@ -32,24 +35,24 @@ interface NavGroup {
 
 /** The product's navigation information architecture. Grouping/labels chosen to match existing admin-elements terminology (Connections/Providers/AI Control/Observability already name real elements). */
 const NAV_GROUPS: readonly NavGroup[] = [
-  { label: null, items: [{ section: 'overview', label: 'Overview' }] },
+  { label: null, items: [{ section: 'overview', label: 'Overview', icon: 'layout-dashboard' }] },
   {
     label: 'Operations',
     items: [
-      { section: 'executions', label: 'Executions' },
-      { section: 'routing', label: 'Routing' },
-      { section: 'guardrails', label: 'Guardrails' },
+      { section: 'executions', label: 'Executions', icon: 'activity' },
+      { section: 'routing', label: 'Routing', icon: 'route' },
+      { section: 'guardrails', label: 'Guardrails', icon: 'shield' },
     ],
   },
   {
     label: 'Configuration',
     items: [
-      { section: 'connections', label: 'Connections' },
-      { section: 'providers', label: 'Providers' },
-      { section: 'ai-control', label: 'AI Control' },
+      { section: 'connections', label: 'Connections', icon: 'plug' },
+      { section: 'providers', label: 'Providers', icon: 'server' },
+      { section: 'ai-control', label: 'AI Control', icon: 'sliders-horizontal' },
     ],
   },
-  { label: 'Observability', items: [{ section: 'observability', label: 'Observability' }] },
+  { label: 'Observability', items: [{ section: 'observability', label: 'Observability', icon: 'eye' }] },
 ];
 
 /** Sections with a real, composed content surface. Everything else gets the honest placeholder — never a fabricated dashboard. */
@@ -107,7 +110,12 @@ const EXTRA_STYLE = `
   /* border-left reserves the accent-bar's 3px on every row (not just the
      active one) so the active state never shifts sibling rows sideways. */
   .aidex-shell-nav-item {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: var(--aidex-space-2, 8px);
+    /* No fallback on this one — @aidex/admin-theme is a direct dependency
+       and this is a Phase A token, guaranteed present. */
+    min-height: var(--aidex-control-height-md);
     width: 100%;
     text-align: left;
     margin: 0;
@@ -120,6 +128,13 @@ const EXTRA_STYLE = `
     font: inherit;
     cursor: pointer;
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .aidex-shell-nav-item svg {
+    flex: none;
+    color: var(--aidex-text-muted, #7a828e);
+  }
+  .aidex-shell-nav-item[aria-current='page'] svg {
+    color: var(--aidex-accent, #4f46e5);
   }
   .aidex-shell-nav-item:hover {
     background: var(--aidex-surface-muted, #f1f2f5);
@@ -409,13 +424,13 @@ export class AidexControlCenterElement extends AidexElement {
       for (const item of group.items) {
         const button = el('button', {
           className: 'aidex-shell-nav-item',
-          text: item.label,
           attrs: {
             type: 'button',
             'data-testid': `aidex-control-center-nav-${item.section}`,
             'data-section': item.section,
           },
         });
+        button.append(icon(item.icon), document.createTextNode(item.label));
         button.addEventListener('click', () => this.#selectSection(item.section));
         navChildren.push(button);
       }
