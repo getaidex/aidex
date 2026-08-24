@@ -95,6 +95,12 @@ export const baseStyle = `
     line-height: var(--aidex-line-height-base, 1.5);
     color: var(--aidex-text, #16181d);
   }
+  /* An ordinary author rule always beats the UA stylesheet's
+     [hidden] { display: none }, regardless of specificity — so without
+     this override, a caller (e.g. <aidex-control-center>) setting
+     .hidden = true on any aidex-* leaf element left it visibly
+     display:block in a real browser. */
+  :host([hidden]) { display: none; }
   *, *::before, *::after { box-sizing: inherit; }
 
   /* --- Typography --------------------------------------------------- */

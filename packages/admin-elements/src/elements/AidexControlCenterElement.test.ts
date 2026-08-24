@@ -676,6 +676,28 @@ describe('<aidex-control-center>', () => {
       expect(contentBlock).toContain('overflow-x: auto');
       expect(style).not.toMatch(/:host\s*\{[^}]*overflow/);
     });
+
+    /**
+     * jsdom does not resolve real CSS cascade/specificity, so it cannot
+     * observe this bug directly: `.aidex-executions-workspace { display:
+     * grid; ... }` is an ordinary author rule, and an ordinary author rule
+     * always beats the UA stylesheet's `[hidden] { display: none }` —
+     * regardless of specificity — so setting `.hidden = true` on the
+     * Overview/Executions workspace wrapper left it visibly `display:
+     * grid` in a real browser (confirmed via Playwright/Chromium), even
+     * though `.hidden` read back as `true`. Both existing jsdom tests
+     * elsewhere in this file that assert `.hidden === true` after
+     * navigating away from Overview/Executions were passing the whole
+     * time and never caught this. This test is the only thing in the
+     * suite that can guard the fix — a real-browser check that the
+     * override rule actually exists in the injected stylesheet text.
+     */
+    it('the hidden Overview/Executions workspace wrapper actually collapses — [hidden] overrides the class display:grid, not merely the DOM property', () => {
+      const { element } = mount();
+      const style = element.shadowRoot?.querySelector('style')?.textContent ?? '';
+
+      expect(style).toContain('.aidex-executions-workspace[hidden] { display: none; }');
+    });
   });
 
   it('clicking "Routing" shows the real Routing Activity element with real data', () => {

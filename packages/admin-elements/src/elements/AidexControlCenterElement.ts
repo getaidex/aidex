@@ -191,6 +191,13 @@ const EXTRA_STYLE = `
     gap: var(--aidex-space-4, 16px);
     align-items: start;
   }
+  /* An ordinary author rule always beats the UA stylesheet's
+     [hidden] { display: none }, regardless of specificity — so without
+     this override, setting .hidden = true on the Overview/Executions
+     workspace wrapper left it visibly display:grid in a real browser.
+     [hidden] combined with the class raises specificity above the bare
+     class rule above, so this correctly wins once the element is hidden. */
+  .aidex-executions-workspace[hidden] { display: none; }
   @media (min-width: 1024px) {
     .aidex-executions-workspace[data-has-selection='true'] {
       grid-template-columns: minmax(0, 1fr) 380px;
