@@ -842,6 +842,38 @@ describe('ControlCenter', () => {
     expect(screen.getByTestId('recent-executions-row-exec-live')).toBeInTheDocument();
   });
 
+  describe('navigation icons (Phase C)', () => {
+    const SECTIONS = ['overview', 'executions', 'routing', 'guardrails', 'connections', 'providers', 'ai-control', 'observability'];
+
+    it('each nav item renders exactly one icon before its label text', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      for (const section of SECTIONS) {
+        const button = screen.getByTestId(`control-center-nav-${section}`);
+        expect(button.querySelectorAll('svg')).toHaveLength(1);
+      }
+    });
+
+    it('existing nav label text-content assertions remain valid alongside the added icon', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      expect(screen.getByTestId('control-center-nav-overview')).toHaveTextContent('Overview');
+      expect(screen.getByTestId('control-center-nav-ai-control')).toHaveTextContent('AI Control');
+    });
+
+    it('every nav icon is decorative (aria-hidden), since the button label already carries the accessible name', () => {
+      const { controller } = makeController();
+      render(React.createElement(ControlCenter, { controller }));
+
+      for (const section of SECTIONS) {
+        const svg = screen.getByTestId(`control-center-nav-${section}`).querySelector('svg')!;
+        expect(svg.getAttribute('aria-hidden')).toBe('true');
+      }
+    });
+  });
+
   it('unmounts cleanly and stops updating after unmount', () => {
     const { controller, observability } = makeController();
     const { unmount } = render(React.createElement(ControlCenter, { controller }));

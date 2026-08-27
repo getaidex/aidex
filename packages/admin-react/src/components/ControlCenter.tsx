@@ -10,6 +10,8 @@ import { ConnectionsGrid } from './ConnectionsGrid.js';
 import { ProvidersGrid } from './ProvidersGrid.js';
 import { AIControlPanel } from './AIControlPanel.js';
 import { ObservabilityPanel } from './ObservabilityPanel.js';
+import { Icon } from '../icons.js';
+import type { IconName } from '../icons.js';
 
 export type ControlCenterSection =
   | 'overview'
@@ -35,6 +37,7 @@ export interface ControlCenterProps {
 interface NavItem {
   readonly section: ControlCenterSection;
   readonly label: string;
+  readonly icon: IconName;
 }
 interface NavGroup {
   readonly label: string | null;
@@ -43,24 +46,24 @@ interface NavGroup {
 
 /** Same navigation information architecture as `@aidex/admin-elements`' `<aidex-control-center>` — kept in sync deliberately, not shared, since these are independent framework packages by this repo's own architecture. */
 const NAV_GROUPS: readonly NavGroup[] = [
-  { label: null, items: [{ section: 'overview', label: 'Overview' }] },
+  { label: null, items: [{ section: 'overview', label: 'Overview', icon: 'layout-dashboard' }] },
   {
     label: 'Operations',
     items: [
-      { section: 'executions', label: 'Executions' },
-      { section: 'routing', label: 'Routing' },
-      { section: 'guardrails', label: 'Guardrails' },
+      { section: 'executions', label: 'Executions', icon: 'activity' },
+      { section: 'routing', label: 'Routing', icon: 'route' },
+      { section: 'guardrails', label: 'Guardrails', icon: 'shield' },
     ],
   },
   {
     label: 'Configuration',
     items: [
-      { section: 'connections', label: 'Connections' },
-      { section: 'providers', label: 'Providers' },
-      { section: 'ai-control', label: 'AI Control' },
+      { section: 'connections', label: 'Connections', icon: 'plug' },
+      { section: 'providers', label: 'Providers', icon: 'server' },
+      { section: 'ai-control', label: 'AI Control', icon: 'sliders-horizontal' },
     ],
   },
-  { label: 'Observability', items: [{ section: 'observability', label: 'Observability' }] },
+  { label: 'Observability', items: [{ section: 'observability', label: 'Observability', icon: 'eye' }] },
 ];
 
 const ALL_ITEMS: readonly NavItem[] = NAV_GROUPS.flatMap((group) => group.items);
@@ -328,6 +331,7 @@ export function ControlCenter({
                   aria-current={active === item.section ? 'page' : undefined}
                   onClick={() => selectSection(item.section)}
                 >
+                  <Icon name={item.icon} />
                   {item.label}
                 </button>
               ))}

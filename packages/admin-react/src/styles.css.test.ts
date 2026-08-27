@@ -24,9 +24,19 @@ describe('styles.css — token contract (Row 14K visual polish)', () => {
     expect(withoutVarCalls).not.toMatch(/rgba?\(/i);
   });
 
-  it('every var(--aidex-...) reference has an explicit literal fallback value', () => {
-    const noFallback = /var\(--aidex-[a-z0-9-]+\s*\)/.exec(styles);
-    expect(noFallback).toBeNull();
+  it(
+    'every var(--aidex-...) reference has an explicit literal fallback value, except the two Phase A control-height tokens that must not carry one (--aidex-control-height-sm/-md — see icons.tsx and this file\'s own comment header for why)',
+    () => {
+      const NO_FALLBACK_TOKENS = new Set(['--aidex-control-height-sm', '--aidex-control-height-md']);
+      const withoutFallback = [...styles.matchAll(/var\((--aidex-[a-z0-9-]+)\s*\)/g)].map((m) => m[1]);
+      const unexpected = withoutFallback.filter((token) => !NO_FALLBACK_TOKENS.has(token));
+      expect(unexpected).toEqual([]);
+    }
+  );
+
+  it('the two Phase A control-height tokens are genuinely consumed somewhere without a fallback (guards the exemption above against silently going stale)', () => {
+    expect(styles).toMatch(/var\(--aidex-control-height-md\)/);
+    expect(styles).not.toMatch(/var\(--aidex-control-height-md\s*,/);
   });
 
   it('scopes every rule under an explicit .aidex-* class — never a bare element selector that could leak onto the host page', () => {
@@ -60,6 +70,17 @@ describe('styles.css — token contract (Row 14K visual polish)', () => {
   it('gives the table wrapper and metric cards a consistent card treatment (border + radius, matching .aidex-card)', () => {
     expect(styles).toMatch(/\.aidex-table-wrapper\s*\{[^}]*border-radius/s);
     expect(styles).toContain('min-height: 128px');
+  });
+
+  it('sizes the shell nav item via the Phase A control-height-md token, with no literal pixel fallback (Phase C)', () => {
+    const block = /\.aidex-shell-nav-item\s*\{[^}]*\}/.exec(styles)?.[0] ?? '';
+    expect(block).toContain('min-height: var(--aidex-control-height-md);');
+    expect(block).not.toMatch(/min-height:\s*var\(--aidex-control-height-md\s*,/);
+  });
+
+  it('colors nav icons muted by default and accent when the item is active (Phase C)', () => {
+    expect(styles).toMatch(/\.aidex-shell-nav-item svg\s*\{[^}]*color:\s*var\(--aidex-text-muted,/);
+    expect(styles).toMatch(/\.aidex-shell-nav-item\[aria-current='page'\] svg\s*\{[^}]*color:\s*var\(--aidex-accent,/);
   });
 
   it('constrains shell content to a readable max width on wide viewports', () => {
