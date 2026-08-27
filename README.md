@@ -73,25 +73,27 @@ state: every read and command goes straight through the same
 `ConnectionManager` / `AIFeatureControl` / `ObservabilityBus` instances your
 application already constructed.
 
-```
-┌─ AI Control Center ───────────────────────────────────────────────────┐
-│  Overview   Executions   Routing   Guardrails                         │
-│  Connections   Providers   AI Control   Observability                 │
-├─────────────────────────────────────────────────────────────────────┤
-│  Health  ● Healthy               Executions (window)   1,204          │
-│  Cost                $3.42       Errors                    2          │
-│                                                                         │
-│  Recent Executions                                                    │
-│  ✓  gemini-1.5-flash   214ms   1,204 tok   $0.0021                    │
-│  ✓  gpt-4o-mini        189ms     892 tok   $0.0014                    │
-│  ✗  claude-3.5-sonnet    —      denied — guardrail: schema-validation │
-│                                                                         │
-│  Select an execution to open the Execution Inspector →                │
-└─────────────────────────────────────────────────────────────────────┘
-```
+<p align="center">
+  <img src="brand/screenshots/ai-control-center-overview.png" alt="Aidex AI Control Center — Overview, showing system health, execution/error/usage metric cards, and a recent executions table" width="820">
+</p>
 
-*(Text mockup of the shipped layout — see "Visual assets" below for what
-a captured screenshot still needs to show.)*
+<table>
+<tr>
+<td width="50%">
+<img src="brand/screenshots/ai-control-center-routing.png" alt="AI Control Center — Routing view showing a retry-then-fallback sequence across two candidates">
+<p align="center"><sub>Routing — a real retry/fallback sequence, candidate by candidate</sub></p>
+</td>
+<td width="50%">
+<img src="brand/screenshots/ai-control-center-guardrails.png" alt="AI Control Center — Guardrails view showing one denied execution with stage and code">
+<p align="center"><sub>Guardrails — every denial, by stage and structural code</sub></p>
+</td>
+</tr>
+</table>
+
+<p align="center">
+  <img src="brand/screenshots/ai-control-center-overview-dark.png" alt="Aidex AI Control Center in dark theme" width="820"><br>
+  <sub>Light, dark, and system theming, shared across every framework implementation</sub>
+</p>
 
 **What each section covers:**
 
@@ -328,7 +330,7 @@ For the full list, difficulty ratings, and a package cross-reference, see
 
 ## Package ecosystem
 
-33 packages under `@aidex/*` (32) plus the unscoped `getaidex` CLI, grouped
+32 packages under `@aidex/*` plus the unscoped `getaidex` CLI (33 total), grouped
 by responsibility. Each links to its own README for the full API.
 
 <details>
@@ -443,26 +445,6 @@ roadmap item — and the platform follows Semantic Versioning from here.
 
 See [`CHANGELOG.md`](CHANGELOG.md) for release history and
 [`docs/roadmap/roadmap.md`](docs/roadmap/roadmap.md) for what's next.
-
-## Visual assets
-
-This README currently describes the AI Control Center with a text mockup
-rather than a captured screenshot — no UI screenshots exist in the
-repository yet. To replace it with real visuals, capture (light and dark
-theme, ~1400px wide):
-
-1. **Control Center — Overview** with populated metric cards and a recent
-   executions list (run the [Admin Panel example](examples/src/21-admin-panel/README.md)
-   with `GEMINI_API_KEY` set, or seeded demo data, and render it in a
-   browser).
-2. **Control Center — Executions or Routing**, showing the Execution
-   Inspector open for one execution with a Gateway retry/fallback
-   sequence.
-3. **Control Center — Guardrails or Connections**, showing a denial and a
-   registered connection with discovered provider capabilities.
-
-Drop the images in a new `brand/screenshots/` directory and reference them
-from the AI Control Center section above.
 
 ## Working on Aidex itself
 
