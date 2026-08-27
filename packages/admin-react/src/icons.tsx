@@ -11,6 +11,8 @@
  * copied as a value from admin-elements' own transcription — never imported
  * as a module. @aidex/admin-react never imports @aidex/admin-elements.
  */
+import type { JSX } from 'react';
+
 export type IconName =
   | 'layout-dashboard'
   | 'activity'
