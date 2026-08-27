@@ -114,3 +114,17 @@ name; it's a deliberately separate, smaller surface, not composed by
   discovery) and `snapshot.executions` (requested-vs-actual, tokens, cost,
   duration, success/error) are already available with zero changes to this
   package. See `@aidex/admin`'s own README for their shape.
+- **Themed via `@aidex/admin-theme`.** `styles.css` consumes `--aidex-*`
+  custom properties via `var(...)`; import `@aidex/admin-theme/tokens.css`
+  once, globally, in the host application — see that package's README for
+  the light/dark/system model. Omitting it still renders correctly for
+  almost every rule, using each rule's own literal fallback value.
+- **Three exceptions have no fallback value: icon sizing and the two
+  control-height tokens** (`--aidex-icon-size`, `--aidex-control-height-md`,
+  `--aidex-control-height-sm`). These don't degrade gracefully like every
+  other token this package's components and `styles.css` reference —
+  omitting the `tokens.css` import leaves every icon component (see
+  `icons.tsx`) rendering an `<svg>` with no numeric `width`/`height`, so it
+  renders at the browser's default replaced-element size (roughly
+  150–300px) instead of its intended size, and the two `min-height` rules
+  in `styles.css` simply collapse.

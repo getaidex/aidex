@@ -7,10 +7,13 @@
  *   import '@aidex/admin-theme/tokens.css';
  *   import '@aidex/admin-react/styles.css';
  *
- * Every color/spacing/typography/radius/shadow value below is a
+ * Nearly every color/spacing/typography/radius/shadow value below is a
  * `var(--aidex-*, <fallback>)` reference into @aidex/admin-theme's token
  * contract — this file never redefines a token, only consumes one. No new
- * color, no new theme mechanism.
+ * color, no new theme mechanism. The two `--aidex-control-height-sm/-md`
+ * `min-height` declarations are the sole exceptions and carry no literal
+ * fallback by design — see the comment at each of those two declarations,
+ * and this package's own README, for why.
  *
  * Deliberately different from @aidex/admin-elements' `baseStyle` in one
  * structural way, not a visual one: `admin-elements` renders into Shadow
@@ -133,6 +136,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--aidex-space-1, 4px);
+  /* No fallback on this one — @aidex/admin-theme's tokens.css is a
+     documented, required global import for any consumer of this package
+     (see this package's README), not merely a graceful-degradation
+     convenience. */
   min-height: var(--aidex-control-height-sm);
 }
 
@@ -456,9 +463,6 @@
   margin: var(--aidex-space-4, 16px) 0 var(--aidex-space-1, 4px);
   padding: 0 var(--aidex-space-3, 12px);
 }
-.aidex-shell-nav-group-label:first-child {
-  margin-top: 0;
-}
 /* border-left reserves the accent-bar's 3px on every row (not just the
    active one) so the active state never shifts sibling rows sideways. */
 .aidex-shell-nav-item {
@@ -466,6 +470,10 @@
   align-items: center;
   gap: var(--aidex-space-2, 8px);
   width: 100%;
+  /* No fallback on this one — @aidex/admin-theme's tokens.css is a
+     documented, required global import for any consumer of this package
+     (see this package's README), not merely a graceful-degradation
+     convenience. */
   min-height: var(--aidex-control-height-md);
   text-align: left;
   margin: 0;
