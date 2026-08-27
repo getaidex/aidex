@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { AdminController, AdminHealthStatus, ObservabilitySummary } from '@aidex/admin';
+import type { AdminController, AdminHealthStatus, ExecutionRecord, ObservabilitySummary } from '@aidex/admin';
 import { useAdmin } from '../useAdmin.js';
 import { RecentExecutions } from './RecentExecutions.js';
 
@@ -51,12 +51,53 @@ function HealthCard({ health }: { health: AdminHealthStatus }) {
   );
 }
 
-function ExecutionsCard({ executionCount }: { executionCount: number }) {
+/**
+ * `snapshot.executions` is newest-first (AdminController's own insertion
+ * order) — reverse for chronological left-to-right reading, then keep only
+ * the most recent 10 with a defined token count. Byte-identical to
+ * @aidex/admin-elements' AidexOverviewElement.ts sparklinePoints() —
+ * copied as a value, not imported, since admin-react never imports
+ * admin-elements.
+ */
+function sparklinePoints(executions: readonly ExecutionRecord[]): number[] {
+  const chronological = [...executions].reverse();
+  const withTokens = chronological.map((e) => e.tokens?.totalTokens).filter((t): t is number => t !== undefined);
+  return withTokens.slice(-10);
+}
+
+/** No fabricated data: below 2 usable points, there is nothing honest to draw. */
+function Sparkline({ values }: { values: readonly number[] }) {
+  if (values.length < 2) return null;
+
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const width = 64;
+  const height = 20;
+  const pad = 2;
+
+  const points = values
+    .map((v, i) => {
+      const x = pad + (i / (values.length - 1)) * (width - pad * 2);
+      const y = max === min ? height / 2 : height - pad - ((v - min) / (max - min)) * (height - pad * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+
   return (
-    <MetricCard eyebrow="Executions" context="Recently observed — not lifetime volume">
+    <svg className="aidex-sparkline" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
+      <polyline points={points} fill="none" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+function ExecutionsCard({ executions }: { executions: readonly ExecutionRecord[] }) {
+  const points = sparklinePoints(executions);
+  return (
+    <MetricCard eyebrow="Executions" context="Recently observed — not lifetime volume. Line shows tokens per execution.">
       <p className="aidex-metric-value" data-testid="overview-executions-value">
-        {executionCount}
+        {executions.length}
       </p>
+      <Sparkline values={points} />
     </MetricCard>
   );
 }
@@ -119,7 +160,7 @@ export function Overview({
       </div>
       <div className="aidex-metric-grid" data-testid="overview-metric-grid">
         <HealthCard health={snapshot.health} />
-        <ExecutionsCard executionCount={snapshot.executions.length} />
+        <ExecutionsCard executions={snapshot.executions} />
         <ErrorsCard errorCount={snapshot.observability.errorCount} />
         <UsageCard observability={snapshot.observability} />
       </div>

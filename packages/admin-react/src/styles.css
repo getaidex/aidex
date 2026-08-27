@@ -261,6 +261,15 @@
   color: var(--aidex-text-muted, #7a828e);
   font-size: var(--aidex-font-size-sm, 0.8125rem);
 }
+.aidex-sparkline {
+  display: block;
+  width: 100%;
+  height: 20px;
+  margin: var(--aidex-space-1, 4px) 0;
+}
+.aidex-sparkline polyline {
+  stroke: var(--aidex-accent, #4f46e5);
+}
 
 /* --- Routing detail: candidate chips + attempt sequence ----------- */
 .aidex-routing-section {
