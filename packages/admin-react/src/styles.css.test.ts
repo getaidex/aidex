@@ -86,6 +86,12 @@ describe('styles.css — token contract (Row 14K visual polish)', () => {
   it('constrains shell content to a readable max width on wide viewports', () => {
     expect(styles).toMatch(/\.aidex-shell-content\s*\{[^}]*max-width/s);
   });
+
+  it('sizes the signal-icon wrapper via the Phase A control-height-sm token, with no literal pixel fallback (Phase C)', () => {
+    const block = /\.aidex-signal-icon\s*\{[^}]*\}/.exec(styles)?.[0] ?? '';
+    expect(block).toContain('min-height: var(--aidex-control-height-sm);');
+    expect(block).not.toMatch(/min-height:\s*var\(--aidex-control-height-sm\s*,/);
+  });
 });
 
 describe('styles.css — responsive design-system consistency (Row 14O)', () => {

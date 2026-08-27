@@ -129,6 +129,12 @@
 .aidex-signal {
   margin-left: var(--aidex-space-1, 4px);
 }
+.aidex-signal-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--aidex-space-1, 4px);
+  min-height: var(--aidex-control-height-sm);
+}
 
 /* --- Status badges — text always accompanies color, never color alone. */
 .aidex-badge {

@@ -1,5 +1,7 @@
 import type { AdminController, ExecutionRecord } from '@aidex/admin';
 import { useAdmin } from '../useAdmin.js';
+import { Icon } from '../icons.js';
+import type { IconName } from '../icons.js';
 
 export interface RecentExecutionsProps {
   controller: AdminController;
@@ -24,6 +26,23 @@ function statusText(execution: ExecutionRecord): string {
   if (execution.success === undefined) return '—';
   if (execution.success) return 'success';
   return execution.errorCode ? `error (${execution.errorCode})` : 'error';
+}
+
+function statusIconName(tone: 'success' | 'danger' | 'neutral'): IconName | undefined {
+  if (tone === 'success') return 'check';
+  if (tone === 'danger') return 'x';
+  return undefined;
+}
+
+function StatusBadge({ execution }: { execution: ExecutionRecord }) {
+  const tone = statusTone(execution);
+  const iconName = statusIconName(tone);
+  return (
+    <span data-status={tone} className={iconName ? 'aidex-signal-icon' : undefined}>
+      {iconName && <Icon name={iconName} />}
+      {statusText(execution)}
+    </span>
+  );
 }
 
 /**
@@ -80,7 +99,8 @@ function Signals({
     <>
       {execution.routing && (
         <>
-          <span className="aidex-signal" data-status="info">
+          <span className="aidex-signal aidex-signal-icon" data-status="info">
+            <Icon name="check" />
             Routed
           </span>
           {onViewRouting && (
@@ -97,7 +117,8 @@ function Signals({
       )}
       {execution.guardrailDenial && (
         <>
-          <span className="aidex-signal" data-status="warning">
+          <span className="aidex-signal aidex-signal-icon" data-status="warning">
+            <Icon name="x" />
             Denied ({execution.guardrailDenial.stage})
           </span>
           {onViewGuardrail && (
@@ -196,7 +217,7 @@ export function RecentExecutions({
                   <td>{execution.durationMs?.toString() ?? '—'}</td>
                   <td>{usage || '—'}</td>
                   <td>
-                    <span data-status={statusTone(execution)}>{statusText(execution)}</span>
+                    <StatusBadge execution={execution} />
                     <Signals execution={execution} onViewRouting={onViewRouting} onViewGuardrail={onViewGuardrail} />
                     <InspectButton execution={execution} isSelected={isSelected} onInspectExecution={onInspectExecution} />
                   </td>

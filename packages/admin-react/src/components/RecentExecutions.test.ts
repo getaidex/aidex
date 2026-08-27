@@ -323,4 +323,60 @@ describe('RecentExecutions', () => {
       expect(document.activeElement).toBe(button);
     });
   });
+
+  describe('status icons (Phase C)', () => {
+    it('renders a check icon inside the success status badge', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(RecentExecutions, { controller }));
+
+      act(() => observability.trackProvider({ provider: 'gemini', success: true, executionId: 'exec-1' }));
+
+      const badge = screen.getByTestId('recent-executions-row-exec-1').querySelector('[data-status="success"]')!;
+      expect(badge.querySelector('svg')).toBeInTheDocument();
+      expect(badge).toHaveTextContent('success');
+    });
+
+    it('renders an x icon inside the danger status badge', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(RecentExecutions, { controller }));
+
+      act(() => observability.trackProvider({ provider: 'gemini', success: false, executionId: 'exec-err' }));
+
+      const badge = screen.getByTestId('recent-executions-row-exec-err').querySelector('[data-status="danger"]')!;
+      expect(badge.querySelector('svg')).toBeInTheDocument();
+    });
+
+    it('renders no icon inside the neutral status badge', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(RecentExecutions, { controller }));
+
+      act(() => observability.trackDuration({ durationMs: 10, executionId: 'exec-pending' }));
+
+      const badge = screen.getByTestId('recent-executions-row-exec-pending').querySelector('[data-status="neutral"]')!;
+      expect(badge.querySelector('svg')).toBeNull();
+      expect(badge).toHaveTextContent('—');
+    });
+
+    it('renders a check icon on the "Routed" signal, alongside its existing text', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(RecentExecutions, { controller }));
+
+      act(() => observability.trackRoutingDecision({ executionId: 'exec-routed', candidatesConsidered: [] }));
+
+      const signal = screen.getByTestId('recent-executions-row-exec-routed').querySelector('[data-status="info"]')!;
+      expect(signal.querySelector('svg')).toBeInTheDocument();
+      expect(signal).toHaveTextContent('Routed');
+    });
+
+    it('renders an x icon on the "Denied" signal, alongside its existing text', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(RecentExecutions, { controller }));
+
+      act(() => observability.trackGuardrailDenial({ executionId: 'exec-denied', stage: 'input' }));
+
+      const signal = screen.getByTestId('recent-executions-row-exec-denied').querySelector('[data-status="warning"]')!;
+      expect(signal.querySelector('svg')).toBeInTheDocument();
+      expect(signal).toHaveTextContent('Denied (input)');
+    });
+  });
 });

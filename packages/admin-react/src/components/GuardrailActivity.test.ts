@@ -231,4 +231,17 @@ describe('GuardrailActivity', () => {
       expect(document.body.innerHTML).not.toContain(SECRET);
     });
   });
+
+  describe('status icon (Phase C)', () => {
+    it('renders an x icon inside the stage badge, alongside its existing text', () => {
+      const { controller, observability } = makeController();
+      render(React.createElement(GuardrailActivity, { controller }));
+
+      act(() => observability.trackGuardrailDenial({ executionId: 'exec-in', stage: 'input', code: 'content_too_large' }));
+
+      const badge = screen.getByTestId('guardrail-activity-row-exec-in').querySelector('[data-status="warning"]')!;
+      expect(badge.querySelector('svg')).toBeInTheDocument();
+      expect(badge).toHaveTextContent('INPUT');
+    });
+  });
 });

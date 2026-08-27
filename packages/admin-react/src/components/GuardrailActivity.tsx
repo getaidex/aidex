@@ -1,5 +1,6 @@
 import type { AdminController, ExecutionRecord } from '@aidex/admin';
 import { useAdmin } from '../useAdmin.js';
+import { Icon } from '../icons.js';
 
 export interface GuardrailActivityProps {
   controller: AdminController;
@@ -78,7 +79,10 @@ export function GuardrailActivity({ controller, className, onInspectExecution }:
                   )}
                 </td>
                 <td>
-                  <span data-status="warning">{execution.guardrailDenial.stage.toUpperCase()}</span>
+                  <span data-status="warning" className="aidex-signal-icon">
+                    <Icon name="x" />
+                    {execution.guardrailDenial.stage.toUpperCase()}
+                  </span>
                 </td>
                 <td>
                   <span className="aidex-mono">{execution.guardrailDenial.code ?? '—'}</span>
