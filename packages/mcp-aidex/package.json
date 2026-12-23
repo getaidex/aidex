@@ -1,6 +1,6 @@
 {
   "name": "@aidex/mcp-aidex",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Aidex MCP Aidex — the adapter layer between Aidex Engines and @aidex/mcp Tools. Any Engine becomes an MCP Tool with zero feature-pack-specific code. No protocol implementation, no providers, no AI execution.",
   "keywords": [
     "ai",
@@ -54,7 +54,8 @@
   "dependencies": {
     "@aidex/core": "workspace:*",
     "@aidex/engines": "workspace:*",
-    "@aidex/mcp": "workspace:*"
+    "@aidex/mcp": "workspace:*",
+    "@aidex/tools": "workspace:*"
   },
   "engines": {
     "node": ">=20.19.0",

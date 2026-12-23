@@ -169,4 +169,12 @@ export interface AdminSnapshot {
   readonly providers: readonly ProviderSummary[];
   /** Most recent executions first, bounded to `AdminController`'s tracked window. See `ExecutionRecord`. */
   readonly executions: readonly ExecutionRecord[];
+  readonly capabilities: readonly CapabilitySummary[];
+}
+
+export interface CapabilitySummary {
+  readonly id: string;
+  readonly version: string;
+  readonly enabled: boolean;
+  readonly available: boolean;
 }

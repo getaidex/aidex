@@ -9,6 +9,7 @@ export type {
   AdminRoutingRecord,
   AdminAttemptRecord,
   AdminGuardrailDenial,
+  CapabilitySummary,
 } from './types/AdminSnapshot.js';
 export { AdminConfigurationError } from './errors/AdminConfigurationError.js';
 

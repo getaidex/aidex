@@ -459,3 +459,22 @@ See [SECURITY.md](SECURITY.md) for how to report a vulnerability.
 ## License
 
 MIT — see [LICENSE](LICENSE).
+# Deterministic media capabilities (v1.3.0)
+
+Server-side media inspection is available without an AI provider:
+
+```ts
+import { inspectWithFFprobe, validateWithKhronos, registerMediaCapabilities } from '@aidex/media/server';
+import { ToolRegistry } from '@aidex/tools';
+
+const tools = new ToolRegistry();
+registerMediaCapabilities(tools);
+const metadata = await tools.execute('media.ffprobe', {
+  inputPath: '/srv/assets/input.mp4',
+  authorizedRoots: ['/srv/assets'],
+});
+```
+
+`validateWithKhronos()` uses the same authorized-root, timeout, cancellation, and bounded-output policy. Both capabilities require an explicitly configured user-installed executable; Aidex never installs or shells out through arbitrary commands.
+
+To expose an existing Tool through MCP, construct `ToolToMCPToolAdapter` with the `ToolRegistry`; permission checks occur before execution.

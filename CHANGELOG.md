@@ -444,3 +444,9 @@ else reachable from `@aidex/core`.
 ### Added
 
 - Initial repository scaffold: workspace structure, TypeScript configuration, and empty kernel module folders.
+## 1.3.0 - Unreleased
+
+- Added server-only deterministic capability runtime primitives with authorized path checks, trusted argument-array execution, timeout, cancellation, and bounded output.
+- Added server media inspection entry points for FFprobe and explicitly configured Khronos glTF/GLB validation.
+- Added permission-preserving Tool-to-MCP adaptation and deterministic capability execution records.
+- Added portable Aidex developer skills and release-readiness documentation.

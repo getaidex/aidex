@@ -4,6 +4,7 @@ import { recommendPackages } from '../recommend/recommendPackages.js';
 import { applyRecommendations } from '../write/applyRecommendations.js';
 import { detectPackageManager } from '../write/packageManager.js';
 import { VERSION } from '../index.js';
+import { installOfficialSkills, uninstallOfficialSkills } from '../skills/installSkills.js';
 import type { CliIO } from './io.js';
 import {
   formatAlreadyConfigured,
@@ -25,6 +26,13 @@ export async function runCli(argv: readonly string[], io: CliIO): Promise<void> 
     return;
   }
 
+  if (command === 'skills' && argv[1] === 'uninstall') {
+    const confirmed = await io.confirm('Remove unchanged official Aidex skills from this project? [y/N] ');
+    const result = await uninstallOfficialSkills(io.cwd(), confirmed);
+    io.write(`\nSkills removed: ${result.removed.join(', ') || 'none'}${result.skipped.length ? `; skipped: ${result.skipped.join(', ')}` : ''}\n`);
+    return;
+  }
+
   if (command !== 'init') {
     io.write(`${formatUnknownCommand(command)}\n`);
     io.exit(1);
@@ -32,6 +40,7 @@ export async function runCli(argv: readonly string[], io: CliIO): Promise<void> 
   }
 
   const projectRoot = io.cwd();
+  const installSkills = argv.includes('--skills');
   const detection = detectFramework(projectRoot);
 
   // detectFramework() already returns a structured, never-throwing result;
@@ -46,6 +55,11 @@ export async function runCli(argv: readonly string[], io: CliIO): Promise<void> 
 
   if (recommendation.kind === 'no-recommendation') {
     io.write(`${formatUnsupportedProject(detection, recommendation)}\n`);
+    if (installSkills) {
+      const confirmed = await io.confirm('\nInstall official Aidex skills locally? [y/N] ');
+      const result = await installOfficialSkills(projectRoot, confirmed);
+      io.write(`\nSkills installed: ${result.installed.join(', ') || 'none'}${result.conflicts.length ? `; conflicts: ${result.conflicts.join(', ')}` : ''}\n`);
+    }
     return;
   }
 
@@ -53,6 +67,11 @@ export async function runCli(argv: readonly string[], io: CliIO): Promise<void> 
 
   if (notInstalled.length === 0) {
     io.write(`${formatAlreadyConfigured(recommendation)}\n`);
+    if (installSkills) {
+      const confirmed = await io.confirm('\nInstall official Aidex skills locally? [y/N] ');
+      const result = await installOfficialSkills(projectRoot, confirmed);
+      io.write(`\nSkills installed: ${result.installed.join(', ') || 'none'}${result.conflicts.length ? `; conflicts: ${result.conflicts.join(', ')}` : ''}\n`);
+    }
     return;
   }
 

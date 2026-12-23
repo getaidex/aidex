@@ -1,6 +1,6 @@
 {
   "name": "@aidex/guardrails",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Aidex Guardrails — composable, provider-agnostic input/output validators for Aidex Gateway 1.1, including a JSON Schema validation guardrail built on @aidex/providers' canonical validator. No execution, no routing, no credentials.",
   "keywords": [
     "ai",

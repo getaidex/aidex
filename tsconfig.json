@@ -5,6 +5,7 @@
   },
   "files": [],
   "references": [
+    { "path": "packages/capabilities-runtime" },
     { "path": "packages/core" },
     { "path": "packages/mcp" },
     { "path": "packages/catalog" },

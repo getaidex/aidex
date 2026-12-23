@@ -12,3 +12,5 @@ export type {
   RoutingDecisionMetadata,
 } from './types/RoutingObservability.js';
 export type { GuardrailDenialStage, GuardrailDenialMetadata } from './types/GuardrailObservability.js';
+export { CapabilityExecutionRecorder } from './capability/CapabilityExecution.js';
+export type { CapabilityExecutionRecord, CapabilityExecutionStatus } from './capability/CapabilityExecution.js';

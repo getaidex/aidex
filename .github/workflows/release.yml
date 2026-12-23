@@ -53,18 +53,18 @@ jobs:
   publish:
     if: |
       (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/tags/v1.1.0')
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/tags/v1.3.0')
     name: Publish to npm
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Validate manual dispatch targets v1.1.0
+      - name: Validate manual dispatch targets v1.3.0
         if: github.event_name == 'workflow_dispatch'
         run: |
-          if [ "${{ github.ref }}" != "refs/tags/v1.1.0" ]; then
-            echo "Manual dispatch must be run with ref refs/tags/v1.1.0 (got ${{ github.ref }})." >&2
+          if [ "${{ github.ref }}" != "refs/tags/v1.3.0" ]; then
+            echo "Manual dispatch must be run with ref refs/tags/v1.3.0 (got ${{ github.ref }})." >&2
             exit 1
           fi
 

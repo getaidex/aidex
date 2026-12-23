@@ -22,6 +22,7 @@ import type {
   AdminRoutingRecord,
   AdminSnapshot,
   ExecutionRecord,
+  CapabilitySummary,
   ObservabilitySummary,
   ProviderSummary,
 } from './types/AdminSnapshot.js';
@@ -30,6 +31,7 @@ export interface AdminControllerConfig {
   connectionManager: ConnectionManager;
   aiControl: AIFeatureControl;
   observability?: ObservabilityBus;
+  capabilities?: readonly CapabilitySummary[];
 }
 
 type AdminSnapshotListener = (snapshot: AdminSnapshot) => void;
@@ -216,6 +218,7 @@ export class AdminController {
   private readonly connectionManager: ConnectionManager;
   private readonly aiControl: AIFeatureControl;
   private readonly observability?: ObservabilityBus;
+  private readonly capabilities: readonly CapabilitySummary[];
   private readonly listeners = new Set<AdminSnapshotListener>();
   private lastEventAt?: string;
   // Insertion-ordered so the oldest entry is always `.keys().next()` —
@@ -233,6 +236,7 @@ export class AdminController {
     this.connectionManager = config.connectionManager;
     this.aiControl = config.aiControl;
     this.observability = config.observability;
+    this.capabilities = config.capabilities ?? [];
 
     // Reuses ObservabilityBus's existing subscribe() — no second event bus.
     // This is the one piece of state AdminController tracks itself (see
@@ -256,6 +260,7 @@ export class AdminController {
       health: this.deriveHealth(connections, aiControlState),
       providers: this.summarizeProviders(connections),
       executions: this.summarizeExecutions(),
+      capabilities: this.capabilities,
     };
   }
 

@@ -78,6 +78,15 @@ describe('AdminController — construction', () => {
 });
 
 describe('AdminController — getSnapshot()', () => {
+  it('exposes configured deterministic capability summaries', () => {
+    const admin = new AdminController({
+      connectionManager: makeConnectionManager(),
+      aiControl: new InMemoryAIFeatureControl(),
+      capabilities: [{ id: 'media.ffprobe', version: '1.3.0', enabled: true, available: true }],
+    });
+    expect(admin.getSnapshot().capabilities).toEqual([{ id: 'media.ffprobe', version: '1.3.0', enabled: true, available: true }]);
+  });
+
   it('reflects live ConnectionManager state, exactly the safe Connection projection', () => {
     const connectionManager = makeConnectionManager();
     connectionManager.register({ id: 'conn-1', providerType: 'stub', config: { apiKey: 'secret-123' } });

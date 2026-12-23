@@ -3,6 +3,8 @@ export { EngineToMCPToolAdapter } from './adapter/EngineToMCPToolAdapter.js';
 export { MCPAidexAdapter } from './adapter/MCPAidexAdapter.js';
 export { EngineRegistryToMCPAdapter } from './adapter/EngineRegistryToMCPAdapter.js';
 export { executeAdaptedEngine } from './adapter/executeAdaptedEngine.js';
+export { ToolToMCPToolAdapter } from './adapter/ToolToMCPToolAdapter.js';
+export type { ToolToMCPToolAdapterConfig } from './adapter/ToolToMCPToolAdapter.js';
 
 // Config types
 export type { EngineToMCPToolAdapterConfig } from './types/EngineToMCPToolAdapterConfig.js';

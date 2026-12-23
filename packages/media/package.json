@@ -1,6 +1,6 @@
 {
   "name": "@aidex/media",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Aidex Media — an Aidex Feature Pack: engine identifiers and typed request/response contracts for image, video, and audio generation, editing, and transcription.",
   "keywords": [
     "ai",
@@ -37,6 +37,16 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./server": {
+      "import": {
+        "types": "./dist/server.d.ts",
+        "default": "./dist/server.js"
+      },
+      "require": {
+        "types": "./dist/server.d.cts",
+        "default": "./dist/server.cjs"
+      }
     }
   },
   "files": [
@@ -55,6 +65,8 @@
     "prepack": "node ../../scripts/assert-pnpm.cjs"
   },
   "dependencies": {
+    "@aidex/capabilities-runtime": "workspace:*",
+    "@aidex/tools": "workspace:*",
     "@aidex/catalog": "workspace:*",
     "@aidex/core": "workspace:*",
     "@aidex/engines": "workspace:*",

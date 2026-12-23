@@ -6,6 +6,10 @@ The official Aidex project initializer.
 npx getaidex init
 ```
 
+To also install the bundled official Aidex developer skills into the current
+project, use `npx getaidex init --skills`. Skill installation is project-local,
+requires explicit confirmation, and preserves conflicting user-authored files.
+
 Run from the root of a frontend project, `getaidex init` detects which
 framework you're using, recommends the matching Aidex Admin integration
 package, and shows you exactly what would change in `package.json` before
