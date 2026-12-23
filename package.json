@@ -29,6 +29,7 @@
     "build": "pnpm -r run build",
     "clean": "tsc -b --clean",
     "typecheck": "node apps/docs/scripts/generate-content.mjs && tsc -b",
+    "version:check": "node scripts/check-version-sync.cjs",
     "test": "vitest run",
     "lint": "eslint packages/*/src apps/*/src examples/src",
     "docs:dev": "pnpm --filter @aidex/docs run start",

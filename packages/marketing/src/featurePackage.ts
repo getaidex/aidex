@@ -47,7 +47,7 @@ export type MarketingWorkflow = CampaignWorkflow | SocialWorkflow | EmailWorkflo
  */
 export const MARKETING_FEATURE_PACKAGE: FeaturePackage<MarketingWorkflow> = {
   name: '@aidex/marketing',
-  version: '1.2.0',
+  version: '1.3.0',
   engines: [
     new CampaignPlanEngine(),
     new CampaignBriefEngine(),

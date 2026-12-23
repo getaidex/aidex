@@ -214,12 +214,12 @@ describe('runCli init — accepting applies the change', () => {
       await runCli(['init'], fake.io);
 
       expect(fake.output()).toContain('Updated package.json:');
-      expect(fake.output()).toContain('+ "@aidex/admin-vue": "^1.2.0"');
-      expect(fake.output()).toContain('+ "@aidex/admin-theme": "^1.2.0"');
+      expect(fake.output()).toContain('+ "@aidex/admin-vue": "^1.3.0"');
+      expect(fake.output()).toContain('+ "@aidex/admin-theme": "^1.3.0"');
 
       const written = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-      expect(written.dependencies['@aidex/admin-vue']).toBe('^1.2.0');
-      expect(written.dependencies['@aidex/admin-theme']).toBe('^1.2.0');
+      expect(written.dependencies['@aidex/admin-vue']).toBe('^1.3.0');
+      expect(written.dependencies['@aidex/admin-theme']).toBe('^1.3.0');
       expect(written.dependencies['@aidex/admin']).toBeUndefined();
       expect(written.dependencies.vue).toBe('^3.5.0');
       expect(written.name).toBe('demo');
