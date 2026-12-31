@@ -1,42 +1,60 @@
 # @aidex/strategies
 
+Provider-agnostic Strategy implementations for the Aidex kernel.
+
+[Documentation](https://getaidex.github.io/aidex/packages/strategies) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
+
+## When to use it
+
+Use it when you work with `@aidex/core` directly and want ready-made text generation.
+
 ## Installation
 
 ```sh
-pnpm add @aidex/strategies
+npm install @aidex/strategies @aidex/core @aidex/providers
 ```
 
-```sh
-npm install @aidex/strategies
+## Quick start
+
+```ts
+import { Aidex } from '@aidex/core';
+import { StubProvider } from '@aidex/providers';
+import { TextGenerationStrategy } from '@aidex/strategies';
+
+const aidex = new Aidex({ provider: new StubProvider() });
+aidex.registerStrategy(new TextGenerationStrategy());
+
+console.log(await aidex.execute({ strategy: 'text-generation', input: 'hello' }));
 ```
 
-Concrete `Strategy` implementations for the Aidex kernel (`@aidex/core`). Strategies
-are application-land code per `docs/architecture/strategy-development-guide.md` —
-this package supplies reusable ones so an app can
-`aidex.registerStrategy(new TextGenerationStrategy())` without hand-rolling the
-Prompt/Provider plumbing every time.
+## Capabilities
 
-## Contents
+- `TextGenerationStrategy`: turns `request.input` into a prompt and returns the text
+- `StubStrategy`: a reference implementation for tests
 
-- **`stub/StubStrategy`** — the reference `Strategy` implementation: receives an
-  `AidexRequest`, reads `ExecutionContext`, builds a `Prompt`, calls
-  `context.provider.generate()`, and returns the result — with no decision logic
-  of its own. Deterministic whenever `context.provider` is.
-- **`text/TextGenerationStrategy`** — the first production `Strategy`: turns
-  `request.input` into a `Prompt` and returns `ProviderResponse.content` only.
-  Never imports a vendor SDK and never assumes which `Provider` it's talking to —
-  it only ever calls the `Provider` interface, so it works unchanged against
-  `GeminiProvider`, a future `OpenAIProvider`/`ClaudeProvider`, or a stub.
+## API overview
 
-## Rules this package follows
+`TextGenerationStrategy` and `StubStrategy`, both implementing `Strategy<string>` from `@aidex/core`.
 
-- Imports only the public contracts from `@aidex/core` (`Strategy`, `AidexRequest`,
-  `ExecutionContext`, `Prompt`) — never a kernel internal.
-- Never constructs a `Provider` — always calls the one injected at
-  `context.provider`, per doc #5's "what a Strategy must never do."
-- Prompt construction stays inside the strategy; it is never pushed down into a
-  provider.
-- `@aidex/providers` (`StubProvider`) is a test-only dependency, used to exercise
-  these strategies end-to-end — it is not a runtime dependency of any strategy
-  here, since a strategy must work with *any* `Provider`.
-- `src/index.ts` exports strategy classes only.
+## Compatibility
+
+- **Runtime:** Isomorphic. Runs in Node.js and bundles for the browser.
+- **Node.js:** >=20.19.0
+- **Modules:** ESM and CommonJS, with TypeScript declarations
+
+## Security
+
+Strategies pass input to the configured provider unchanged. Validate untrusted input first.
+
+## Limitations
+
+- Two strategies only. Write your own for other request shapes.
+
+## Related packages
+
+- [`@aidex/core`](https://github.com/getaidex/aidex/tree/main/packages/core): the Strategy contract
+- [`@aidex/sdk`](https://github.com/getaidex/aidex/tree/main/packages/sdk): uses these for `ai.text()`
+
+## License
+
+MIT. See [LICENSE](https://github.com/getaidex/aidex/blob/main/LICENSE).

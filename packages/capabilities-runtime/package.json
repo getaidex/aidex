@@ -1,7 +1,7 @@
 {
   "name": "@aidex/capabilities-runtime",
   "version": "2.0.0",
-  "description": "Server-only security and execution primitives for deterministic Aidex capabilities.",
+  "description": "Server-only primitives for authorized paths, bounded trusted processes and fail-closed protected execution.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -36,5 +36,22 @@
     "typecheck": "tsc -b --noEmit",
     "prepublishOnly": "node ../../scripts/assert-pnpm.cjs",
     "prepack": "node ../../scripts/assert-pnpm.cjs"
+  },
+  "keywords": [
+    "aidex",
+    "capabilities",
+    "ffprobe",
+    "gltf",
+    "path-authorization",
+    "security"
+  ],
+  "homepage": "https://github.com/getaidex/aidex/tree/main/packages/capabilities-runtime#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/getaidex/aidex.git",
+    "directory": "packages/capabilities-runtime"
+  },
+  "bugs": {
+    "url": "https://github.com/getaidex/aidex/issues"
   }
 }

@@ -92,6 +92,18 @@ function packageNameToSlug(name) {
 // ---------------------------------------------------------------------------
 const CATEGORY_BY_SLUG = {
   core: 'Core',
+  gateway: 'Providers & Strategies',
+  connections: 'Infrastructure',
+  guardrails: 'Infrastructure',
+  'ai-control': 'Infrastructure',
+  'capabilities-runtime': 'Infrastructure',
+  admin: 'AI Control Center',
+  'admin-elements': 'AI Control Center',
+  'admin-react': 'AI Control Center',
+  'admin-angular': 'AI Control Center',
+  'admin-vue': 'AI Control Center',
+  'admin-theme': 'AI Control Center',
+  getaidex: 'Developer Tools',
   sdk: 'SDK',
   providers: 'Providers & Strategies',
   strategies: 'Providers & Strategies',
@@ -362,7 +374,7 @@ const roadmapTeaser = whatsNextKey
       ?.trim() ?? ''
   : '';
 const home = {
-  introMarkdown: stripBadgeLines(stripFirstH1(firstParagraphsBefore(rootReadme, 'Status'))),
+  introMarkdown: rootSections['Why Aidex'] ?? '',
   statusMarkdown: rootSections['Status'] ?? '',
   roadmapTeaser,
 };
@@ -419,7 +431,7 @@ const staticPages = [
     id: 'page:reference',
     title: 'API Reference',
     path: '/reference',
-    excerpt: 'Full generated API reference is coming in v2.',
+    excerpt: 'Package pages are the API documentation. There is no generated reference.',
     keywords: [],
   },
   {
@@ -433,7 +445,7 @@ const staticPages = [
     id: 'page:examples',
     title: 'Examples',
     path: '/examples',
-    excerpt: 'A 20-example learning path from getting started to a capstone assistant.',
+    excerpt: `${examples.length} runnable examples from getting started to a capstone assistant.`,
     keywords: [],
   },
   {

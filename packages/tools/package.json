@@ -1,8 +1,9 @@
 {
   "name": "@aidex/tools",
   "version": "2.0.0",
-  "description": "Aidex Tools — a central Tool Registry providing reusable, permission-gated tools for engines.",
+  "description": "A permission-gated registry for tools that engines and models can call.",
   "keywords": [
+    "aidex",
     "ai",
     "tool",
     "tool-registry",

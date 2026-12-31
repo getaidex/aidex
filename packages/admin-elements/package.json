@@ -1,8 +1,9 @@
 {
   "name": "@aidex/admin-elements",
   "version": "2.0.0",
-  "description": "Aidex Admin Web Components — the framework-agnostic Web Components implementation of the Aidex Admin / AI Control Center (including the aidex-control-center shell and its composed sections) over @aidex/admin's AdminController. Native Custom Elements only — no React/Angular/Vue/Lit dependency; usable from any framework or vanilla JS.",
+  "description": "The AI Control Center as native Web Components.",
   "keywords": [
+    "aidex",
     "ai",
     "admin",
     "web-components",

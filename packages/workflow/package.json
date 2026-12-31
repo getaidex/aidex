@@ -1,8 +1,9 @@
 {
   "name": "@aidex/workflow",
   "version": "2.0.0",
-  "description": "Aidex Workflow — reusable, provider-agnostic sequential step orchestration primitives.",
+  "description": "Sequential step orchestration over shared state, with cancellation and lifecycle events.",
   "keywords": [
+    "aidex",
     "workflow",
     "orchestration",
     "pipeline"

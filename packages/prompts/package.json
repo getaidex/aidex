@@ -1,8 +1,9 @@
 {
   "name": "@aidex/prompts",
   "version": "2.0.0",
-  "description": "Aidex Prompts — a central, versioned Prompt Registry with variable substitution and validation.",
+  "description": "A versioned prompt registry with variable substitution and validation.",
   "keywords": [
+    "aidex",
     "ai",
     "prompt",
     "prompt-management",

@@ -11,7 +11,7 @@ export const aidexSiteConfig: SiteConfig = {
   title: 'Aidex',
   tagline: 'A modular, provider-agnostic AI application platform.',
   githubUrl: 'https://github.com/getaidex/aidex',
-  installCommand: 'pnpm add @aidex/sdk',
+  installCommand: 'npx getaidex init',
   logoComponent: AidexLogo,
   nav: {
     sections: [

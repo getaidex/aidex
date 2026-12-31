@@ -14,9 +14,9 @@ adapters, and a CLI.
 
 Yes. Aidex is published to npm, and `npm view getaidex version` shows the
 current version. The kernel (`@aidex/core`) is
-frozen and stable, and every package listed in the README is real, tested
-code — not a roadmap item. The platform as a whole is stable, with semantic
-versioning governing all future changes. See [Status](../README.md#status)
+frozen and stable, and every package listed in the README is tested
+code, not a roadmap item. The platform as a whole is stable, with semantic
+versioning governing all future changes. See [migrating from 1.x](../README.md#migrating-from-1x)
 and the [roadmap](roadmap/roadmap.md).
 
 ## Why not just use LangChain / LlamaIndex / the Vercel AI SDK?

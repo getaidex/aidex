@@ -56,11 +56,7 @@ the levels above it, and 15 deliberately introduces nothing new.
 These 10 examples aren't part of the 9-level narrative arc — they exist
 so more of Aidex's publishable `@aidex/*` packages have a runnable
 example, not just the ones a "build an app" story naturally visits.
-Coverage is 30 of 32 `@aidex/*` packages, not all of them — see the
-package cross-reference table below for the 2 that still have no
-dedicated example, and why. (`getaidex`, the unscoped project
-initializer, is intentionally outside this table's scope — see its own
-README.)
+Not every package has an example. Each package README has its own quick start.
 
 | # | Example | Difficulty | Time | Concept |
 |---|---------|------------|------|---------|

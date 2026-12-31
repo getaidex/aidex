@@ -1,8 +1,9 @@
 {
   "name": "@aidex/providers",
   "version": "2.0.0",
-  "description": "Aidex Providers — concrete Provider implementations (model vendors) supplied by applications.",
+  "description": "Provider implementations for Gemini, OpenAI, Claude and OpenRouter behind one Aidex Provider contract.",
   "keywords": [
+    "aidex",
     "ai",
     "llm",
     "provider",
