@@ -1,59 +1,62 @@
 # @aidex/cli
 
+A command-dispatch class over the Aidex SDK. A library, not a terminal program.
+
+[Documentation](https://getaidex.github.io/aidex/packages/cli) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
+
+This README documents version 2.0.0. `npm view @aidex/cli version` shows the version npm serves.
+
+## When to use it
+
+Use it to give your own command-line tool named commands backed by AI. For project setup, use [`getaidex`](https://github.com/getaidex/aidex/tree/main/packages/getaidex).
+
 ## Installation
 
 ```sh
-pnpm add @aidex/cli
+npm install @aidex/cli @aidex/sdk @aidex/providers
 ```
 
-```sh
-npm install @aidex/cli
+## Quick start
+
+```ts
+import { CLI } from '@aidex/cli';
+import { StubProvider } from '@aidex/providers';
+import { AIBuilder } from '@aidex/sdk';
+
+const cli = new CLI(new AIBuilder().provider(new StubProvider()).build(), '1.0.0');
+
+console.log(await cli.execute('text', 'hello'));
+console.log(await cli.execute('version')); // 1.0.0
 ```
 
-The command-dispatch interface to Aidex — the first real application built
-on `@aidex/sdk`, proving the SDK can be consumed end to end. `CLI` is a
-class you instantiate and call, not a terminal binary — there is no `bin`
-entry or shell command. **It contains no AI logic.** Every command is a
-one-line delegation to the SDK; the CLI itself never builds a prompt, never
-touches a provider, and never makes a decision about what to ask a model.
+## Capabilities
 
-## Contents
+- Built-in `text` and `version` commands
+- Custom commands with `register({ name, execute(ai, input) })`
 
-- **`CLI`** — holds exactly one `AI` instance, registers commands, and
-  executes them by name. At construction it auto-registers the two built-in
-  commands, `"text"` and `"version"`, so `new CLI(ai, version)` is
-  immediately usable:
-  ```ts
-  const cli = new CLI(ai, '1.0.0');
-  await cli.execute('text', 'hello');   // → delegates to ai.text('hello')
-  await cli.execute('version');         // → '1.0.0'
-  ```
-  `cli.register(command)` also accepts additional custom commands — any
-  object matching `{ name: string; execute(ai, input): Promise<string> }` —
-  for extensibility beyond the two built-ins.
-- **`commands/TextCommand`** — `execute(ai, input)` returns
-  `await ai.text(input)`. Nothing more.
-- **`commands/VersionCommand`** — returns a version string injected at
-  construction (`new VersionCommand('1.0.0')`). No filesystem or
-  `package.json` lookup of any kind.
+## API overview
 
-Both commands, and the `Command` interface they implement, are internal to
-this package — the public API is `CLI` alone.
+`CLI` with `register()` and `execute(name, input?)`.
 
-## Rules this package follows
+## Compatibility
 
-- **No AI logic.** `CLI` never calls `ai.text()`/`ai.execute()` itself —
-  only a registered `Command` does, once dispatched to by name.
-- **No provider, kernel, strategy, or plugin imports.** The only import
-  anywhere in `src/` (excluding tests) is `import type { AI } from '@aidex/sdk'`.
-- **Composition only.** `CLI` holds an `AI` instance and a `Map` of
-  commands; commands are plain classes implementing an interface, never
-  extending a base class. No inheritance anywhere in this package.
-- No singleton, no global mutable state — every `CLI` instance owns its own
-  command registry.
+- **Runtime:** Isomorphic. Runs in Node.js and bundles for the browser.
+- **Node.js:** >=20.19.0
+- **Modules:** ESM and CommonJS, with TypeScript declarations
 
-## Dependency direction
+## Security
 
-`@aidex/cli` depends on `@aidex/sdk` only. `@aidex/providers` is a
-devDependency used solely by this package's tests (`StubProvider`, to build
-a real `AI` via `AIBuilder`).
+Treat command input as untrusted if it comes from users.
+
+## Limitations
+
+- Installs no `bin` executable and parses no flags.
+
+## Related packages
+
+- [`@aidex/sdk`](https://github.com/getaidex/aidex/tree/main/packages/sdk): does the AI work
+- [`getaidex`](https://github.com/getaidex/aidex/tree/main/packages/getaidex): project initializer
+
+## License
+
+MIT. See [LICENSE](https://github.com/getaidex/aidex/blob/main/LICENSE).

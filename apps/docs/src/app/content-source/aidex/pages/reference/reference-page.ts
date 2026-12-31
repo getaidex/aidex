@@ -12,8 +12,8 @@ import { PageContext } from '../../../../engine/navigation/page-context.service'
     <article class="docs-page">
       <h1 class="text-3xl font-bold tracking-tight">API Reference</h1>
       <p class="mt-4 max-w-xl text-[var(--docs-fg-muted)]">
-        A full generated API reference is coming in v2 — for now, each package page renders its own README with
-        real usage examples, and every example page links back to the packages it exercises.
+        Each package page shows its API overview and, where the package has more exports, a full API
+        reference.
       </p>
       <div class="mt-6 flex gap-3">
         <a

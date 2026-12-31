@@ -1,8 +1,9 @@
 {
   "name": "@aidex/engines",
   "version": "2.0.0",
-  "description": "Aidex Engines — a provider-agnostic Engine contract and central EngineRegistry for registering and executing engines by id.",
+  "description": "A provider-agnostic Engine contract and registry for running units of work by id.",
   "keywords": [
+    "aidex",
     "ai",
     "engine",
     "registry"

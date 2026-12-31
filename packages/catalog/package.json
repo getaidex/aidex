@@ -1,8 +1,9 @@
 {
   "name": "@aidex/catalog",
   "version": "2.0.0",
-  "description": "Aidex Catalog — a queryable, pure-metadata registry describing every Engine provided by installed Feature Packs (no provider logic, no execution logic).",
+  "description": "Queryable metadata registries for Aidex engines, models and resources, with offline project planning.",
   "keywords": [
+    "aidex",
     "ai",
     "catalog",
     "registry",

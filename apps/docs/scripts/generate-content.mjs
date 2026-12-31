@@ -7,7 +7,7 @@
  * nothing here is invented, and nothing renders unless it was read from a
  * real file in this checkout.
  */
-import { cpSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -92,6 +92,18 @@ function packageNameToSlug(name) {
 // ---------------------------------------------------------------------------
 const CATEGORY_BY_SLUG = {
   core: 'Core',
+  gateway: 'Providers & Strategies',
+  connections: 'Infrastructure',
+  guardrails: 'Infrastructure',
+  'ai-control': 'Infrastructure',
+  'capabilities-runtime': 'Infrastructure',
+  admin: 'AI Control Center',
+  'admin-elements': 'AI Control Center',
+  'admin-react': 'AI Control Center',
+  'admin-angular': 'AI Control Center',
+  'admin-vue': 'AI Control Center',
+  'admin-theme': 'AI Control Center',
+  getaidex: 'Developer Tools',
   sdk: 'SDK',
   providers: 'Providers & Strategies',
   strategies: 'Providers & Strategies',
@@ -172,6 +184,10 @@ const packages = packageSlugs.map((slug) => {
     hasTypes: Boolean(pkgJson.types),
     treeShakeable: pkgJson.sideEffects === false,
     npmVersion: NPM_VERSION,
+    // The in-page "Contents" list is dropped: its anchors do not resolve inside the single-page app.
+    apiMarkdown: existsSync(path.join(REPO_ROOT, 'docs/api', `${slug}.md`))
+      ? stripFirstH1(read(path.join('docs/api', `${slug}.md`))).replace(/## Contents\n[\s\S]*?(?=\n## )/, '')
+      : '',
     frozen: slug === 'core',
     readmeMarkdown: stripFirstH1(readme),
     // filled in below once examples/guides are parsed
@@ -362,14 +378,22 @@ const roadmapTeaser = whatsNextKey
       ?.trim() ?? ''
   : '';
 const home = {
-  introMarkdown: stripBadgeLines(stripFirstH1(firstParagraphsBefore(rootReadme, 'Status'))),
+  publicationNotice: '',
+  introMarkdown: rootSections['Why Aidex'] ?? '',
   statusMarkdown: rootSections['Status'] ?? '',
   roadmapTeaser,
 };
 
 const rootPkgJson = JSON.parse(read('package.json'));
+// Empty once NPM_VERSION is set to the released version, which hides the notice everywhere.
+const publicationNotice =
+  NPM_VERSION === rootPkgJson.version
+    ? ''
+    : `Aidex ${rootPkgJson.version} is not on npm yet. npm serves ${NPM_VERSION}, so install commands give you ${NPM_VERSION} and features added in ${rootPkgJson.version} are not available.`;
 const buildFirstAppRaw = read('examples/BUILD-YOUR-FIRST-AIDEX-APP.md');
+home.publicationNotice = publicationNotice;
 const gettingStarted = {
+  publicationNotice,
   requirements: rootPkgJson.engines ?? {},
   quickStartMarkdown: rootSections['Quick Start'] ?? '',
   firstAppMarkdown: stripFirstH1(buildFirstAppRaw),
@@ -419,7 +443,7 @@ const staticPages = [
     id: 'page:reference',
     title: 'API Reference',
     path: '/reference',
-    excerpt: 'Full generated API reference is coming in v2.',
+    excerpt: 'API documentation is on each package page.',
     keywords: [],
   },
   {
@@ -433,7 +457,7 @@ const staticPages = [
     id: 'page:examples',
     title: 'Examples',
     path: '/examples',
-    excerpt: 'A 20-example learning path from getting started to a capstone assistant.',
+    excerpt: `${examples.length} runnable examples from getting started to a capstone assistant.`,
     keywords: [],
   },
   {

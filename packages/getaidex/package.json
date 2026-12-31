@@ -1,7 +1,7 @@
 {
   "name": "getaidex",
   "version": "2.0.0",
-  "description": "Aidex project initializer — `npx getaidex init` detects your framework, recommends the matching Aidex Admin integration package, previews the package.json change, and updates it only after explicit confirmation.",
+  "description": "The Aidex project initializer: detect your framework, preview the change and add the right packages.",
   "keywords": [
     "ai",
     "aidex",

@@ -1,8 +1,9 @@
 {
   "name": "@aidex/plugins",
   "version": "2.0.0",
-  "description": "Aidex Plugins — concrete Plugin implementations, plus the Aidex Plugin System (PluginManager) for installing plugins that register engines/strategies/prompts/tools.",
+  "description": "Aidex PluginManager and reference plugins for registering engines, strategies, prompts and tools.",
   "keywords": [
+    "aidex",
     "ai",
     "plugin",
     "extensibility",

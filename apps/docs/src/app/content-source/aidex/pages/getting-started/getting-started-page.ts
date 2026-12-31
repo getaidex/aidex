@@ -28,6 +28,12 @@ const gettingStarted = gettingStartedData as GettingStartedDoc;
         <li>Optional: a <code>GEMINI_API_KEY</code> — every example falls back to a deterministic demo provider without one</li>
       </ul>
 
+      @if (gettingStarted.publicationNotice) {
+        <p role="note" class="mt-6 max-w-2xl rounded-md border border-[var(--docs-border)] bg-[var(--docs-bg-subtle)] px-4 py-3 text-sm">
+          {{ gettingStarted.publicationNotice }}
+        </p>
+      }
+
       <h2 class="mt-10 text-xl font-semibold">Installation</h2>
       <p class="mt-2 text-sm text-[var(--docs-fg-muted)]">
         Most applications start with the SDK plus a provider.

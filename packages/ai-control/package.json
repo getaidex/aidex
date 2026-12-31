@@ -1,8 +1,9 @@
 {
   "name": "@aidex/ai-control",
   "version": "2.0.0",
-  "description": "Aidex AI Control — framework-agnostic global/per-feature AI enable-disable, enforced before any Provider call. Foundation for a future @aidex/admin.",
+  "description": "Global and per-feature runtime switches that block AI execution before a provider is called.",
   "keywords": [
+    "aidex",
     "ai",
     "feature-flag",
     "configuration",

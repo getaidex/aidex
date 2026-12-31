@@ -55,7 +55,7 @@ export class InstallTabs {
   readonly extraPackages = input<string[]>([]);
 
   protected readonly registries = REGISTRIES;
-  protected readonly active = signal<Registry['id']>('pnpm');
+  protected readonly active = signal<Registry['id']>('npm');
 
   protected readonly activeCommand = computed(() => {
     const registry = REGISTRIES.find((r) => r.id === this.active())!;

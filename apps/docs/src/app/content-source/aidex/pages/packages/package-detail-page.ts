@@ -111,6 +111,15 @@ const guidesBySlug = new Map(guides.map((g) => [g.slug, g]));
           <docs-markdown-renderer [markdown]="p.readmeMarkdown" />
         </div>
 
+        @if (p.apiMarkdown) {
+          <details class="mt-8">
+            <summary class="cursor-pointer text-lg font-semibold">API reference</summary>
+            <div class="mt-2">
+              <docs-markdown-renderer [markdown]="p.apiMarkdown" />
+            </div>
+          </details>
+        }
+
         <a
           [href]="p.repositoryUrl"
           target="_blank"

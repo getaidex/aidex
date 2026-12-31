@@ -1,125 +1,81 @@
 # @aidex/admin-vue
 
+A Vue useAdmin composable for the AI Control Center.
+
+[Documentation](https://getaidex.github.io/aidex/packages/admin-vue) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
+
+This README documents version 2.0.0. `npm view @aidex/admin-vue version` shows the version npm serves. The quick start imports `@aidex/admin/browser`, which needs 2.0.0 or later.
+
+## When to use it
+
+Use it in a Vue application, with `@aidex/admin-elements` for the UI.
+
 ## Installation
 
 ```sh
-pnpm add @aidex/admin-vue @aidex/admin @aidex/admin-theme @aidex/connections @aidex/ai-control @aidex/observability vue
+npm install @aidex/admin-vue @aidex/admin-elements @aidex/admin-theme
 ```
 
-```sh
-npm install @aidex/admin-vue @aidex/admin @aidex/admin-theme @aidex/connections @aidex/ai-control @aidex/observability vue
-```
+Peer dependency: `vue` 3.3 or later.
 
-A single composable, `useAdmin(controller)`, adapting `@aidex/admin`'s
-`AdminController` to Vue. No business logic lives here — every read and
-command still goes through the same `AdminController` your application
-already constructed; this package only translates its existing
-`subscribe()`/`getSnapshot()` into a Vue `ref`.
-
-## Usage
+## Quick start
 
 ```ts
-import { AdminController } from '@aidex/admin';
-import { useAdmin } from '@aidex/admin-vue';
+import { AdminController } from '@aidex/admin/browser';
+import { InMemoryAIFeatureControl } from '@aidex/ai-control';
+import { ConnectionManager } from '@aidex/connections';
+import { ObservabilityBus } from '@aidex/observability';
 
-// Create the AdminController exactly as in @aidex/admin's own docs — the
-// same connectionManager/aiControl/observability instances your app
-// already wired into Aidex.
-const admin = new AdminController({ connectionManager, aiControl, observability });
+const admin = new AdminController({
+  connectionManager: new ConnectionManager(),
+  aiControl: new InMemoryAIFeatureControl(),
+  observability: new ObservabilityBus(),
+});
+import { useAdmin } from '@aidex/admin-vue';
 
 export default {
   setup() {
-    // snapshot is a Vue ref — read it, use it in templates, watch it.
     const snapshot = useAdmin(admin);
-
-    function toggleAI() {
-      // Commands are called directly on the controller — useAdmin never
-      // wraps them.
-      admin.setAIEnabled(!snapshot.value.aiControl.enabled);
-    }
-
-    return { snapshot, toggleAI };
+    return { snapshot };
   },
 };
 ```
 
-```vue
-<template>
-  <p>Health: {{ snapshot.health }}</p>
-  <button @click="toggleAI">Toggle AI</button>
-</template>
-```
+When using the elements in templates, mark them as custom elements:
 
-## Rendering the AI Control Center
-
-`useAdmin()` is state-only — it has no visual components, and won't grow
-any. The AI Control Center's actual dashboard (Overview, Executions,
-Routing, Guardrails, Connections, Providers, AI Control, Observability)
-already exists as a framework-neutral Custom Element,
-`<aidex-control-center>`, in `@aidex/admin-elements`. Vue hosts it
-directly rather than receiving a second, duplicate implementation:
-
-```sh
-pnpm add @aidex/admin-elements
-```
-
-Tell Vue's compiler that `aidex-*` tags are real custom elements, not
-unresolved Vue components (once, in your app's entry point — if you're on
-Vite, the equivalent option is `vue()`'s own
-`template.compilerOptions.isCustomElement` in `vite.config.ts`):
-
-```ts
+```js
 app.config.compilerOptions.isCustomElement = (tag) => tag.startsWith('aidex-');
 ```
 
-```vue
-<script setup lang="ts">
-import { onMounted, useTemplateRef } from 'vue';
-import { AdminController } from '@aidex/admin';
-import { useAdmin } from '@aidex/admin-vue';
-import '@aidex/admin-elements'; // registers <aidex-control-center> and friends
+## Capabilities
 
-const admin = new AdminController({ connectionManager, aiControl, observability });
+- `useAdmin(controller)` returns a reactive `ref` of the snapshot
+- Commands are called on the controller directly
 
-// Same admin instance the hosted element below also receives — one
-// controller, one subscription per consumer, no second store.
-const snapshot = useAdmin(admin);
+## API overview
 
-const cc = useTemplateRef<HTMLElement & { controller?: AdminController }>('cc');
-onMounted(() => {
-  // `.controller` is a plain DOM property (a live object, not a string),
-  // the same assignment `@aidex/admin-react`/`@aidex/admin-angular` use.
-  cc.value!.controller = admin;
-});
-</script>
+`useAdmin`.
 
-<template>
-  <aidex-control-center ref="cc" />
-</template>
-```
+## Compatibility
 
-`useAdmin()` remains available alongside the hosted element for any
-template binding that wants direct, Vue-native reactive access to
-`AdminSnapshot` (e.g. a custom header showing `snapshot.health`) without
-going through the Control Center's own UI.
+- **Runtime:** Browser, inside a Vue 3 application.
+- **Modules:** ESM and CommonJS, with TypeScript declarations
 
-## Design notes
+## Security
 
-- **No Context/provide-inject.** `controller` is passed to `useAdmin`
-  directly — there is no ambient Admin state to provide. `AdminController`
-  remains the single source of truth.
-- **No snapshot-caching workaround.** Unlike the React adapter (which must
-  reconcile `AdminController.getSnapshot()`'s always-fresh-object design
-  against React's referential-stability requirement), Vue's reactivity has
-  no such constraint — this composable is a direct translation of
-  `subscribe()`/`getSnapshot()`.
-- **Controller replacement is supported**: pass a `ref`/`computed`/getter
-  instead of a plain `AdminController` and `useAdmin` will unsubscribe from
-  the old controller and subscribe to the new one when it changes. If you
-  hold the controller in a ref for this purpose, use `shallowRef`, not
-  `ref` — see the doc comment on `useAdmin` for why.
-- **SSR-safe.** `AdminController.getSnapshot()` is a synchronous in-memory
-  read with no `window`/`document` access.
-- **New `AdminSnapshot` fields need no adapter change.** `useAdmin()`'s
-  returned ref carries the whole snapshot — `snapshot.value.providers`/
-  `.executions` are already available with zero changes to this package.
+Anyone who can reach the UI can use its controls. Gate it behind your own authentication. Do not put provider API keys in browser code.
+
+## Limitations
+
+- The UI has no authentication or authorization. Protect the page and its data in your application.
+- It shows and changes the objects in the same process. A browser app managing a server needs your own API between them.
+- No Vue UI components of its own.
+
+## Related packages
+
+- [`@aidex/admin-elements`](https://github.com/getaidex/aidex/tree/main/packages/admin-elements): the UI
+- [`@aidex/admin`](https://github.com/getaidex/aidex/tree/main/packages/admin): the controller
+
+## License
+
+MIT. See [LICENSE](https://github.com/getaidex/aidex/blob/main/LICENSE).

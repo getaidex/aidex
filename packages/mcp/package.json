@@ -1,8 +1,9 @@
 {
   "name": "@aidex/mcp",
   "version": "2.0.0",
-  "description": "Aidex MCP — a reusable Model Context Protocol server foundation: transport, and Tool/Resource/Prompt registries. No engine execution, no providers, no workflows.",
+  "description": "A Model Context Protocol server foundation with stdio transport and tool, resource and prompt registries.",
   "keywords": [
+    "aidex",
     "ai",
     "mcp",
     "model-context-protocol",

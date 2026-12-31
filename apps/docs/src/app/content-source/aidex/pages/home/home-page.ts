@@ -93,6 +93,12 @@ const CATEGORY_COUNTS = Array.from(
         >
       </div>
 
+      @if (home.publicationNotice) {
+        <p role="note" class="relative z-10 max-w-2xl rounded-md border border-[var(--docs-border)] bg-[var(--docs-bg-subtle)] px-4 py-3 text-sm">
+          {{ home.publicationNotice }}
+        </p>
+      }
+
       <pre
         docsReveal
         [docsRevealDelay]="240"

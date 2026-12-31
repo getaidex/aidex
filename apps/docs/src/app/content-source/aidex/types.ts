@@ -21,6 +21,7 @@ export interface PackageDoc {
   npmVersion: string;
   frozen: boolean;
   readmeMarkdown: string;
+  apiMarkdown: string;
   relatedExampleSlugs: string[];
   relatedGuideSlugs: string[];
 }
@@ -76,6 +77,7 @@ export interface FaqDoc {
 
 export interface HomeDoc {
   introMarkdown: string;
+  publicationNotice: string;
   statusMarkdown: string;
   roadmapTeaser: string;
 }
@@ -83,6 +85,7 @@ export interface HomeDoc {
 export interface GettingStartedDoc {
   requirements: { node?: string; pnpm?: string };
   quickStartMarkdown: string;
+  publicationNotice: string;
   firstAppMarkdown: string;
 }
 

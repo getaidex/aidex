@@ -1,76 +1,67 @@
 # @aidex/tools
 
-## Installation
+A permission-gated registry for tools that engines and models can call.
 
-```sh
-pnpm add @aidex/tools
-```
+[Documentation](https://getaidex.github.io/aidex/packages/tools) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
+
+This README documents version 2.0.0. `npm view @aidex/tools version` shows the version npm serves.
+
+## When to use it
+
+Use it to register functions once and require explicit permissions before they run.
+
+## Installation
 
 ```sh
 npm install @aidex/tools
 ```
 
-A central registry providing reusable tools for engines: register once,
-discover by id or by required permission, execute by id with permission
-validation gating every call.
+## Quick start
 
-## Contents
+```ts
+import { ToolRegistry } from '@aidex/tools';
 
-- **`types/Tool`** — `{ id, name, description, permissions?, inputSchema?,
-  execute(input): Promise<TResult> }`. `permissions` declares what a caller
-  must have been granted before `execute()` runs. `inputSchema` is
-  forward-compatible plumbing for future MCP (Model Context Protocol)
-  compatibility — MCP describes tools by name/description/a JSON-Schema
-  input shape, so carrying an optional JSON-Schema-shaped object today means
-  a future MCP adapter can expose these tools without this package
-  changing. No MCP transport or handshake is implemented — that's genuinely
-  future work, not simulated here.
-- **`registry/ToolRegistry`** — `register()`, `has()`, `get()`, `list()`
-  (discovery: every tool), `listByPermission(permission)` (discovery:
-  tools requiring a given permission), `execute(id, input,
-  grantedPermissions?)`. Duplicate `id` registration throws `@aidex/core`'s
-  own `DuplicateRegistrationError` (reused, not reimplemented).
-- **`ToolNotFoundError`** — thrown by `execute()` for an unregistered id.
-  `has()`/`get()` stay plain accessors, matching every other registry in
-  this codebase.
-- **`ToolPermissionDeniedError`** — thrown by `execute()` when
-  `grantedPermissions` doesn't cover every permission the tool declares as
-  required. Carries `missingPermissions` — exactly what's absent, not the
-  full required set. The tool's own `execute()` is never called when this
-  check fails.
+const tools = new ToolRegistry();
+tools.register({
+  id: 'math.add', name: 'Add', description: 'Adds two numbers', permissions: ['math:use'],
+  async execute(input) {
+    const { a, b } = input as { a: number; b: number };
+    return a + b;
+  },
+});
 
-## Permission validation
+console.log(await tools.execute('math.add', { a: 2, b: 3 }, ['math:use'])); // 5
+```
 
-`execute(id, input, grantedPermissions = [])` compares the tool's declared
-`permissions` against `grantedPermissions` (a flat list of permission name
-strings) before invoking the tool. A tool declaring no `permissions` runs
-unconditionally regardless of what's granted.
+## Capabilities
 
-## Dependency direction
+- Register, list and execute tools
+- Permission check on every execution
+- `trusted-host-only` marking for tools that must not reach agents or MCP
 
-`@aidex/tools` depends on `@aidex/core` only (`DuplicateRegistrationError`,
-reused). No dependency on `@aidex/engines`, any provider, strategy, plugin,
-or application code — tools are meant to be reusable by engines, not
-coupled to any one of them.
+## API overview
 
-## Tool-calling foundation (Row 11) and the `@aidex/mcp` boundary
+`ToolRegistry`, the `Tool` contract, `ToolNotFoundError`, `ToolPermissionDeniedError`.
 
-Aidex Gateway 1.1's tool-calling foundation — a `ToolCallingProvider`
-interface, `generateWithTools()`, and the `tool_use`/`tool_result`
-`ContentPart` variants a real model call actually produces/consumes —
-lives in `@aidex/providers`, not here, and `@aidex/providers` depends on
-`@aidex/tools` (never the reverse) to resolve a returned tool call against
-this package's `ToolRegistry`: see `@aidex/providers`' README, "Tool
-calling," for `toToolDeclarations()`/`resolveToolCalls()`. This preserves
-the "core only" dependency direction above — `@aidex/tools` itself needed
-no change to support it, since `ToolRegistry.execute()` already was, and
-remains, the single place permission-gated tool execution happens.
+## Compatibility
 
-`@aidex/mcp` (Model Context Protocol) remains a **separate, unconnected**
-package, deliberately — the same "genuinely future work" status
-`Tool.inputSchema`'s own doc comment already described before Row 11.
-Nothing in the tool-calling foundation adds an MCP transport, bridges
-`ToolRegistry` to `MCPToolRegistry`, or otherwise connects the two
-packages. `Tool.inputSchema`'s JSON-Schema-shaped plumbing means a future
-MCP adapter could expose these tools without this package changing, but
-building that adapter is out of Row 11's scope, not silently done here.
+- **Runtime:** Isomorphic. Runs in Node.js and bundles for the browser.
+- **Node.js:** >=20.19.0
+- **Modules:** ESM and CommonJS, with TypeScript declarations
+
+## Security
+
+Permissions are strings that your host grants. The registry does not authenticate callers. `inputSchema` is descriptive and is not validated here.
+
+## Limitations
+
+- No sandbox. A tool runs with full process trust.
+
+## Related packages
+
+- [`@aidex/providers`](https://github.com/getaidex/aidex/tree/main/packages/providers): tool calling
+- [`@aidex/mcp-aidex`](https://github.com/getaidex/aidex/tree/main/packages/mcp-aidex): expose tools over MCP
+
+## License
+
+MIT. See [LICENSE](https://github.com/getaidex/aidex/blob/main/LICENSE).

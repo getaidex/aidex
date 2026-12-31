@@ -1,8 +1,9 @@
 {
   "name": "@aidex/core",
   "version": "2.0.0",
-  "description": "Aidex Core — the frozen AI kernel: dispatch, lifecycle, registries, and the Strategy/Provider/Plugin contracts. No concrete implementations.",
+  "description": "The Aidex kernel: strategy dispatch, lifecycle hooks and the Strategy, Provider and Plugin contracts.",
   "keywords": [
+    "aidex",
     "ai",
     "llm",
     "kernel",

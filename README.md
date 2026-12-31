@@ -1,210 +1,47 @@
 <h1 align="center">
-  <img src="brand/logo-128x128.png" alt="Aidex" width="72" height="72"><br>
+  <img src="brand/logo-128x128.png" alt="" width="72" height="72"><br>
   Aidex
 </h1>
 
-<p align="center"><strong>Build, operate, and control production AI applications through one provider-independent infrastructure layer.</strong></p>
+<p align="center"><strong>A modular, provider-independent TypeScript platform for building AI applications.</strong></p>
 
-<p align="center">
-  A modular TypeScript platform — execution, routing, guardrails, connections, observability,
-  and an operational control plane — assembled from independently versioned packages you adopt one at a time.
-</p>
+Aidex is a set of open-source libraries for calling models, routing between providers, applying policy, running workflows and operating it all from a control panel. Your application hosts it. You install only the packages you need, and every AI capability is optional.
 
-<p align="center">
-  <a href="https://github.com/getaidex/aidex/actions/workflows/ci.yml"><img src="https://github.com/getaidex/aidex/actions/workflows/ci.yml/badge.svg" alt="CI Status"></a>
-  <a href="https://www.npmjs.com/package/@aidex/sdk"><img src="https://img.shields.io/npm/v/@aidex/sdk.svg?label=%40aidex%2Fsdk" alt="@aidex/sdk on npm"></a>
-  <a href="https://www.npmjs.com/package/getaidex"><img src="https://img.shields.io/npm/v/getaidex.svg?label=getaidex" alt="getaidex on npm"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
-</p>
+[![CI](https://github.com/getaidex/aidex/actions/workflows/ci.yml/badge.svg)](https://github.com/getaidex/aidex/actions/workflows/ci.yml)
+[![@aidex/sdk on npm](https://img.shields.io/npm/v/@aidex/sdk.svg?label=%40aidex%2Fsdk)](https://www.npmjs.com/package/@aidex/sdk)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-<p align="center">
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="#ai-control-center">AI Control Center</a> ·
-  <a href="#choose-your-starting-point">Choose Your Path</a> ·
-  <a href="docs/">Documentation</a> ·
-  <a href="examples/">Examples</a>
-</p>
-
----
-
-## What is Aidex?
-
-Aidex is a platform, not a single library. At its center is a frozen,
-minimal kernel (`@aidex/core`); around it, independently versioned packages
-for providers, routing, guardrails, connections, observability, tools,
-workflows, MCP, and an operational UI — the **AI Control Center**. An
-application composes only the packages it needs, and every package shares
-the same kernel contracts, so nothing has to be rewritten to add a
-capability later.
-
-Most teams meet Aidex one of two ways:
-
-- **As a runtime.** `@aidex/sdk` and `@aidex/gateway` give application code
-  a provider-agnostic way to call a model, route across candidates, retry,
-  fall back, and enforce guardrails — all on the same kernel.
-- **As a control plane.** The AI Control Center gives an operator a live
-  view into that same runtime — connections, routing decisions, guardrail
-  denials, cost, and execution history — with no second copy of the state
-  to keep in sync.
-
-Both surfaces read and write the same instances. There's one source of
-truth for what your AI stack is doing.
-
-## Why Aidex
-
-| | |
-|---|---|
-| **One runtime, many providers** | Gemini, OpenAI, and Claude behind one `Provider` contract — multimodal content, tool-calling, and structured output normalized across all three. |
-| **Routing with real fallback** | `@aidex/gateway` selects a candidate from a capability-aware model catalog, retries transient failures, and falls back across candidates on exhaustion. |
-| **Guardrails, not conventions** | Size limits, MIME allow-lists, and JSON Schema validation enforced by the Gateway before/after a provider call — not left to each call site. |
-| **Operational visibility by default** | `@aidex/observability` correlates tokens, cost, duration, routing attempts, and guardrail denials per execution, automatically. |
-| **A real control plane** | The AI Control Center renders your application's live state — it is not a second dashboard with its own copy of the truth. |
-| **Framework-agnostic, framework-adopted** | The kernel and Control Center core have zero framework dependency; React, Angular, Vue, and Web Components adapters sit on top. |
-| **Adopt incrementally** | Every package is independently installable. Start with `@aidex/sdk` alone; add routing, guardrails, or the Control Center only when you need them. |
-| **TypeScript end to end** | Every `@aidex/*` package ships ESM and CommonJS builds with matching type declarations — no `any`-shaped escape hatches in the public API. |
-
-## AI Control Center
-
-The AI Control Center is Aidex's operational control plane — a full admin
-UI over everything an Aidex application already tracks at runtime, composed
-through one framework-agnostic layer, [`@aidex/admin`](packages/admin).
-Nothing in the Control Center keeps a second copy of your application's
-state: every read and command goes straight through the same
-`ConnectionManager` / `AIFeatureControl` / `ObservabilityBus` instances your
-application already constructed.
-
-<p align="center">
-  <img src="brand/screenshots/ai-control-center-overview.png" alt="Aidex AI Control Center — Overview, showing system health, execution/error/usage metric cards, and a recent executions table" width="820">
-</p>
-
-<table>
-<tr>
-<td width="50%">
-<img src="brand/screenshots/ai-control-center-routing.png" alt="AI Control Center — Routing view showing a retry-then-fallback sequence across two candidates">
-<p align="center"><sub>Routing — a real retry/fallback sequence, candidate by candidate</sub></p>
-</td>
-<td width="50%">
-<img src="brand/screenshots/ai-control-center-guardrails.png" alt="AI Control Center — Guardrails view showing one denied execution with stage and code">
-<p align="center"><sub>Guardrails — every denial, by stage and structural code</sub></p>
-</td>
-</tr>
-</table>
-
-<p align="center">
-  <img src="brand/screenshots/ai-control-center-overview-dark.png" alt="Aidex AI Control Center in dark theme" width="820"><br>
-  <sub>Light, dark, and system theming, shared across every framework implementation</sub>
-</p>
-
-**What each section covers:**
-
-| Section | Shows |
-|---|---|
-| **Overview** | Operational metric cards, a derived health badge from connection/provider state, and recent executions. |
-| **Executions** | Recent requests — requested vs. actual model/provider, tokens, cost, duration, success/error — with an Execution Inspector for full per-execution detail. |
-| **Routing** | For executions through `@aidex/gateway`: the candidates considered, the ordered retry/fallback sequence, and which candidate was ultimately selected. |
-| **Guardrails** | Every observed guardrail denial, by stage and structural code — never the guardrail's own free-form reason. |
-| **Connections** | Enable, disable, register, and inspect provider connections. |
-| **Providers** | Each connection's discovered capabilities — modalities, tool-calling, structured output, Gateway routing support. |
-| **AI Control** | A global AI enabled/disabled switch, plus per-feature overrides, toggled live. |
-| **Observability** | An operational summary: tokens, cost, error count, execution count, last activity. |
-
-These eight sections sit behind one sidebar shell, plus a shared Execution
-Inspector reachable from several of them. The shell ships in four forms —
-native Web Components, React, Angular, and Vue — all rendering the same
-`AdminController`, styled through shared light/dark/system design tokens in
-`@aidex/admin-theme`.
-
-| Package | Renders |
-|---|---|
-| [`@aidex/admin`](packages/admin) | The `AdminController` composition layer itself. Owns no UI, no state. |
-| [`@aidex/admin-elements`](packages/admin-elements) | `<aidex-control-center>` — native Web Components, usable from any framework or vanilla JS. |
-| [`@aidex/admin-react`](packages/admin-react) | The same shell as real React components, plus a `useAdmin(controller)` hook. |
-| [`@aidex/admin-angular`](packages/admin-angular) | An `AdminService` (Angular `Signal`) hosting the `admin-elements` shell. |
-| [`@aidex/admin-vue`](packages/admin-vue) | A `useAdmin(controller)` composable (Vue `ref`) hosting the `admin-elements` shell. |
-| [`@aidex/admin-theme`](packages/admin-theme) | The shared CSS custom-property tokens every implementation above styles itself through — light, dark, and system. |
-
-Add it to an existing frontend project with one command — see
-[Quick Start](#quick-start) below — or wire it up manually with
-[`docs/guides/ai-control-center-setup.md`](docs/guides/ai-control-center-setup.md).
-
-## Architecture
-
-```
-Application
-    │
-    ▼
-  Aidex
-    ├── SDK           @aidex/sdk           — AIBuilder / AI façade
-    │     └── Core     @aidex/core         — frozen kernel: dispatch, lifecycle, contracts
-    ├── Gateway        @aidex/gateway      — cross-provider routing, retry, fallback
-    │     ├── Catalog  @aidex/catalog      — model/engine capability registry
-    │     └── Guardrails @aidex/guardrails — input/output validators
-    ├── Providers      @aidex/providers    — Gemini, OpenAI, Claude, or your own
-    ├── Connections     @aidex/connections — named connection configs → live providers
-    ├── AI Control      @aidex/ai-control  — global/per-feature enable-disable
-    ├── Observability    @aidex/observability — metrics, cost, timeline, event bus
-    ├── MCP              @aidex/mcp, @aidex/mcp-aidex — protocol server + Engine bridge
-    └── AI Control Center @aidex/admin(+ React/Angular/Vue/Web Components) — operational UI
-```
-
-Extensibility runs orthogonal to the stack above: `@aidex/plugins` register
-Engines, Strategies, Prompts, and Tools at runtime; `@aidex/workflow`
-orchestrates multi-step sequences over any of it. Every arrow points one
-way — dependents depend on `@aidex/core`'s contracts, never the reverse,
-and the kernel depends on nothing. See
-[`docs/architecture/project-structure.md`](docs/architecture/project-structure.md)
-for the full dependency-direction rules.
-
-## Choose your starting point
-
-Aidex is modular — install only the capability your application needs,
-and adopt more incrementally. Don't know where to start? Run the CLI.
-
-| Goal | Start with | What it gives you |
-|---|---|---|
-| New project, unsure what you need | `npx getaidex init` | Detects your framework, recommends packages, previews the change before installing anything |
-| Build AI features in application code | [`@aidex/sdk`](packages/sdk) | `AIBuilder`/`AI` façade — `ai.text()`, `ai.execute()` |
-| Route across providers or models | [`@aidex/gateway`](packages/gateway) + [`@aidex/catalog`](packages/catalog) | Capability-aware selection, retry, fallback |
-| Call a specific model provider | [`@aidex/providers`](packages/providers) | Gemini, OpenAI, Claude implementations, or implement `Provider` yourself |
-| Enforce input/output policy | [`@aidex/guardrails`](packages/guardrails) | Size limits, MIME allow-lists, JSON Schema validation |
-| Runtime AI kill-switch | [`@aidex/ai-control`](packages/ai-control) | Global and per-feature enable/disable, enforced before any provider call |
-| Manage provider connections | [`@aidex/connections`](packages/connections) | Named connection configs, resolved to live providers, optional persistence |
-| Operate visually | [`@aidex/admin`](packages/admin) + a framework adapter | The AI Control Center — see above |
-| See what's happening | [`@aidex/observability`](packages/observability) | Tokens, cost, timeline, unified event bus |
-| Expose Aidex to MCP clients | [`@aidex/mcp`](packages/mcp) + [`@aidex/mcp-aidex`](packages/mcp-aidex) | MCP protocol server + automatic Engine-to-Tool bridge |
+[Documentation](https://getaidex.github.io/aidex/) · [Quick Start](#quick-start) · [Packages](#package-ecosystem) · [Examples](examples/) · [Migrating from 1.x](docs/migration-2.0.md)
 
 ## Quick Start
 
-### Recommended: `npx getaidex init`
+> **Check the published version first.** These docs describe Aidex 2.0.0. The `@aidex/sdk` badge above shows the version npm serves, as does `npm view getaidex version`. While it shows 1.x, 2.0.0 is not published: install commands give you 1.x, so use the [1.3.0 documentation](https://github.com/getaidex/aidex/tree/v1.3.0#readme).
 
-Run from the root of an existing frontend project:
+In an existing frontend project, run:
 
 ```sh
 npx getaidex init
 ```
 
-`getaidex` reads your `package.json`, detects React, Angular, Vue, or Web
-Components (via `lit`), and recommends the matching `@aidex/admin-*`
-integration package. It previews the exact `package.json` change and asks
-for confirmation — nothing is installed until you type `y`, and `getaidex`
-never runs your package manager for you:
+`getaidex` detects React, Angular, Vue or Lit, shows the exact `package.json` change for the AI Control Center, and writes it only after you confirm. It does not run your package manager. See [`getaidex`](https://github.com/getaidex/aidex/tree/main/packages/getaidex).
 
-```
-Detect → Recommend → Preview → Confirm → Update package.json → Show install command
-```
-
-No framework detected, or building a backend/CLI instead of a UI? Skip
-straight to the manual path below. See [`packages/getaidex`](packages/getaidex)
-for the full command reference, including package-manager detection and
-what happens on a project that already has Aidex installed.
-
-### Manual: install what you need
-
-Most application code starts with `@aidex/sdk` plus a provider:
+For a backend, a script or application code, install the SDK:
 
 ```sh
 npm install @aidex/sdk @aidex/providers
 ```
+
+```ts
+import { AIBuilder } from '@aidex/sdk';
+import { StubProvider } from '@aidex/providers';
+
+// StubProvider runs offline. Swap in GeminiProvider, OpenAIProvider or ClaudeProvider.
+const ai = new AIBuilder().provider(new StubProvider()).build();
+
+console.log(await ai.text('Say hello to Aidex.'));
+```
+
+With a hosted model, only the provider changes:
 
 ```ts
 import { AIBuilder } from '@aidex/sdk';
@@ -214,272 +51,200 @@ const ai = new AIBuilder()
   .provider(new GeminiProvider({ apiKey: process.env.GEMINI_API_KEY }))
   .build();
 
-const result = await ai.text('Say hello to Aidex in one short sentence.');
-console.log(result);
+console.log(await ai.text('Say hello to Aidex in one short sentence.'));
 ```
 
-Every `@aidex/*` package ships matching ESM and CommonJS builds — the same
-example works with `require()`. See [Choose your starting point](#choose-your-starting-point)
-for every other entry point, or each package's own README for its exact
-install line and public API.
+Hosted providers need your own API key and are billed by the vendor.
 
-## Framework integrations
+## Why Aidex
 
-The AI Control Center's core (`@aidex/admin`) has no framework dependency.
-Framework packages are thin adapters over it — `getaidex init` detects
-which one your project needs:
-
-| Framework | Package | Detected via |
-|---|---|---|
-| React | [`@aidex/admin-react`](packages/admin-react) | `react` in any dependency section |
-| Angular | [`@aidex/admin-angular`](packages/admin-angular) | `@angular/core` |
-| Vue | [`@aidex/admin-vue`](packages/admin-vue) | `vue` |
-| Web Components (framework-independent) | [`@aidex/admin-elements`](packages/admin-elements) | `lit`, `lit-element`, or `lit-html` |
-
-Every adapter styles itself through [`@aidex/admin-theme`](packages/admin-theme)
-and hosts (Angular, Vue) or reimplements as native components (React) the
-same `AdminController` sections — no framework gets a different feature
-set. No recognized framework in `package.json`? `getaidex init` reports
-**unknown** rather than guessing.
+- **Library first.** Aidex runs inside your application. There is no Aidex service to depend on.
+- **Provider flexibility.** Gemini, OpenAI, Claude and OpenRouter share one `Provider` contract, and you can write your own.
+- **Modular.** Each package installs on its own, on a small frozen kernel.
+- **Your host stays in charge.** Authentication, authorization, storage and isolation remain yours.
+- **TypeScript.** Packages ship type declarations with ESM and CommonJS builds.
 
 ## Core capabilities
 
-**Runtime & AI execution** — [`@aidex/core`](packages/core) (frozen kernel),
-[`@aidex/sdk`](packages/sdk) (façade), [`@aidex/providers`](packages/providers),
-[`@aidex/catalog`](packages/catalog) (model/engine metadata),
-[`@aidex/strategies`](packages/strategies), [`@aidex/gateway`](packages/gateway)
-(routing, retry, fallback).
+| Capability | What you get | Packages |
+| --- | --- | --- |
+| Execution | Builder API, strategies, engines | `sdk`, `core`, `engines` |
+| Routing | Candidate selection, retry and fallback | `gateway`, `catalog` |
+| Policy | Input and output checks, runtime kill switches | `guardrails`, `ai-control` |
+| Operations | Events, cost estimates, connection management | `observability`, `connections` |
+| Orchestration | Sequential workflows, versioned prompts, permissioned tools | `workflow`, `prompts`, `tools` |
+| Interoperability | MCP server over stdio | `mcp`, `mcp-aidex` |
 
-**Governance** — [`@aidex/guardrails`](packages/guardrails) (input/output
-validators enforced by the Gateway), [`@aidex/ai-control`](packages/ai-control)
-(global/per-feature runtime enable-disable).
+## Architecture
 
-**Operations** — [`@aidex/connections`](packages/connections) (provider
-connection management), [`@aidex/observability`](packages/observability)
-(metrics, cost, timeline, event bus), [`@aidex/admin`](packages/admin) and
-its framework adapters (the AI Control Center).
+Arrows point from a package to what it builds on. The diagram shows the main runtime path, not every dependency.
 
-**Extensibility** — [`@aidex/plugins`](packages/plugins) (lifecycle hooks +
-runtime registration), [`@aidex/engines`](packages/engines) (Engine
-contract + registry), [`@aidex/prompts`](packages/prompts) (versioned
-Prompt Registry), [`@aidex/tools`](packages/tools) (permission-gated Tool
-Registry), [`@aidex/workflow`](packages/workflow) (sequential step
-orchestration), [`@aidex/mcp`](packages/mcp) / [`@aidex/mcp-aidex`](packages/mcp-aidex)
-(Model Context Protocol server + Engine-to-Tool bridge).
+```text
+ Your application
+        |
+        v
+ @aidex/sdk ---------> @aidex/gateway ---> catalog, guardrails, observability
+   |    |                     |
+   |    +--> workflow, tools, prompts, engines, plugins, strategies
+   |                          |
+   v                          v
+ @aidex/core <--------- @aidex/providers ---> Gemini, OpenAI, Claude, OpenRouter
 
-**Developer experience** — [`getaidex`](packages/getaidex) (project
-initializer), [`@aidex/cli`](packages/cli) (command-dispatch class over the
-SDK), [`@aidex/adapters`](packages/adapters) (Express/Node integration),
-[`@aidex/evaluation`](packages/evaluation) (benchmark and compare
-providers), 25 runnable [examples](examples/).
+ @aidex/admin ---> connections, ai-control, observability
+      ^
+ admin-elements, admin-react, admin-angular, admin-vue
+```
 
-**Feature Packs** — typed, provider-agnostic engine contracts for common AI
-workloads: [`@aidex/document`](packages/document) (OCR, extraction,
-summarization), [`@aidex/design`](packages/design), [`@aidex/marketing`](packages/marketing),
-[`@aidex/content`](packages/content), [`@aidex/media`](packages/media)
-(contracts only — no image/audio/video processing implemented yet).
-
-## Examples
-
-[`examples/`](examples/) is a hands-on course of **25 runnable programs** —
-15 in a 9-level learning path (Getting Started → Providers → Documents →
-Design → Marketing → Workflow → Plugins → Custom Engines → Capstone), plus
-10 bonus examples giving standalone coverage to packages the core path
-doesn't naturally visit (CLI, MCP, memory, connections, framework
-adapters, gateway routing). Every example runs with zero setup, falling
-back to a deterministic demo provider when no `GEMINI_API_KEY` is set.
-
-A few representative starting points:
-
-| Example | Package | Concept |
-|---|---|---|
-| [01 — Getting Started](examples/src/01-getting-started/README.md) | `@aidex/sdk` | `AIBuilder`, provider fallback, `ai.text()` |
-| [21 — Admin Panel](examples/src/21-admin-panel/README.md) | `@aidex/admin` + `@aidex/admin-react` | A reactive Control Center over connections, AI Control, and observability |
-| [25 — Gateway Routing](examples/src/25-gateway-routing/README.md) | `@aidex/gateway` + `@aidex/guardrails` | Real routing, retry/fallback, and guardrail denial against `GatewayExecutor` |
-| [18 — MCP Server](examples/src/18-mcp-server/README.md) | `@aidex/mcp` | A real MCP protocol server, driven in-process |
-
-New to Aidex and want working code in one sitting?
-[`examples/BUILD-YOUR-FIRST-AIDEX-APP.md`](examples/BUILD-YOUR-FIRST-AIDEX-APP.md).
-For the full list, difficulty ratings, and a package cross-reference, see
-[`examples/README.md`](examples/README.md).
-
-## Production capabilities
-
-- **Modular by design** — 33 independently versioned, independently
-  installable packages under one kernel contract; adopt what you need,
-  nothing you don't.
-- **Provider-independent** — Gemini, OpenAI, and Claude behind one
-  `Provider` interface, with multimodal content, tool-calling, and
-  structured output normalized across them.
-- **Routing with retry and fallback** — capability-aware candidate
-  selection over a queryable model catalog, not hardcoded model strings.
-- **Policy enforcement, not convention** — guardrails run inside the
-  Gateway's execution path, before and after every provider call.
-- **Correlated observability** — cost, tokens, duration, routing
-  decisions, and guardrail denials tied together per execution, not
-  scattered across ad hoc logging.
-- **A real control plane** — the AI Control Center reads and commands your
-  application's actual runtime state; there is no shadow copy to drift.
-- **Framework-agnostic core, real framework adapters** — React, Angular,
-  Vue, and Web Components all render the same `AdminController`.
-- **TypeScript throughout** — dual ESM/CJS builds with matching type
-  declarations on every published package.
-- **Frozen kernel, semver-governed** — `@aidex/core`'s public API,
-  lifecycle, and type contracts are stable; every other package follows
-  Semantic Versioning from here.
+`@aidex/core` depends on no other package. Dependency rules are in [project structure](docs/architecture/project-structure.md).
 
 ## Package ecosystem
 
-32 packages under `@aidex/*` plus the unscoped `getaidex` CLI (33 total), grouped
-by responsibility. Each links to its own README for the full API.
+34 packages: 33 under `@aidex/` and the unscoped `getaidex` initializer.
 
-<details>
-<summary><strong>Runtime & execution</strong> — core, sdk, providers, catalog, strategies, gateway</summary>
+### Runtime
 
-| Package | Responsibility |
-|---|---|
-| [`@aidex/core`](packages/core) | Frozen kernel — dispatch, lifecycle, registries, Strategy/Provider/Plugin contracts. No concrete implementations. |
-| [`@aidex/sdk`](packages/sdk) | Developer-facing façade over core and Gateway — `AI`, `AIBuilder`, `AIConfiguration`. |
-| [`@aidex/providers`](packages/providers) | Concrete `Provider` implementations (Gemini, OpenAI, Claude). |
-| [`@aidex/catalog`](packages/catalog) | Queryable model/engine capability registry — no provider or execution logic. |
-| [`@aidex/strategies`](packages/strategies) | Concrete, provider-agnostic Strategy implementations built on core. |
-| [`@aidex/gateway`](packages/gateway) | Cross-provider selection/routing, retry/fallback, optional guardrail wiring. |
+| Package | Purpose |
+| --- | --- |
+| [`@aidex/core`](https://github.com/getaidex/aidex/tree/main/packages/core) | The Aidex kernel: strategy dispatch, lifecycle hooks and the Strategy, Provider and Plugin contracts. |
+| [`@aidex/sdk`](https://github.com/getaidex/aidex/tree/main/packages/sdk) | The developer-facing entry point to Aidex: AIBuilder and AI over the kernel, gateway, workflows and tools. |
+| [`@aidex/providers`](https://github.com/getaidex/aidex/tree/main/packages/providers) | Provider implementations for Gemini, OpenAI, Claude and OpenRouter behind one Aidex Provider contract. |
+| [`@aidex/strategies`](https://github.com/getaidex/aidex/tree/main/packages/strategies) | Provider-agnostic Strategy implementations for the Aidex kernel. |
+| [`@aidex/gateway`](https://github.com/getaidex/aidex/tree/main/packages/gateway) | Cross-provider routing, retry and fallback for Aidex, with optional guardrails. |
+| [`@aidex/catalog`](https://github.com/getaidex/aidex/tree/main/packages/catalog) | Queryable metadata registries for Aidex engines, models and resources, with offline project planning. |
 
-</details>
+### Policy and operations
 
-<details>
-<summary><strong>Governance</strong> — guardrails, ai-control</summary>
+| Package | Purpose |
+| --- | --- |
+| [`@aidex/guardrails`](https://github.com/getaidex/aidex/tree/main/packages/guardrails) | Composable input and output validators for Aidex Gateway. |
+| [`@aidex/ai-control`](https://github.com/getaidex/aidex/tree/main/packages/ai-control) | Global and per-feature runtime switches that block AI execution before a provider is called. |
+| [`@aidex/connections`](https://github.com/getaidex/aidex/tree/main/packages/connections) | Named AI provider connections for Aidex, with optional persistence and health checks. |
+| [`@aidex/observability`](https://github.com/getaidex/aidex/tree/main/packages/observability) | Execution events, timing, token and cost tracking for Aidex applications. |
+| [`@aidex/evaluation`](https://github.com/getaidex/aidex/tree/main/packages/evaluation) | Benchmark AI calls for success rate, latency, cost and your own quality score. |
 
-| Package | Responsibility |
-|---|---|
-| [`@aidex/guardrails`](packages/guardrails) | Composable input/output validators for Gateway executions. |
-| [`@aidex/ai-control`](packages/ai-control) | Framework-agnostic global/per-feature AI enable-disable, enforced before any provider call. |
+### AI Control Center
 
-</details>
+| Package | Purpose |
+| --- | --- |
+| [`@aidex/admin`](https://github.com/getaidex/aidex/tree/main/packages/admin) | The framework-agnostic controller behind the AI Control Center. |
+| [`@aidex/admin-elements`](https://github.com/getaidex/aidex/tree/main/packages/admin-elements) | The AI Control Center as native Web Components. |
+| [`@aidex/admin-react`](https://github.com/getaidex/aidex/tree/main/packages/admin-react) | React components and a useAdmin hook for the AI Control Center. |
+| [`@aidex/admin-angular`](https://github.com/getaidex/aidex/tree/main/packages/admin-angular) | An Angular Signal-based AdminService for the AI Control Center. |
+| [`@aidex/admin-vue`](https://github.com/getaidex/aidex/tree/main/packages/admin-vue) | A Vue useAdmin composable for the AI Control Center. |
+| [`@aidex/admin-theme`](https://github.com/getaidex/aidex/tree/main/packages/admin-theme) | Light, dark and system design tokens for the AI Control Center, as CSS custom properties. |
 
-<details>
-<summary><strong>Operations</strong> — admin (+ 5 adapters), connections, observability</summary>
+### Extensibility
 
-| Package | Responsibility |
-|---|---|
-| [`@aidex/admin`](packages/admin) | Framework-agnostic `AdminController` composition layer for the AI Control Center. |
-| [`@aidex/admin-elements`](packages/admin-elements) | Native Web Components implementation of the Control Center shell. |
-| [`@aidex/admin-react`](packages/admin-react) | React components + `useAdmin()` hook. |
-| [`@aidex/admin-angular`](packages/admin-angular) | Angular `AdminService` hosting the Web Components shell. |
-| [`@aidex/admin-vue`](packages/admin-vue) | Vue `useAdmin()` composable hosting the Web Components shell. |
-| [`@aidex/admin-theme`](packages/admin-theme) | Shared design tokens (light/dark/system) for every Control Center implementation. |
-| [`@aidex/connections`](packages/connections) | Named provider connection configs, resolved to live providers, optional persistence. |
-| [`@aidex/observability`](packages/observability) | Execution metrics, timeline, cost estimation, unified event bus. |
+| Package | Purpose |
+| --- | --- |
+| [`@aidex/engines`](https://github.com/getaidex/aidex/tree/main/packages/engines) | A provider-agnostic Engine contract and registry for running units of work by id. |
+| [`@aidex/prompts`](https://github.com/getaidex/aidex/tree/main/packages/prompts) | A versioned prompt registry with variable substitution and validation. |
+| [`@aidex/tools`](https://github.com/getaidex/aidex/tree/main/packages/tools) | A permission-gated registry for tools that engines and models can call. |
+| [`@aidex/plugins`](https://github.com/getaidex/aidex/tree/main/packages/plugins) | Aidex PluginManager and reference plugins for registering engines, strategies, prompts and tools. |
+| [`@aidex/workflow`](https://github.com/getaidex/aidex/tree/main/packages/workflow) | Sequential step orchestration over shared state, with cancellation and lifecycle events. |
+| [`@aidex/mcp`](https://github.com/getaidex/aidex/tree/main/packages/mcp) | A Model Context Protocol server foundation with stdio transport and tool, resource and prompt registries. |
+| [`@aidex/mcp-aidex`](https://github.com/getaidex/aidex/tree/main/packages/mcp-aidex) | Exposes Aidex engines and registered tools as Model Context Protocol tools. |
+| [`@aidex/capabilities-runtime`](https://github.com/getaidex/aidex/tree/main/packages/capabilities-runtime) | Server-only primitives for authorized paths, bounded trusted processes and fail-closed protected execution. |
 
-</details>
+### Feature Packs
 
-<details>
-<summary><strong>Extensibility</strong> — plugins, engines, prompts, tools, workflow, MCP</summary>
+| Package | Purpose |
+| --- | --- |
+| [`@aidex/content`](https://github.com/getaidex/aidex/tree/main/packages/content) | Typed engines and workflows for generating and editing written content. |
+| [`@aidex/design`](https://github.com/getaidex/aidex/tree/main/packages/design) | Creative design specifications from AI engines, deterministic design checks and SVG print layouts. |
+| [`@aidex/document`](https://github.com/getaidex/aidex/tree/main/packages/document) | Typed document intelligence engines, with source tracing and input quality checks. |
+| [`@aidex/marketing`](https://github.com/getaidex/aidex/tree/main/packages/marketing) | Typed engines and workflows for campaign planning, SEO, social, email and analytics drafts. |
+| [`@aidex/media`](https://github.com/getaidex/aidex/tree/main/packages/media) | Media specification engines, creative recipes, asset inspection and trusted-host media tools. |
 
-| Package | Responsibility |
-|---|---|
-| [`@aidex/plugins`](packages/plugins) | Plugin System (`PluginManager`) — install plugins that register engines/strategies/prompts/tools. |
-| [`@aidex/engines`](packages/engines) | Provider-agnostic Engine contract + `EngineRegistry`. |
-| [`@aidex/prompts`](packages/prompts) | Central, versioned Prompt Registry with variable substitution. |
-| [`@aidex/tools`](packages/tools) | Permission-gated Tool Registry. |
-| [`@aidex/workflow`](packages/workflow) | Standalone sequential step orchestration. |
-| [`@aidex/mcp`](packages/mcp) | Reusable Model Context Protocol server foundation — transport, Tool/Resource/Prompt registries. |
-| [`@aidex/mcp-aidex`](packages/mcp-aidex) | Adapter turning any Engine into an MCP Tool with zero feature-pack-specific code. |
+### Tooling and integration
 
-</details>
+| Package | Purpose |
+| --- | --- |
+| [`getaidex`](https://github.com/getaidex/aidex/tree/main/packages/getaidex) | The Aidex project initializer: detect your framework, preview the change and add the right packages. |
+| [`@aidex/cli`](https://github.com/getaidex/aidex/tree/main/packages/cli) | A command-dispatch class over the Aidex SDK. A library, not a terminal program. |
+| [`@aidex/adapters`](https://github.com/getaidex/aidex/tree/main/packages/adapters) | Thin Express-style and plain Node.js wrappers around an Aidex AI instance. |
+| [`@aidex/memory`](https://github.com/getaidex/aidex/tree/main/packages/memory) | A small generic in-memory key/value store. Not chat history and not a vector database. |
 
-<details>
-<summary><strong>Feature Packs</strong> — typed engine contracts for common AI workloads</summary>
+## Supported environments
 
-| Package | Responsibility |
-|---|---|
-| [`@aidex/document`](packages/document) | Document intelligence — extraction, OCR, translation, summarization, resume/invoice/contract analysis. |
-| [`@aidex/design`](packages/design) | Creative design generation — layouts, brand identity, palettes, posters, mockups. |
-| [`@aidex/marketing`](packages/marketing) | Campaign planning, SEO, social, email marketing, analytics. |
-| [`@aidex/content`](packages/content) | Content generation and editing — rewrite, expand, summarize, tone, SEO copy. |
-| [`@aidex/media`](packages/media) | Contracts for image/video/audio generation and transcription — no processing implemented yet. |
+| Area | Support |
+| --- | --- |
+| Node.js | 20.19 or later |
+| Module formats | ESM and CommonJS, with TypeScript declarations |
+| Browser | SDK and most runtime libraries bundle for the browser. Use `@aidex/admin/browser` (2.0.0 or later). Keep provider keys on the server |
+| Server only | `capabilities-runtime`, `media/server`, `catalog/server`, the MCP stdio transport, `providers` |
+| Control Center UI | React, Angular, Vue and native Web Components |
 
-</details>
+## Use cases
 
-<details>
-<summary><strong>Developer tooling</strong> — getaidex, cli, adapters, evaluation, memory</summary>
+- Add text generation to an existing service, with a second provider as fallback.
+- Extract and review documents, then trace quoted values back to their pages.
+- Draft content, marketing and design specifications in typed, repeatable workflows.
+- Give operators a panel to see executions and switch AI features off.
+- Offer your tools and engines to an MCP client you trust.
 
-| Package | Responsibility |
-|---|---|
-| [`getaidex`](packages/getaidex) | Project initializer — `npx getaidex init`. Unscoped, published separately from `@aidex/*`. |
-| [`@aidex/cli`](packages/cli) | Command-dispatch class built on the SDK. |
-| [`@aidex/adapters`](packages/adapters) | Thin Express/Node integration wrappers. |
-| [`@aidex/evaluation`](packages/evaluation) | Benchmark engines for quality, tokens, cost, latency, success rate. |
-| [`@aidex/memory`](packages/memory) | Standalone generic key/value storage primitive. |
+## Creative Engine and Shared Content Studio
 
-</details>
+`@aidex/media`, `@aidex/design` and `@aidex/content` cover creative work. Recipes, rendered layouts and specification labelling are new in 2.0.0. What runs and what only advises is explicit:
 
-## Documentation
+| Kind | State |
+| --- | --- |
+| Library recipes: character and 3D asset quality, coordinated collection, print production, document quality | **Executable** with `runCreativePlan`, no AI provider needed |
+| Production recipe cards and creative knowledge topics | **Advisory** guidance |
+| Media and design AI engines | Return **text specifications**, not finished images, video or audio |
+| Business card layout | Rendered to SVG by `@aidex/design/layout` |
+| Third-party tools such as FFprobe or a glTF validator | **Optional**, installed by you, trusted host code only |
+| Protected execution of creative steps | **Disabled**: no isolation backend is bundled |
 
-- [`.aidex`](.aidex) — fast-orientation index for AI coding assistants
-- [`docs/architecture/`](docs/architecture/) — architecture philosophy,
-  project structure, kernel public API, request lifecycle, and
-  Strategy/Provider/Plugin development guides
-- [`docs/guides/`](docs/guides/) — practical guides, including
-  [provider integration](docs/guides/provider-integration.md),
-  [Gateway usage](docs/guides/gateway-usage.md),
-  [AI Control Center setup](docs/guides/ai-control-center-setup.md), and
-  [adopting Aidex in an existing application](docs/guides/platform-adoption.md)
-- [`docs/decisions/`](docs/decisions/) — Architecture Decision Records
-- [`docs/vision.md`](docs/vision.md) — product vision and Feature Pack model
-- [`docs/roadmap/`](docs/roadmap/) — forward-looking, non-committal roadmap
-- [`docs/FAQ.md`](docs/FAQ.md) — frequently asked questions
-- Each package's own `README.md` — architecture, public API, and
-  dependency direction for that package
+`SharedContentStudio` resolves recipe metadata against a digest-verified catalog. See the [Studio guide](docs/creative/studio.md) and [`@aidex/media`](https://github.com/getaidex/aidex/tree/main/packages/media).
 
-Start with [`docs/architecture/kernel-philosophy.md`](docs/architecture/kernel-philosophy.md)
-for why Aidex exists, or [Quick Start](#quick-start) above for how to use it.
+## AI Control Center
 
-## Project status
+A control panel over the objects your application already uses: connections, AI switches and observability events. It keeps no separate copy of that state, and it has no authentication of its own.
 
-This repository holds **`2.0.0`** — 33 packages under the `@aidex` scope plus
-the unscoped `getaidex` CLI. npm can be behind the repository until a release
-is published; `npm view getaidex version` shows what you can install. The kernel (`@aidex/core`) is frozen and
-stable: public API, lifecycle, and type contracts are implemented and
-tested. Every package in this README is real, tested, working code — not a
-roadmap item — and the platform follows Semantic Versioning from here.
+![AI Control Center overview with health, usage metrics and recent executions](brand/screenshots/ai-control-center-overview.png)
 
-See [`CHANGELOG.md`](CHANGELOG.md) for release history and
-[`docs/roadmap/roadmap.md`](docs/roadmap/roadmap.md) for what's next.
+| Routing | Guardrails |
+| --- | --- |
+| ![Routing view with a retry and fallback sequence](brand/screenshots/ai-control-center-routing.png) | ![Guardrails view with a denied execution](brand/screenshots/ai-control-center-guardrails.png) |
 
-## Working on Aidex itself
+![AI Control Center overview in the dark theme](brand/screenshots/ai-control-center-overview-dark.png)
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for cloning the repo and the
-pnpm-based dev workflow. Questions, ideas, feature requests, and bugs are
-all welcome in [Issues](https://github.com/getaidex/aidex/issues).
+Sections: Overview, Executions, Routing, Guardrails, Connections, Providers, AI Control and Observability. Use [`@aidex/admin-react`](https://github.com/getaidex/aidex/tree/main/packages/admin-react), [`admin-angular`](https://github.com/getaidex/aidex/tree/main/packages/admin-angular), [`admin-vue`](https://github.com/getaidex/aidex/tree/main/packages/admin-vue) or [`admin-elements`](https://github.com/getaidex/aidex/tree/main/packages/admin-elements), or follow the [setup guide](docs/guides/ai-control-center-setup.md).
 
-## Security
+## Aidex Shield and security boundaries
 
-See [SECURITY.md](SECURITY.md) for how to report a vulnerability.
+Aidex Shield is the name for the security rules spread across these libraries. It is not a separate product or a sandbox.
 
-## License
+| Boundary | State |
+| --- | --- |
+| Guardrails, tool permissions, path authorization, bounded trusted processes | Provided, enforced where you configure or call them |
+| Untrusted or third-party code execution | **Disabled.** It refuses to run without a host-verified isolation backend, and none is bundled |
+| Production isolation | **Not verified** |
+| Per-caller authorization in MCP | Not provided. Serve trusted clients only |
+| glTF validation | Trusted host code with a validator you install. Not for agent use |
 
-MIT — see [LICENSE](LICENSE).
-# Deterministic media capabilities (v1.3.0)
+Aidex makes no certification or compliance claim. See the [release scope](docs/release/2.0.0-release-scope.md) and the [Shield audit](docs/security/aidex-shield-audit.md).
 
-Server-side media inspection is available without an AI provider:
+## Examples and documentation
 
-```ts
-import { registerMediaCapabilities } from '@aidex/media/server';
-import { ToolRegistry } from '@aidex/tools';
+- [Build your first Aidex app](examples/BUILD-YOUR-FIRST-AIDEX-APP.md)
+- [25 runnable examples](examples/README.md). They fall back to a demo provider without an API key.
+- API reference: [content](docs/api/content.md), [design](docs/api/design.md), [document](docs/api/document.md), [marketing](docs/api/marketing.md), [media](docs/api/media.md). [Every other package](docs/api/) is covered by its README and, where listed there, a page in the same folder
+- [Guides](docs/guides/): provider integration, gateway, Control Center setup, adoption
+- [Architecture](docs/architecture/) and [decision records](docs/decisions/)
+- [FAQ](docs/FAQ.md), [roadmap](docs/roadmap/roadmap.md) and [changelog](CHANGELOG.md)
 
-const tools = new ToolRegistry();
-registerMediaCapabilities(tools, {
-  authorizedRoots: ['/srv/assets'],
-  cwd: '/srv/assets',
-  ffprobe: { executable: '/usr/local/bin/ffprobe' },
-  gltfValidator: { executable: '/srv/bin/validate-gltf' },
-});
-const metadata = await tools.execute('media.ffprobe', {
-  inputPath: '/srv/assets/input.mp4',
-}, ['filesystem:read']);
-```
+## Migrating from 1.x
 
-Registered tools accept only an absolute `inputPath` and require a read grant. Configure trusted executables and a controlled working directory on the host. glTF validation supports self-contained assets. The direct `inspectWithFFprobe()` and `validateWithKhronos()` helpers accept trusted host options.
+All packages move to 2.0.0 together. Some media, design and document behavior changed, and skills installed by `getaidex` 1.3.0 must be removed with 1.3.0 first. Read the [migration guide](docs/migration-2.0.md) before upgrading.
 
-These media tools are for trusted host calls. Aidex’s MCP tool adapter rejects them. For untrusted agent requests, bind a protected handler to an authenticated execution grant and a verified isolation backend. See the [runtime isolation contract](docs/security/aidex-shield-architecture.md#protected-capability-execution).
+npm can be behind this repository until a release is published. `npm view getaidex version` shows what you can install.
+
+## Contributing and security reporting
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the pnpm workflow and open [issues](https://github.com/getaidex/aidex/issues) for questions and bugs. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+
+## License and maintainer
+
+[MIT](LICENSE). Maintained by Sudheer Babu.

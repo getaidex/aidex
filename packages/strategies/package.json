@@ -1,8 +1,9 @@
 {
   "name": "@aidex/strategies",
   "version": "2.0.0",
-  "description": "Aidex Strategies — concrete Strategy implementations built on @aidex/core, provider-agnostic.",
+  "description": "Provider-agnostic Strategy implementations for the Aidex kernel.",
   "keywords": [
+    "aidex",
     "ai",
     "llm",
     "strategy",
