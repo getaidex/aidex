@@ -14,6 +14,8 @@ export interface Tool<TInput = unknown, TResult = unknown> {
   readonly name: string;
   readonly description: string;
   readonly permissions?: readonly string[];
+  /** Host-only tools must stay outside agent and MCP exposure. */
+  readonly exposure?: 'trusted-host-only';
   readonly inputSchema?: Record<string, unknown>;
   execute(input: TInput): Promise<TResult>;
 }

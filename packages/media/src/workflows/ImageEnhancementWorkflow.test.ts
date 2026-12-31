@@ -41,7 +41,7 @@ describe('ImageEnhancementWorkflow', () => {
     const result = await workflow.run({ brief: 'Sharpen and brighten', source: SOURCE }, provider);
 
     expect(provider.calls).toHaveLength(2);
-    expect(result.optimized.assetUrl).toContain('data:text/plain,');
+    expect(result.optimized.assetUrl).toContain('data:text/plain;charset=utf-8,');
     expect(result.variants.variants).toHaveLength(2);
   });
 
@@ -73,7 +73,7 @@ describe('ImageEnhancementWorkflow', () => {
 
     // VariantStep's prompt should reference the OPTIMIZED asset's data: URI,
     // not the original SOURCE.url — proof the optimized result flowed forward.
-    expect(seenVariantSourceUrl).toContain('data:text/plain,');
+    expect(seenVariantSourceUrl).toContain('data:text/plain;charset=utf-8,');
     expect(seenVariantSourceUrl).not.toContain(SOURCE.url);
   });
 

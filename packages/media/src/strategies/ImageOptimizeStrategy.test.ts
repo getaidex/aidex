@@ -35,8 +35,8 @@ describe('ImageOptimizeStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result.assetUrl).toContain('data:text/plain,');
-    expect(result.mimeType).toBe(SOURCE.mimeType);
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
+    expect(result.requestedMimeType).toBe(SOURCE.mimeType);
   });
 
   it('uses the targetFormat mimeType when provided', async () => {
@@ -48,7 +48,7 @@ describe('ImageOptimizeStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result.mimeType).toBe('image/webp');
+    expect(result.requestedMimeType).toBe('image/webp');
   });
 
   it('passes maxFileSizeKb through deterministically (not AI-derived)', async () => {
@@ -60,7 +60,8 @@ describe('ImageOptimizeStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result.fileSizeKb).toBe(200);
+    expect(result.requestedMaxFileSizeKb).toBe(200);
+    expect(result.fileSizeKb).toBeUndefined();
   });
 
   it('rejects a missing source', async () => {

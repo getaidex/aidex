@@ -1,5 +1,5 @@
 import type { AidexOptions, Prompt, Provider, ProviderResponse } from '@aidex/core';
-import type { ProviderError } from '@aidex/providers';
+import type { ProviderError } from '@aidex/providers/contracts';
 import type { Guardrail, GuardrailWarning } from '@aidex/guardrails';
 import type { ObservabilityBus } from '@aidex/observability';
 import type { RoutingCandidate } from '../routing/types.js';

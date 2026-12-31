@@ -8,12 +8,15 @@ import { DOCUMENT_TRANSLATE_PROMPT } from '../prompts/documentTranslatePrompt.js
 import { DocumentTranslateStrategy } from '../strategies/DocumentTranslateStrategy.js';
 import type { DocumentTranslateResult } from '../types/DocumentTranslate.js';
 import { assertHasValidSource } from '../validation/assertHasValidSource.js';
+import type { DocumentInputLimits } from '../validation/assertWithinLimits.js';
 
 export interface DocumentTranslateEngineConfig {
   /** Never hardcoded — supply the configured Provider's current rates if cost tracking is wanted. */
   pricing?: DocumentEnginePricing;
   /** Optional; when supplied, every execute() call records provider/duration/tokens/cost/error events. */
   observability?: ObservabilityBus;
+  /** Optional input bounds; see DEFAULT_MAX_CONTENT_LENGTH. */
+  limits?: DocumentInputLimits;
 }
 
 /**

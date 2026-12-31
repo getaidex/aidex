@@ -40,5 +40,8 @@ export interface ImageOptimizeRequest {
   readonly maxFileSizeKb?: number;
 }
 export interface ImageOptimizeResult extends MediaAssetResult {
+  /** The size limit the caller asked for. Nothing has been optimised or measured. */
+  readonly requestedMaxFileSizeKb?: number;
+  /** @deprecated Never set: no engine measures an output file. */
   readonly fileSizeKb?: number;
 }

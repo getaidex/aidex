@@ -43,7 +43,7 @@ describe('VideoPreparationWorkflow', () => {
 
     expect(provider.calls).toHaveLength(2);
     expect(result.storyboard.scenes).toHaveLength(2);
-    expect(result.thumbnail.assetUrl).toContain('data:text/plain,');
+    expect(result.thumbnail.assetUrl).toContain('data:text/plain;charset=utf-8,');
   });
 
   it('calls the 2 engines in order: storyboard, thumbnail', async () => {

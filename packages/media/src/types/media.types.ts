@@ -20,10 +20,22 @@ export interface MediaSource {
   readonly mimeType: string;
 }
 
+/**
+ * `specification`: a text description of what should be produced, not the
+ * media itself. `rendered`: `assetUrl` holds bytes of the stated `mimeType`.
+ */
+export type ArtifactType = 'specification' | 'rendered';
+
 /** The result shape for any operation that produces exactly one output file. Operations with a genuinely richer result (multiple variants, transcribed text, a storyboard) define their own instead. */
 export interface MediaAssetResult {
+  readonly artifactType: ArtifactType;
   readonly assetUrl: string;
+  /** Type of what `assetUrl` actually contains. */
   readonly mimeType: string;
+  /** For specifications: the media type the caller asked to have produced. */
+  readonly requestedMimeType?: string;
+  /** For specifications: the plain-text description, without URI encoding. */
+  readonly specification?: string;
 }
 
 // --- General (spans any media kind) ---

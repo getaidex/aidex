@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "approvalRequired": true,
+  "capabilityMap": {
+    "character-authoring": {
+      "resources": [
+        "blender-5-2-1-with-rigify",
+        "reference-driven-visual-qa"
+      ],
+      "recipe": "rigging-animation.md",
+      "alternatives": [
+        "mpfb2",
+        "gamerig"
+      ],
+      "gap": "Current approved character source, attachment points, export clip contract and holdout motion."
+    },
+    "seated-typing": {
+      "resources": [
+        "blender-5-2-1-with-rigify",
+        "handcraft"
+      ],
+      "recipe": "hand-interaction.md",
+      "gap": "Handcraft is reference only. Neutral-hand contact history does not certify the approved skinned character."
+    },
+    "procedural-web-3d": {
+      "resources": [
+        "three-js",
+        "react-three-fiber",
+        "procedural-threejs-prototyping"
+      ],
+      "recipe": "web-performance.md",
+      "gap": "Exact consumer engine and peer versions, mobile memory and interaction budgets."
+    },
+    "scroll-sequencing": {
+      "resources": [
+        "gsap-with-scrolltrigger",
+        "reference-driven-visual-qa"
+      ],
+      "recipe": "camera-composition.md",
+      "alternatives": [
+        "theatre-js",
+        "vbase-living-page-kit"
+      ],
+      "gap": "Reduced-motion path, scroll-state seek, keyboard behavior and approved timing."
+    },
+    "asset-certification": {
+      "resources": [
+        "khronos-gltf-validator",
+        "gltf-transform",
+        "reference-driven-visual-qa"
+      ],
+      "recipe": "geometry-optimisation.md",
+      "gap": "Verified worker and actual approved validator. Check sidecar rejection, clip/skin/material parity and browser performance."
+    },
+    "event-scene": {
+      "resources": [
+        "scene-place",
+        "poly-haven",
+        "material-lab"
+      ],
+      "recipe": "pbr-materials-hdri.md",
+      "gap": "Scale and placement acceptance, licensed per-asset digests, real mobile and GPU evidence."
+    },
+    "print-editor": {
+      "resources": [
+        "unslop-ui",
+        "reference-driven-visual-qa"
+      ],
+      "alternatives": [
+        "konva"
+      ],
+      "recipe": "visual-qa.md",
+      "gap": "Host editor contract, bleed, trim, color/output targets, versioned templates, export and undo behavior."
+    },
+    "image-studio": {
+      "resources": [
+        "reference-driven-visual-qa"
+      ],
+      "alternatives": [
+        "sam2"
+      ],
+      "recipe": "visual-qa.md",
+      "gap": "Existing editor and deterministic crop/resize/mask contract. No model or provider default selected."
+    },
+    "video-production": {
+      "resources": [
+        "ffmpeg-and-ffprobe",
+        "ffmpeg-media-production",
+        "page-to-video"
+      ],
+      "alternatives": [
+        "hyperframes"
+      ],
+      "recipe": "video-audio.md",
+      "gap": "Local allowed codecs and binary policy, audio and multilingual captions, renderer parity and output rights."
+    },
+    "printable-solids": {
+      "resources": [
+        "build123d",
+        "manifold",
+        "trimesh"
+      ],
+      "recipe": "geometry-solids.md",
+      "alternatives": [
+        "cadquery"
+      ],
+      "gap": "Native ARM64 dependency approval, units, tolerances, watertightness, and an actual export and slicer check."
+    },
+    "content-and-language": {
+      "resources": [
+        "aidex",
+        "unslop-ui",
+        "reference-driven-visual-qa"
+      ],
+      "recipe": "visual-qa.md",
+      "gap": "Host content contracts, approved copy in each required language, text shaping and font rights, PDF and video parity."
+    }
+  }
+}

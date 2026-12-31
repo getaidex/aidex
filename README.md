@@ -464,17 +464,21 @@ MIT — see [LICENSE](LICENSE).
 Server-side media inspection is available without an AI provider:
 
 ```ts
-import { inspectWithFFprobe, validateWithKhronos, registerMediaCapabilities } from '@aidex/media/server';
+import { registerMediaCapabilities } from '@aidex/media/server';
 import { ToolRegistry } from '@aidex/tools';
 
 const tools = new ToolRegistry();
-registerMediaCapabilities(tools);
+registerMediaCapabilities(tools, {
+  authorizedRoots: ['/srv/assets'],
+  cwd: '/srv/assets',
+  ffprobe: { executable: '/usr/local/bin/ffprobe' },
+  gltfValidator: { executable: '/srv/bin/validate-gltf' },
+});
 const metadata = await tools.execute('media.ffprobe', {
   inputPath: '/srv/assets/input.mp4',
-  authorizedRoots: ['/srv/assets'],
-});
+}, ['filesystem:read']);
 ```
 
-`validateWithKhronos()` uses the same authorized-root, timeout, cancellation, and bounded-output policy. Both capabilities require an explicitly configured user-installed executable; Aidex never installs or shells out through arbitrary commands.
+Registered tools accept only an absolute `inputPath` and require a read grant. Configure trusted executables and a controlled working directory on the host. glTF validation supports self-contained assets. The direct `inspectWithFFprobe()` and `validateWithKhronos()` helpers accept trusted host options.
 
-To expose an existing Tool through MCP, construct `ToolToMCPToolAdapter` with the `ToolRegistry`; permission checks occur before execution.
+These media tools are for trusted host calls. Aidex’s MCP tool adapter rejects them. For untrusted agent requests, bind a protected handler to an authenticated execution grant and a verified isolation backend. See the [runtime isolation contract](docs/security/aidex-shield-architecture.md#protected-capability-execution).

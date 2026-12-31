@@ -8,12 +8,15 @@ import { DOCUMENT_TRANSFORM_PROMPT } from '../prompts/documentTransformPrompt.js
 import { DocumentTransformStrategy } from '../strategies/DocumentTransformStrategy.js';
 import type { DocumentTransformResult } from '../types/DocumentTransform.js';
 import { assertHasValidSource } from '../validation/assertHasValidSource.js';
+import type { DocumentInputLimits } from '../validation/assertWithinLimits.js';
 
 export interface DocumentTransformEngineConfig {
   /** Never hardcoded — supply the configured Provider's current rates if cost tracking is wanted. */
   pricing?: DocumentEnginePricing;
   /** Optional; when supplied, every execute() call records provider/duration/tokens/cost/error events. */
   observability?: ObservabilityBus;
+  /** Optional input bounds; see DEFAULT_MAX_CONTENT_LENGTH. */
+  limits?: DocumentInputLimits;
 }
 
 /**

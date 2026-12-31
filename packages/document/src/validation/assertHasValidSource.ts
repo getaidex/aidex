@@ -38,4 +38,15 @@ export function assertHasValidSource(
       'source.content and source.mimeType must be non-empty strings'
     );
   }
+
+  const { content, mimeType, filename } = (input as { source: DocumentSource }).source;
+  if (!/\S/.test(content)) {
+    throw new InvalidDocumentEngineInputError(origin, 'source.content must not be blank');
+  }
+  if (mimeType.length > 255 || !/^[\w!#$&^.+-]+\/[\w!#$&^.+-]+(\s*;[^\r\n]*)?$/.test(mimeType)) {
+    throw new InvalidDocumentEngineInputError(origin, 'source.mimeType must look like "type/subtype"');
+  }
+  if (filename !== undefined && (typeof filename !== 'string' || filename.length > 255 || /[\x00-\x1f\x7f]/.test(filename))) {
+    throw new InvalidDocumentEngineInputError(origin, 'source.filename must be a short string without control characters');
+  }
 }

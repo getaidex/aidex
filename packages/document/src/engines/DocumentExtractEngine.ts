@@ -8,12 +8,15 @@ import { DOCUMENT_EXTRACT_PROMPT } from '../prompts/documentExtractPrompt.js';
 import { DocumentExtractStrategy } from '../strategies/DocumentExtractStrategy.js';
 import type { DocumentExtractResult } from '../types/DocumentExtract.js';
 import { assertHasValidSource } from '../validation/assertHasValidSource.js';
+import type { DocumentInputLimits } from '../validation/assertWithinLimits.js';
 
 export interface DocumentExtractEngineConfig {
   /** Never hardcoded — supply the configured Provider's current rates if cost tracking is wanted. */
   pricing?: DocumentEnginePricing;
   /** Optional; when supplied, every execute() call records provider/duration/tokens/cost/error events. */
   observability?: ObservabilityBus;
+  /** Optional input bounds; see DEFAULT_MAX_CONTENT_LENGTH. */
+  limits?: DocumentInputLimits;
 }
 
 /**

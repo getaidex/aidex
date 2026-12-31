@@ -83,7 +83,7 @@ describe('Phase 3 Media engines — EngineRegistry registration + AI-backed exec
       request: { strategy: MediaEngineId.ImageGenerate, input: { brief: 'Studio shot' } },
     });
 
-    expect(result).toMatchObject({ assetUrl: expect.stringContaining('data:text/plain,') });
+    expect(result).toMatchObject({ assetUrl: expect.stringContaining('data:text/plain;charset=utf-8,') });
   });
 
   it('dispatches every registered id to the correct engine, not a neighbor', async () => {

@@ -256,3 +256,9 @@ constructs — see each package's own README for its rendering API.
 - **Correctness never depends on `subscribe()`.** Every command works
   identically with zero subscribers; `getSnapshot()` always reflects live
   state.
+
+## Browser entry and Security Center
+
+Use `@aidex/admin/browser` for the headless controller, contracts, and in-memory persistence in browser consumers. The existing `@aidex/admin` root retains `FileAdminSnapshotStore` for Node applications. Both entry points share the same controller implementation.
+
+An Admin controller can opt in to read-only security views with a host-owned `securityCenter` source. Call `await controller.getSecurityCenterSnapshot()` to retrieve the four overview cards, eight domain statuses, findings, policies, resources, and audit logs. Keep the authoritative source on the server. See the [Security Center integration contract](../../docs/security/aidex-shield-architecture.md#headless-security-center-integration).

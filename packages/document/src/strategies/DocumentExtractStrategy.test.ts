@@ -41,7 +41,7 @@ describe('DocumentExtractStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result).toEqual({ fields: { invoiceNumber: 'INV-1' }, confidence: { invoiceNumber: 0.9 } });
+    expect(result).toEqual({ fields: { invoiceNumber: 'INV-1' }, confidence: { invoiceNumber: 0.9 }, confidenceSource: 'model-reported' });
   });
 
   it('includes requested field names in the rendered prompt', async () => {
@@ -148,7 +148,7 @@ describe('parseDocumentExtractResponse', () => {
       response('{"fields": {"a": "ok", "b": 5}, "confidence": {"a": 0.5, "b": "high"}}')
     );
 
-    expect(result).toEqual({ fields: { a: 'ok' }, confidence: { a: 0.5 } });
+    expect(result).toEqual({ fields: { a: 'ok' }, confidence: { a: 0.5 }, confidenceSource: 'model-reported' });
   });
 
   it('omits confidence entirely when absent', () => {

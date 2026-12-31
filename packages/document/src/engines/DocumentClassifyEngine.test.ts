@@ -32,7 +32,7 @@ describe('DocumentClassifyEngine', () => {
       })
     );
 
-    expect(result).toEqual({ documentType: 'invoice', confidence: 0.9 });
+    expect(result).toEqual({ documentType: 'invoice', confidence: 0.9, confidenceSource: 'model-reported' });
   });
 
   it('rejects a request with no input at all', async () => {

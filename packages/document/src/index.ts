@@ -41,6 +41,8 @@ export type { DocumentSource } from './types/DocumentSource.js';
 
 export type { DocumentExtractRequest, DocumentExtractResult } from './types/DocumentExtract.js';
 export type { DocumentOcrRequest, DocumentOcrResult, OcrPage } from './types/DocumentOcr.js';
+export { DEFAULT_MAX_CONTENT_LENGTH } from './validation/assertWithinLimits.js';
+export type { DocumentInputLimits } from './validation/assertWithinLimits.js';
 export type { DocumentTranslateRequest, DocumentTranslateResult } from './types/DocumentTranslate.js';
 export type { DocumentSummarizeRequest, DocumentSummarizeResult } from './types/DocumentSummarize.js';
 export type { DocumentClassifyRequest, DocumentClassifyResult } from './types/DocumentClassify.js';

@@ -23,7 +23,7 @@ export function createNodeIO(): CliIO {
       process.exit(code);
     },
     confirm: (message) =>
-      new Promise<boolean>((resolve) => {
+      !process.stdin.isTTY || !process.stdout.isTTY ? Promise.resolve(false) : new Promise<boolean>((resolve) => {
         const rl = createInterface({ input: process.stdin, output: process.stdout });
         let settled = false;
         const finish = (value: boolean) => {
@@ -34,6 +34,7 @@ export function createNodeIO(): CliIO {
         };
         // Ctrl+C must resolve to "no" (the same default as an empty
         // answer), never leave the prompt hanging or throw.
+        rl.on('close', () => finish(false));
         rl.on('SIGINT', () => finish(false));
         rl.question(message, (answer) => finish(parseConfirmation(answer)));
       }),

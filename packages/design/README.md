@@ -29,6 +29,46 @@ generic creative workflows any marketing team, agency, ecommerce brand,
 startup, social media manager, print company, or enterprise design system
 would recognize, not fields modeled after one specific product.
 
+## Deterministic checks (`@aidex/design/checks`)
+
+Browser-safe, dependency-free. No provider is called.
+
+```ts
+import { checkTypography, checkSpacing, checkColorTokens } from '@aidex/design/checks';
+
+checkTypography([{ id: 'body', fontSizePx: 16, lineHeightPx: 24, role: 'body', color: '#555', background: '#fff' }]);
+checkSpacing([{ id: 'card.padding', px: 18 }], { basePx: 4 });
+checkColorTokens([{ id: 'cta', color: '#0a85ff' }], { brand: '#0a84ff' });
+```
+
+Contrast follows WCAG 2.2 criteria 1.4.3 / 1.4.6 for text on a solid colour. Font size, line height, spacing and tokens are your own rules. An empty result is not an accessibility or design-quality certification.
+
+## Result labelling and migration
+
+Engines that return a single asset return a **specification**: `artifactType: 'specification'`, `mimeType: 'text/plain;charset=utf-8'`, the text in `specification`, and the requested type in `requestedFormat`. Nothing is rendered.
+
+Changed from 1.3.0:
+
+- `format` was the requested file format; it is now `'text'`, and the request is in `requestedFormat`.
+- `mimeType` is new.
+- The data URI now begins `data:text/plain;charset=utf-8,`. Read `specification` instead of decoding the URI.
+
+## Rendered layouts (`@aidex/design/layout`)
+
+A typed layout becomes a static SVG file. Browser-safe, dependency-free, no provider.
+
+```ts
+import { businessCardLayout, renderLayoutSvg, toPrintPreflight } from '@aidex/design/layout';
+import { preflightPrint } from '@aidex/media/inspect';
+
+const card = businessCardLayout({ name: 'Asha Rao', role: 'Print Designer', contact: ['asha@example.com'] });
+const svg = renderLayoutSvg(card);            // { mimeType: 'image/svg+xml', content, width: 96, height: 60, unit: 'mm' }
+const { spec, layout } = toPrintPreflight(card);
+preflightPrint(spec, layout).findings;        // geometry only; never verifies print readiness
+```
+
+Other products (labels, invitations, flyers) build their own `LayoutDocument` from text, rectangle and embedded PNG/JPEG elements. Text is not measured or wrapped, fonts are not embedded, and there is no PDF or raster export: proof the output on the target machine, or convert text to outlines in a print tool.
+
 ## Status
 
 | Phase | What it added | State |
@@ -163,7 +203,7 @@ const result = await engine.execute({
   request: { strategy: 'design.logo', input: { brief: 'Minimalist coffee shop logo', variantsCount: 2 } },
 });
 
-console.log(result.primary.assetUrl); // "data:text/plain,<url-encoded AI-generated description>"
+console.log(result.primary.assetUrl); // "data:text/plain;charset=utf-8,<url-encoded AI-generated description>"
 ```
 
 With cost/token tracking (optional):
@@ -278,7 +318,7 @@ So for the 12 of 14 engines whose `Result` includes a `DesignAssetResult`
 returns real pixels." It means: the AI generates a genuine creative
 *specification* (composition, color, typography, imagery direction) via
 the same text Provider every other engine in this platform uses, and that
-specification becomes `assetUrl`, encoded as a `data:text/plain,` URI
+specification becomes `assetUrl`, encoded as a `data:text/plain;charset=utf-8,` URI
 (RFC 2397) — a real, valid, dereferenceable URL carrying the AI's actual
 output, not a placeholder string that resolves to nothing. `design.palette`
 and `design.typography` have no such gap — their results are pure

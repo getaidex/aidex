@@ -36,8 +36,8 @@ describe('ImageVariantStrategy', () => {
     );
 
     expect(result.variants).toHaveLength(2);
-    expect(result.variants[0]?.assetUrl).toContain('data:text/plain,');
-    expect(result.variants[0]?.mimeType).toBe('image/png');
+    expect(result.variants[0]?.assetUrl).toContain('data:text/plain;charset=utf-8,');
+    expect(result.variants[0]?.requestedMimeType).toBe('image/png');
   });
 
   it('includes variantCount in the rendered prompt when supplied', async () => {

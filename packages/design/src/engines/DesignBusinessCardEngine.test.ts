@@ -26,7 +26,7 @@ describe('DesignBusinessCardEngine', () => {
       makeContext(provider, { strategy: 'design.business-card', input: { brief: 'Studio card' } })
     );
 
-    expect(result.front.assetUrl).toContain('data:text/plain,');
+    expect(result.front.assetUrl).toContain('data:text/plain;charset=utf-8,');
     expect(result.back).toBeUndefined();
   });
 

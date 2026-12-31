@@ -25,8 +25,8 @@ describe('AssetConvertEngine', () => {
       makeContext(provider, { strategy: engine.id, input: { source: SOURCE, targetFormat: 'pdf' } })
     );
 
-    expect(result.assetUrl).toContain('data:text/plain,');
-    expect(result.mimeType).toBe('application/pdf');
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
+    expect(result.requestedMimeType).toBe('application/pdf');
   });
 
   it('rejects a request missing targetFormat', async () => {

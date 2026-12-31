@@ -10,12 +10,15 @@ import { assertHasValidSource } from '../validation/assertHasValidSource.js';
 import { callProviderWithObservability } from '../observability/callProviderWithObservability.js';
 import { parseJsonResponse } from '../parsing/parseJsonResponse.js';
 import { asRecord, asString } from '../parsing/coerce.js';
+import { assertWithinLimits, type DocumentInputLimits } from '../validation/assertWithinLimits.js';
 
 export interface DocumentReviewStrategyConfig {
   /** Never hardcoded — supply the configured Provider's current rates if cost tracking is wanted. */
   pricing?: DocumentEnginePricing;
   /** Optional; when supplied, every execute() call records provider/duration/tokens/cost/error events. */
   observability?: ObservabilityBus;
+  /** Optional input bounds; see DEFAULT_MAX_CONTENT_LENGTH. */
+  limits?: DocumentInputLimits;
 }
 
 const VALID_SEVERITIES: ReadonlySet<string> = new Set(['low', 'medium', 'high']);
@@ -30,7 +33,8 @@ function parseFinding(value: unknown): DocumentReviewFinding | undefined {
     return undefined;
   }
 
-  return { issue, recommendation, severity: severity as DocumentReviewFinding['severity'] };
+  const quote = record ? asString(record.quote) : undefined;
+  return { issue, recommendation, severity: severity as DocumentReviewFinding['severity'], ...(quote ? { quote } : {}) };
 }
 
 /** Its own step so parsing is unit-testable independent of any Provider call. */
@@ -64,6 +68,7 @@ export class DocumentReviewStrategy implements Strategy<DocumentReviewResult> {
 
   private readonly pricing?: DocumentEnginePricing;
   private readonly observability?: ObservabilityBus;
+  private readonly limits?: DocumentInputLimits;
 
   constructor(
     private readonly prompts: PromptRegistry,
@@ -71,11 +76,13 @@ export class DocumentReviewStrategy implements Strategy<DocumentReviewResult> {
   ) {
     this.pricing = config.pricing;
     this.observability = config.observability;
+    this.limits = config.limits;
   }
 
   async execute(request: AidexRequest, context: ExecutionContext): Promise<DocumentReviewResult> {
     const input = request.input;
     assertHasValidSource(this.name, input);
+    assertWithinLimits(this.name, input.source, this.limits);
 
     const { source, focusAreas } = input as DocumentReviewRequest;
     if (!source.mimeType.startsWith('text/')) {

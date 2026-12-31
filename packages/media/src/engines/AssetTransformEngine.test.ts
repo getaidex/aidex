@@ -25,8 +25,8 @@ describe('AssetTransformEngine', () => {
       makeContext(provider, { strategy: engine.id, input: { brief: 'Make it black and white', source: SOURCE } })
     );
 
-    expect(result.assetUrl).toContain('data:text/plain,');
-    expect(result.mimeType).toBe(SOURCE.mimeType);
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
+    expect(result.requestedMimeType).toBe(SOURCE.mimeType);
   });
 
   it('rejects a request missing source', async () => {

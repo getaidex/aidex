@@ -116,7 +116,7 @@ async function main() {
   for (const pairing of typography.pairings) console.log(`  Heading: ${pairing.heading} / Body: ${pairing.body}`);
 
   console.log('\nLogo concept (text description — no image is actually rendered, see README):');
-  console.log(`  ${decodeURIComponent(logo.primary.assetUrl.replace('data:text/plain,', ''))}`);
+  console.log(`  ${decodeURIComponent(logo.primary.assetUrl.replace('data:text/plain;charset=utf-8,', ''))}`);
 }
 
 main()

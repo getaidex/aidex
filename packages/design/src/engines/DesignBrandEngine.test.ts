@@ -30,7 +30,7 @@ describe('DesignBrandEngine', () => {
       makeContext(provider, { strategy: 'design.brand', input: { brief: 'Coffee shop brand' } })
     );
 
-    expect(result.logo.assetUrl).toContain('data:text/plain,');
+    expect(result.logo.assetUrl).toContain('data:text/plain;charset=utf-8,');
     expect(result.palette).toEqual(['#000000']);
   });
 

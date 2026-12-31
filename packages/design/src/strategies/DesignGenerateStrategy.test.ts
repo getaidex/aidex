@@ -33,7 +33,7 @@ describe('DesignGenerateStrategy', () => {
     const result = await strategy.execute({ strategy: 'design-generate', input: { brief: 'x' } }, makeContext(provider));
 
     expect(decodeURIComponent(result.assetUrl.split(',')[1])).toBe('A warm, minimalist product hero shot');
-    expect(result.format).toBe('png');
+    expect(result.requestedFormat).toBe('png');
   });
 
   it('includes targetAudience/style and branding colors/fonts in the rendered prompt when supplied', async () => {
@@ -69,7 +69,7 @@ describe('DesignGenerateStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result.format).toBe('svg');
+    expect(result.requestedFormat).toBe('svg');
   });
 
   it('rejects a missing brief', async () => {

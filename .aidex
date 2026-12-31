@@ -213,5 +213,5 @@ Every package: `pnpm run build` (`tsc -b && tsup`) before publish.
 - Give `OpenRouterProvider` a base-class relationship with `OpenAIProvider` or introduce a base `Provider` class anywhere in `@aidex/providers` (ADR-004; no-inheritance rule).
 - Echo a raw error message, connection `config`, or provider credential into any Admin-facing type, log, DOM, or event — only `error.code`/`error.name`, never `error.message`, ever reach `ExecutionRecord.errorCode`/observability summaries/rendered markup.
 - Build markup with `innerHTML` + interpolated snapshot data in `@aidex/admin-elements` — use `createElement`/`textContent` only.
-- Modify **RKI** from this repository, or treat it as in scope — RKI is a separate, currently paused project; do not touch it.
+- Modify **a consumer project** from this repository, or treat it as in scope — consumer projects are separate; do not touch them.
 - Bump any package to `1.0.0` or publish without explicit human approval of the release report.

@@ -26,8 +26,8 @@ describe('ImageGenerateEngine', () => {
       makeContext(provider, { strategy: engine.id, input: { brief: 'A red bicycle' } })
     );
 
-    expect(result.assetUrl).toContain('data:text/plain,');
-    expect(result.mimeType).toBe('image/png');
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
+    expect(result.requestedMimeType).toBe('image/png');
   });
 
   it('rejects a request with no input at all', async () => {

@@ -24,8 +24,8 @@ describe('AudioGenerateEngine', () => {
       makeContext(provider, { strategy: engine.id, input: { brief: 'A calm ambient loop' } })
     );
 
-    expect(result.assetUrl).toContain('data:text/plain,');
-    expect(result.mimeType).toBe('audio/mpeg');
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
+    expect(result.requestedMimeType).toBe('audio/mpeg');
   });
 
   it('rejects a request missing brief', async () => {

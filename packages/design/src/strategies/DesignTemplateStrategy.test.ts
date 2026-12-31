@@ -36,7 +36,7 @@ describe('DesignTemplateStrategy', () => {
     );
 
     expect(decodeURIComponent(result.asset.assetUrl.split(',')[1])).toBe('An event invite with a customizable headline and date');
-    expect(result.asset.format).toBe('png');
+    expect(result.asset.requestedFormat).toBe('png');
     expect(result.editableFields).toBeUndefined();
   });
 

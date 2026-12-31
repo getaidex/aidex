@@ -7,7 +7,7 @@ import { DisabledConnectionError } from '../errors/DisabledConnectionError.js';
 import { InvalidConnectionConfigError } from '../errors/InvalidConnectionConfigError.js';
 import { ProviderFactoryNotFoundError } from '../errors/ProviderFactoryNotFoundError.js';
 import type { ConnectionStore } from '../store/ConnectionStore.js';
-import { isHealthCheckableProvider, type ProviderHealth } from '@aidex/providers';
+import { isHealthCheckableProvider, type ProviderHealth } from '@aidex/providers/contracts';
 
 interface StoredConnection {
   connection: Connection;

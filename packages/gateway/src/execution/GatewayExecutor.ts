@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createExecutionId } from '@aidex/core';
 import type { Prompt, ProviderResponse } from '@aidex/core';
 import {
   AbortedError,
@@ -6,7 +6,7 @@ import {
   ProviderError,
   ProviderInvalidRequestError,
   TimeoutError,
-} from '@aidex/providers';
+} from '@aidex/providers/contracts';
 import { composeGuardrails, type Guardrail, type GuardrailWarning } from '@aidex/guardrails';
 import type { ObservabilityBus } from '@aidex/observability';
 import type { RoutingCandidate } from '../routing/types.js';
@@ -146,7 +146,7 @@ export class GatewayExecutor {
       throw new NoCapableCandidateError();
     }
 
-    const executionId = params.options?.executionId ?? randomUUID();
+    const executionId = params.options?.executionId ?? createExecutionId();
     const { signal, cleanup } = createLoopSignal(params.options?.signal, params.options?.timeout);
 
     try {
@@ -171,7 +171,7 @@ export class GatewayExecutor {
    * has already returned.
    */
   async executeWithGuardrails(params: GatewayExecuteParams): Promise<GatewayExecuteWithGuardrailsResult> {
-    const executionId = params.options?.executionId ?? randomUUID();
+    const executionId = params.options?.executionId ?? createExecutionId();
 
     const input = await applyGuardrails(
       this.config.inputGuardrails,

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createExecutionId } from '@aidex/core';
 import type { AidexConfig } from '@aidex/core';
 import type { EngineRegistry } from '@aidex/engines';
 
@@ -28,7 +28,7 @@ export class EngineHandle<TResult = unknown, TContext = unknown> {
       logger: this.config.logger,
       request: { strategy: this.engineId, input },
       metadata: this.config.metadata,
-      executionId: randomUUID(),
+      executionId: createExecutionId(),
     });
   }
 }

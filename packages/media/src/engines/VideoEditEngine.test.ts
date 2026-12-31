@@ -25,7 +25,7 @@ describe('VideoEditEngine', () => {
       makeContext(provider, { strategy: engine.id, input: { brief: 'Trim the intro', source: SOURCE } })
     );
 
-    expect(result.assetUrl).toContain('data:text/plain,');
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
   });
 
   it('rejects a request missing source', async () => {

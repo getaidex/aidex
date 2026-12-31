@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import type { AidexConfig } from './configuration/AidexConfig.js';
 import type { AidexRequest } from '../types/AidexRequest.js';
 import type { ExecutionContext } from '../types/ExecutionContext.js';
@@ -8,6 +7,8 @@ import { Lifecycle } from './lifecycle/Lifecycle.js';
 import { PluginRegistry } from './registries/PluginRegistry.js';
 import { StrategyRegistry } from './registries/StrategyRegistry.js';
 import { StrategyNotFoundError } from './errors/StrategyNotFoundError.js';
+
+import { createExecutionId } from './createExecutionId.js';
 
 export class Aidex {
   private readonly config: AidexConfig;
@@ -51,7 +52,7 @@ export class Aidex {
   async execute<TResult = unknown, TContext = unknown>(
     request: AidexRequest<TContext>
   ): Promise<TResult> {
-    const executionId = request.executionId || randomUUID();
+    const executionId = request.executionId || createExecutionId();
     const normalizedRequest: AidexRequest<TContext> = {
       ...request,
       executionId,

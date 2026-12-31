@@ -24,6 +24,38 @@ editing, and producing variants of images; generating, editing,
 storyboarding, and thumbnailing video; generating, transcribing, and
 summarizing audio; and converting/transforming any media asset generally.
 
+## Asset and print checks (`@aidex/media/inspect`)
+
+Browser-safe, dependency-free. No provider is called.
+
+```ts
+import { inspectGltf, checkGltfBudget, compareGltfInspections, preflightPrint } from '@aidex/media/inspect';
+
+const before = inspectGltf(new Uint8Array(await file.arrayBuffer()));
+checkGltfBudget(before, { instancedTriangles: 100_000, joints: 80, bytes: 8_000_000 });
+compareGltfInspections(before, inspectGltf(optimisedBytes)).removedAnimations;
+
+preflightPrint(
+  { unit: 'mm', trimWidth: 90, trimHeight: 54, bleed: 3, safeMargin: 3 },
+  { pageWidth: 96, pageHeight: 60, elements: [
+    { id: 'photo', kind: 'image', x: -3, y: -3, width: 96, height: 60, pixelWidth: 1200, pixelHeight: 750 },
+  ] },
+);
+```
+
+- glTF inspection counts what the JSON document declares. It does not validate the asset or decode buffers; use the Khronos validator for conformance. Check `problems` before trusting the counts.
+- Print preflight checks box geometry and pixel sizes only. It never establishes print readiness (`printReadinessVerified` is always `false`), and rotated elements are rejected.
+
+## Result labelling and migration
+
+Engines that return a single asset return a **specification**: `artifactType: 'specification'`, `mimeType: 'text/plain;charset=utf-8'`, the text in `specification`, and the requested type in `requestedMimeType`. Nothing is rendered.
+
+Changed from 1.3.0:
+
+- `mimeType` was the requested media type; that is now `requestedMimeType`.
+- `image.optimize` no longer reports `fileSizeKb` (it repeated the requested limit); see `requestedMaxFileSizeKb`.
+- The data URI now begins `data:text/plain;charset=utf-8,`. Read `specification` instead of decoding the URI.
+
 ## Status
 
 | Phase | What it added | State |
@@ -119,7 +151,13 @@ described by their own explicit fields. Forcing a "creative brief" onto
 
 ```ts
 interface MediaSource { url: string; mimeType: string; }
-interface MediaAssetResult { assetUrl: string; mimeType: string; }
+interface MediaAssetResult {
+  artifactType: 'specification' | 'rendered';
+  assetUrl: string;
+  mimeType: string;            // type of what assetUrl contains
+  requestedMimeType?: string;  // what the caller asked for
+  specification?: string;      // the description as plain text
+}
 ```
 
 ### Per-engine contracts
@@ -273,9 +311,9 @@ external APIs, no vendor SDKs). For every engine whose Result is a
 `MediaAssetResult` (9 of 13: everything that generates, edits, extracts,
 converts, or transforms a binary asset), "AI-backed" means the provider
 produces a genuine structured specification — composition, edit
-instructions, scene direction — encoded as a `data:text/plain,` URI
+instructions, scene direction — encoded as a `data:text/plain;charset=utf-8,` URI
 (RFC 2397), not real bytes and not a `placeholder://` string that resolves
-to nothing. `mimeType` stays deterministically computed (never
+to nothing. `requestedMimeType` stays deterministically computed (never
 AI-invented) — only `assetUrl` carries the provider's actual output.
 
 **`audio.transcribe`/`audio.summarize` have their own, distinct known
@@ -347,3 +385,49 @@ unprefixed convention for this pack.
   and catalog metadata are defined and stable before a single line of AI
   logic exists — the same discipline every prior Feature Pack followed
   from its own Phase 1.
+
+## Creative Studio foundation
+
+`SharedContentStudio` resolves one recipe against a verified resource catalog in the ordinary browser-safe entry. The Node-only `@aidex/media/server` exports `CreativeEngine`, which composes existing protected operations and refuses advisory plans or missing isolation. See the [Studio guide](../../docs/creative/studio.md) for recipe metadata, artifact provenance and the runtime boundary.
+
+## Running library recipes (`@aidex/media/studio`)
+
+Four recipes run with registered first-party functions: character and 3D asset quality, coordinated collection, print
+production, and document quality. They need no AI provider. The print and collection recipes also need `@aidex/design`;
+document quality needs `@aidex/document`.
+
+```ts
+import * as layout from '@aidex/design/layout';
+import {
+  createMemoryArtifactStore, createCreativeLibrary, createPrintFunctions, runCreativePlan,
+} from '@aidex/media/studio';
+import { getCreativeRecipe, loadCreativeCatalog } from '@aidex/media/creative-data';
+
+const store = createMemoryArtifactStore();
+const brief = await store.put('brief', JSON.stringify({
+  schemaVersion: 1, id: 'asha-card', title: 'Business card',
+  content: { name: 'Asha Rao', contact: ['asha@example.com'] },
+  style: { id: 'house', version: '1.0.0', colors: { accent: '#1d4ed8', ink: '#111827', paper: '#ffffff' } },
+}));
+const run = await runCreativePlan({
+  recipe: getCreativeRecipe('print-production'),
+  catalog: await loadCreativeCatalog(),
+  library: createCreativeLibrary(createPrintFunctions(layout)),
+  store,
+  inputs: { brief },
+  assessedAt: new Date().toISOString(),
+});
+// run.status: 'completed' | 'awaiting-review' | 'rejected'; run.artifacts, run.provenance
+```
+
+- A recipe is data. A `library` step names a capability that the host registered; nothing is resolved from recipe text.
+- A `review` step returns `awaiting-review` with the artifacts to show and their digests. Resume by running the same
+  recipe and inputs with `approvals`. An approved review also supplies the step's output `artifact`, of kind
+  `review.expectedKind` (for the collection, a `report` with the reviewer's notes), put in the store. An approval is bound to the recipe and the reviewed bytes. Your application
+  decides who may approve; the runner records the `reviewer` string and does not authenticate it.
+- Recipes with blockers, protected steps or advisory status are refused.
+- `timeoutMs` stops waiting for a step. It cannot interrupt synchronous work already running.
+
+`@aidex/media/creative-data` holds the recipes and public catalog snapshot, so no repository clone is needed. A
+catalog entry is a record, not an approval to run a resource. Guidance for people and coding agents is in
+`knowledge/`. `npx getaidex init --skills` installs the `aidex-creative-studio` skill.

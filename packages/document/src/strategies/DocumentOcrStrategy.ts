@@ -8,12 +8,15 @@ import type { DocumentSource } from '../types/DocumentSource.js';
 import { InvalidDocumentEngineInputError } from '../errors/InvalidDocumentEngineInputError.js';
 import { assertHasValidSource } from '../validation/assertHasValidSource.js';
 import { callProviderWithObservability } from '../observability/callProviderWithObservability.js';
+import { assertWithinLimits, type DocumentInputLimits } from '../validation/assertWithinLimits.js';
 
 export interface DocumentOcrStrategyConfig {
   /** Never hardcoded — supply the configured Provider's current rates if cost tracking is wanted. */
   pricing?: DocumentEnginePricing;
   /** Optional; when supplied, every execute() call records provider/duration/tokens/cost/error events. */
   observability?: ObservabilityBus;
+  /** Optional input bounds; see DEFAULT_MAX_CONTENT_LENGTH. */
+  limits?: DocumentInputLimits;
 }
 
 /** Its own step so parsing is unit-testable on its own, mirroring parseDocumentSummarizeResponse. */
@@ -43,6 +46,7 @@ export class DocumentOcrStrategy implements Strategy<DocumentOcrResult> {
 
   private readonly pricing?: DocumentEnginePricing;
   private readonly observability?: ObservabilityBus;
+  private readonly limits?: DocumentInputLimits;
 
   constructor(
     private readonly prompts: PromptRegistry,
@@ -50,18 +54,29 @@ export class DocumentOcrStrategy implements Strategy<DocumentOcrResult> {
   ) {
     this.pricing = config.pricing;
     this.observability = config.observability;
+    this.limits = config.limits;
   }
 
   async execute(request: AidexRequest, context: ExecutionContext): Promise<DocumentOcrResult> {
     const input = request.input;
     assertHasValidSource(this.name, input);
+    assertWithinLimits(this.name, input.source, this.limits);
 
-    const { source, language } = input as DocumentOcrRequest;
+    const { source, language, pageNumber } = input as DocumentOcrRequest;
     if (!source.mimeType.startsWith('image/') && source.mimeType !== 'application/pdf') {
       throw new InvalidDocumentEngineInputError(
         this.name,
         `unsupported mimeType "${source.mimeType}" — this strategy only extracts text from image/* or application/pdf sources`
       );
+    }
+
+    if (pageNumber !== undefined) {
+      if (!Number.isSafeInteger(pageNumber) || pageNumber < 1) {
+        throw new InvalidDocumentEngineInputError(this.name, 'pageNumber must be a positive integer');
+      }
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(source.mimeType)) {
+        throw new InvalidDocumentEngineInputError(this.name, 'pageNumber applies only to a single png, jpeg or webp image');
+      }
     }
 
     const instructionText = this.prompts.render(DOCUMENT_OCR_PROMPT_ID, {
@@ -81,6 +96,7 @@ export class DocumentOcrStrategy implements Strategy<DocumentOcrResult> {
       call: () => context.provider.generate(prompt, request.options),
     });
 
-    return parseDocumentOcrResponse(response);
+    const result = parseDocumentOcrResponse(response);
+    return pageNumber === undefined ? result : { ...result, pages: [{ pageNumber, text: result.text }] };
   }
 }

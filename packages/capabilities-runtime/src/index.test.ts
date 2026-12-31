@@ -1,6 +1,7 @@
-import { mkdtemp, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 import { authorizePath, CapabilityExecutionError, CapabilitySecurityError, runTrustedProcess } from './index.js';
 
@@ -29,6 +30,46 @@ describe('capabilities runtime security', () => {
     controller.abort();
     await expect(cancelled).rejects.toBeInstanceOf(CapabilityExecutionError);
     await expect(runTrustedProcess(['-e', "process.stdout.write('123456')"], { executable: process.execPath, maxOutputBytes: 3 })).rejects.toBeInstanceOf(CapabilityExecutionError);
+  });
+
+  it('honors pre-abort before validating or spawning the executable', async () => {
+    const signal = AbortSignal.abort();
+    await expect(runTrustedProcess([], { executable: '/missing' }, signal)).rejects.toThrow('cancelled');
+  });
+
+  it('escalates cancellation for a child that ignores SIGTERM and waits for exit', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'aidex-cap-kill-'));
+    const ready = join(root, 'pid');
+    const controller = new AbortController();
+    const execution = runTrustedProcess(['-e', `
+      process.on('SIGTERM', () => {});
+      require('node:fs').writeFileSync(process.argv[1], String(process.pid));
+      setInterval(() => {}, 1000);
+    `, ready], { executable: process.execPath, timeoutMs: 4000 }, controller.signal);
+    const rejected = expect(execution).rejects.toThrow('cancelled');
+    try {
+      let pid: number | undefined;
+      for (let attempt = 0; attempt < 100 && !pid; attempt++) {
+        pid = Number(await readFile(ready, 'utf8').catch(() => ''));
+        if (!pid) await delay(10);
+      }
+      expect(pid).toBeGreaterThan(0);
+      controller.abort();
+      await rejected;
+      expect(() => process.kill(pid!, 0)).toThrow(/ESRCH/);
+    } finally {
+      controller.abort();
+      await rejected;
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('applies a combined byte budget and preserves split UTF-8 output', async () => {
+    const executable = process.execPath;
+    await expect(runTrustedProcess(['-e', "process.stdout.write('12'); process.stderr.write('34')"],
+      { executable, maxOutputBytes: 3 })).rejects.toThrow('output exceeded');
+    await expect(runTrustedProcess(['-e', "process.stdout.write(Buffer.from([0xc3])); setTimeout(() => process.stdout.write(Buffer.from([0xa9])), 20)"],
+      { executable, maxOutputBytes: 2 })).resolves.toMatchObject({ stdout: 'é' });
   });
 
   it('does not invoke a shell and keeps the environment explicit', async () => {

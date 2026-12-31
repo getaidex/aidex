@@ -1,5 +1,6 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { projectDirectory, publishProjectFile, readProjectFile } from './projectFiles.js';
 import { join } from 'node:path';
+import { mergeDependencies } from '../detect/package-json.js';
 import type { PackageManifest } from '../detect/types.js';
 import type { PackageRecommendation } from '../recommend/types.js';
 import type { ApplyResult, PackageJsonAddition } from './types.js';
@@ -11,10 +12,6 @@ function detectIndent(raw: string): string {
 
 function hasTrailingNewline(raw: string): boolean {
   return raw.endsWith('\n');
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Unknown error';
 }
 
 /**
@@ -30,20 +27,25 @@ function errorMessage(error: unknown): string {
 export function applyRecommendations(
   projectRoot: string,
   recommendations: readonly PackageRecommendation[],
-  version: string
+  version: string,
+  expected?: string
 ): ApplyResult {
   const candidates = recommendations.filter((rec) => rec.directInstall && !rec.alreadyInstalled);
   if (candidates.length === 0) {
     return { kind: 'no-changes' };
   }
 
-  const path = join(projectRoot, 'package.json');
-
-  let raw: string;
+  let path = join(projectRoot, 'package.json');
+  let previous: ReturnType<typeof readProjectFile>;
   try {
-    raw = readFileSync(path, 'utf8');
-  } catch (error) {
-    return { kind: 'write-failed', path, error: errorMessage(error) };
+    path = join(projectDirectory(projectRoot, []), 'package.json');
+    previous = readProjectFile(path);
+  } catch {
+    return { kind: 'write-failed', path, error: 'Cannot safely read package.json' };
+  }
+  const raw = previous.text;
+  if (expected !== undefined && raw !== expected) {
+    return { kind: 'write-failed', path, error: 'package.json changed after preview. Run init again.' };
   }
 
   let manifest: PackageManifest;
@@ -53,16 +55,21 @@ export function applyRecommendations(
       return { kind: 'write-failed', path, error: 'package.json does not contain a JSON object' };
     }
     manifest = parsed as PackageManifest;
-  } catch (error) {
-    return { kind: 'write-failed', path, error: errorMessage(error) };
+  } catch {
+    return { kind: 'write-failed', path, error: 'Invalid package.json' };
+  }
+
+  if (manifest.dependencies !== undefined && (!manifest.dependencies || typeof manifest.dependencies !== 'object' || Array.isArray(manifest.dependencies))) {
+    return { kind: 'write-failed', path, error: 'Expected an object in package.json dependencies' };
   }
 
   const dependencies: Record<string, string> = { ...manifest.dependencies };
+  const existing = mergeDependencies(manifest);
   const versionRange = `^${version}`;
   const additions: PackageJsonAddition[] = [];
 
   for (const rec of candidates) {
-    if (rec.packageName in dependencies) continue; // already present on disk — never duplicated, never downgraded
+    if (existing.has(rec.packageName) || rec.packageName in dependencies) continue; // already present on disk — never duplicated, never downgraded
     dependencies[rec.packageName] = versionRange;
     additions.push({ packageName: rec.packageName, version: versionRange });
   }
@@ -75,9 +82,9 @@ export function applyRecommendations(
   const serialized = JSON.stringify(updatedManifest, null, detectIndent(raw)) + (hasTrailingNewline(raw) ? '\n' : '');
 
   try {
-    writeFileSync(path, serialized, 'utf8');
-  } catch (error) {
-    return { kind: 'write-failed', path, error: errorMessage(error) };
+    publishProjectFile(path, serialized, previous);
+  } catch {
+    return { kind: 'write-failed', path, error: 'Cannot safely update package.json' };
   }
 
   return { kind: 'applied', path, additions };

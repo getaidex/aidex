@@ -24,16 +24,11 @@ export type {
   ProviderHealth,
   HealthCheckableProvider,
 } from './health/HealthCheckableProvider.js';
-export { isHealthCheckableProvider } from './health/HealthCheckableProvider.js';
+export { isHealthCheckableProvider } from './contracts.js';
 export {
-  ProviderError,
-  ProviderAuthenticationError,
-  ProviderRateLimitError,
-  ProviderInvalidRequestError,
-  ProviderUnavailableError,
-  UnsupportedContentError,
-} from './shared/errors.js';
-export { AbortedError, TimeoutError } from './shared/withAbort.js';
+  ProviderError, ProviderAuthenticationError, ProviderRateLimitError, ProviderInvalidRequestError,
+  ProviderUnavailableError, UnsupportedContentError, AbortedError, TimeoutError,
+} from './contracts.js';
 export type { ProviderResponseMetadata } from './shared/ProviderResponseMetadata.js';
 export type { JsonSchema, JsonSchemaType } from './structured-output/JsonSchema.js';
 export type {
@@ -58,7 +53,7 @@ export type { StructuredOutputOptions } from './structured-output/StructuredOutp
  * the single source of truth for JSON Schema structural validation
  * anywhere in Aidex — resolves the Milestone 4 schema-validator deferral.
  */
-export { validateAgainstSchema } from './structured-output/validateJsonSchema.js';
+export { validateAgainstSchema } from './contracts.js';
 export type { ToolDeclaration, ConversationTurn, ToolCallingProvider } from './tool-calling/types.js';
 export { isToolCallingProvider } from './tool-calling/types.js';
 export { ToolCallArgumentsParseError } from './tool-calling/errors.js';

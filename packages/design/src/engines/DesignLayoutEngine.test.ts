@@ -26,7 +26,7 @@ describe('DesignLayoutEngine', () => {
       makeContext(provider, { strategy: 'design.layout', input: { brief: 'Landing page hero' } })
     );
 
-    expect(result.assetUrl).toContain('data:text/plain,');
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
   });
 
   it('rejects a request with no input at all', async () => {
