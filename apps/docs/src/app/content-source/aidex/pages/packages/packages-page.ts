@@ -11,7 +11,7 @@ import packagesData from '../../../../content/generated/packages.json';
 const packages = packagesData as PackageDoc[];
 const CATEGORIES = ['All', ...Array.from(new Set(packages.map((p) => p.category)))];
 
-/** A searchable, filterable index of every published Aidex package — this page doubles as the API index. */
+/** A searchable, filterable index of every public Aidex package — this page doubles as the API index. */
 @Component({
   selector: 'docs-packages-page',
   standalone: true,
@@ -21,7 +21,7 @@ const CATEGORIES = ['All', ...Array.from(new Set(packages.map((p) => p.category)
     <article class="docs-page">
       <h1 class="text-3xl font-bold tracking-tight">Packages</h1>
       <p class="mt-2 max-w-2xl text-[var(--docs-fg-muted)]">
-        All {{ packages.length }} published <code>&#64;aidex/*</code> packages. Install only what you need.
+        All {{ packages.length }} public <code>&#64;aidex/*</code> packages. Install only what you need.
       </p>
 
       <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

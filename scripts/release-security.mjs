@@ -16,7 +16,13 @@ const blockers = {
   'release-secret-scan': 'Review scoped source history and artifacts with the approved secret scanning process.',
   'publish-authorization': 'Verify protected release authorization and publishing provenance before enabling publication.',
 };
-const statuses = new Set(['passed', 'failed', 'unknown', 'not-assessed', 'not-applicable']);
+// Shipping without this capability is allowed while tests show that it refuses to run. This never means that isolation passed.
+const disabledGate = 'creative-host-policy';
+const failClosedTests = ['packages/capabilities-runtime/src/protectedExecution.test.ts', 'packages/capabilities-runtime/src/releaseScope.test.ts',
+  'packages/mcp-aidex/src/releaseScope.test.ts'];
+// People review these. Their acceptance is a separate record, so the evidence file is never edited.
+const reviewedGates = Object.keys(blockers).filter((id) => id !== disabledGate);
+const statuses = new Set(['passed', 'disabled', 'failed', 'unknown', 'not-assessed', 'not-applicable']);
 const lifecycle = /^(?:preinstall|install|postinstall|prepack|postpack|prepare|preprepare|postprepare|prepublish|prepublishOnly|publish|postpublish|dependencies)$/;
 const credential = /-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|npm_[A-Za-z0-9]{30,})\b|https?:\/\/[^\s/"'@]+:[^\s/"'@]+@/;
 const bundledFile = /^dist\/(?:[\w.-]+\/)*[\w.-]+\.(?:(?:[cm]?js|[cm]?ts|css)(?:\.map)?)$/;
@@ -140,14 +146,32 @@ function safeInspectionError(error) {
     ? error.message : 'Unreadable or invalid archive';
 }
 
-export function evaluateEvidence(report, directory, expected, commit) {
+/** Returns the gates that a review record accepts for exactly this commit and evidence file. */
+export function acceptedGates(record, commit, evidenceSha256, now = Date.now()) {
+  if (!record || record.schemaVersion !== 1 || record.commit !== commit || record.evidenceSha256 !== evidenceSha256
+    || !Array.isArray(record.reviews)) return new Set();
+  const text = (value) => typeof value === 'string' && value.trim().length > 0;
+  return new Set(reviewedGates.filter((id) => {
+    const matching = record.reviews.filter((review) => review?.id === id);
+    const [review] = matching;
+    if (matching.length !== 1 || review.decision !== 'accepted' || !text(review.evidence) || !text(review.reviewer)
+      || !(Date.parse(review.reviewedAt) <= now)) return false;
+    // Advisory exceptions must be dated. Any review that has a date stops counting after it.
+    return review.expiresAt === undefined ? id !== 'dependency-advisories' : Date.parse(review.expiresAt) > now;
+  }));
+}
+
+export function evaluateEvidence(report, directory, expected, commit, accepted = new Set()) {
   const invalid = [];
   if (!report || report.schemaVersion !== 1 || !/^[a-f0-9]{40}$/.test(commit) || report.commit !== commit
     || !Array.isArray(report.findings) || !Array.isArray(report.artifacts)) return ['invalid-evidence'];
   const required = [...checks, ...Object.keys(blockers)];
   for (const id of required) {
     const matching = report.findings.filter((finding) => finding?.id === id);
-    if (matching.length !== 1 || !statuses.has(matching[0].status) || matching[0].status !== 'passed'
+    const [finding] = matching;
+    const resolved = finding?.status === 'passed' || (id === disabledGate && finding?.status === 'disabled')
+      || (reviewedGates.includes(id) && finding?.status === 'unknown' && accepted.has(id));
+    if (matching.length !== 1 || !statuses.has(finding.status) || !resolved
       || typeof matching[0].evidence !== 'string' || !matching[0].evidence.trim()
       || !Number.isFinite(Date.parse(matching[0].assessedAt))) invalid.push(id);
   }
@@ -172,9 +196,9 @@ export function evaluateEvidence(report, directory, expected, commit) {
 }
 
 async function main() {
-  const [mode, evidencePath] = process.argv.slice(2);
+  const [mode, evidencePath, reviewPath] = process.argv.slice(2);
   if (!['inspect', 'prepare', 'check'].includes(mode) || (mode === 'check' && !evidencePath)) {
-    throw new Error('Usage: node scripts/release-security.mjs inspect|prepare|check <evidence-path for check>');
+    throw new Error('Usage: node scripts/release-security.mjs inspect|prepare|check <evidence-path for check> [review-path]');
   }
   const packages = publishablePackages();
   const expected = packages.map(({ manifest }) => manifest);
@@ -184,8 +208,10 @@ async function main() {
   const initialStatus = status();
   if (mode === 'check') {
     const path = resolve(evidencePath);
-    const report = JSON.parse(readFileSync(path, 'utf8'));
-    const rejected = evaluateEvidence(report, dirname(path), expected, commit);
+    const evidence = readFileSync(path);
+    const report = JSON.parse(evidence.toString('utf8'));
+    const record = reviewPath ? JSON.parse(readFileSync(resolve(reviewPath), 'utf8')) : undefined;
+    const rejected = evaluateEvidence(report, dirname(path), expected, commit, acceptedGates(record, commit, sha256(evidence)));
     if ((report?.lockfileSha256 !== lockfileSha256 || initialStatus) && !rejected.includes('source-traceability')) {
       rejected.push('source-traceability');
     }
@@ -243,7 +269,15 @@ async function main() {
         'Run node scripts/browser-boundaries.mjs and review the failing entry point.');
     }
   }
+  const failClosed = mode === 'prepare' && installed
+    ? spawnSync('pnpm', ['exec', 'vitest', 'run', ...failClosedTests], { cwd: root, stdio: 'inherit' }).status : undefined;
   for (const [id, remediation] of Object.entries(blockers)) {
+    if (id === disabledGate && failClosed !== undefined) {
+      add(id, 'release-readiness', failClosed === 0 ? 'disabled' : 'failed', failClosed === 0
+        ? 'Protected execution is disabled: fail-closed tests passed and no isolation backend is bundled. Isolation was not verified.'
+        : 'Fail-closed tests for disabled protected execution did not pass.', remediation);
+      continue;
+    }
     const domain = id === 'publish-authorization' ? 'provenance'
       : id === 'dependency-advisories' ? 'dependency-security' : 'release-readiness';
     add(id, domain, 'unknown', 'Release approval evidence is outstanding.', remediation);

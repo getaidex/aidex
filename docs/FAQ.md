@@ -12,7 +12,8 @@ adapters, and a CLI.
 
 ## Is Aidex production-ready?
 
-Yes. Aidex is `1.1.0`, published to npm. The kernel (`@aidex/core`) is
+Yes. Aidex is published to npm, and `npm view getaidex version` shows the
+current version. The kernel (`@aidex/core`) is
 frozen and stable, and every package listed in the README is real, tested
 code — not a roadmap item. The platform as a whole is stable, with semantic
 versioning governing all future changes. See [Status](../README.md#status)

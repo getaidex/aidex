@@ -437,8 +437,9 @@ for why Aidex exists, or [Quick Start](#quick-start) above for how to use it.
 
 ## Project status
 
-**`1.2.0`**, published to npm — 32 packages under the `@aidex` scope plus
-the unscoped `getaidex` CLI. The kernel (`@aidex/core`) is frozen and
+This repository holds **`2.0.0`** — 33 packages under the `@aidex` scope plus
+the unscoped `getaidex` CLI. npm can be behind the repository until a release
+is published; `npm view getaidex version` shows what you can install. The kernel (`@aidex/core`) is frozen and
 stable: public API, lifecycle, and type contracts are implemented and
 tested. Every package in this README is real, tested, working code — not a
 roadmap item — and the platform follows Semantic Versioning from here.

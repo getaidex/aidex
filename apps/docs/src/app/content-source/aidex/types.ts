@@ -17,7 +17,8 @@ export interface PackageDoc {
   hasCjs: boolean;
   hasTypes: boolean;
   treeShakeable: boolean;
-  publishedToNpm: boolean;
+  /** Version npm serves, which can be behind `version` until a release is published. */
+  npmVersion: string;
   frozen: boolean;
   readmeMarkdown: string;
   relatedExampleSlugs: string[];
