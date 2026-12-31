@@ -4,6 +4,8 @@ Execution events, timing, token and cost tracking for Aidex applications.
 
 [Documentation](https://getaidex.github.io/aidex/packages/observability) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/observability version` shows the version npm serves.
+
 ## When to use it
 
 Use it to record what each AI execution did, how long it took and what it cost.
@@ -36,6 +38,25 @@ console.log(bus.getTimeline().length); // 1
 ## API overview
 
 `ObservabilityBus`, `ExecutionMetrics`, `ExecutionLogger`, `Timeline`, `CapabilityExecutionRecorder`, `estimateCost`.
+
+## API reference
+
+| Export | Values or purpose |
+| --- | --- |
+| `ObservabilityEventName` | `tokens`, `cost`, `duration`, `provider`, `engine`, `workflow`, `error`, `retry`, `routing`, `attempt`, `guardrail` |
+| `AttemptOutcome` | `success`, `retry`, `fallback`, `exhausted` |
+| `GuardrailDenialStage` | `input`, `output` |
+| `RoutingCandidateInfo` | A `providerType` and `modelId` pair |
+
+```ts
+import { ObservabilityBus, ObservabilityEventName } from '@aidex/observability';
+
+new ObservabilityBus().subscribe((event) => {
+  if (event.event === ObservabilityEventName.ERROR) console.error(event.metadata);
+});
+```
+
+All other exports are described in the [`@aidex/observability` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/observability.md).
 
 ## Compatibility
 

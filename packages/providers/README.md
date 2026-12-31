@@ -4,6 +4,8 @@ Provider implementations for Gemini, OpenAI, Claude and OpenRouter behind one Ai
 
 [Documentation](https://getaidex.github.io/aidex/packages/providers) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/providers version` shows the version npm serves. `@aidex/providers/contracts` needs 2.0.0 or later.
+
 ## When to use it
 
 Use it to call a hosted model, or as the reference when implementing your own `Provider`.
@@ -59,6 +61,37 @@ console.log(content);
 ## Configuration
 
 Each provider takes a config object with `apiKey` and optional model and pricing settings. Your editor shows the exact fields from the shipped types.
+
+## API reference
+
+| Type | Purpose |
+| --- | --- |
+| `CapableProvider` | A `Provider` with `getCapabilities()` |
+| `ProviderCapabilities` | A boolean for each `ProviderCapability` |
+| `ConversationTurn` | One `user`, `assistant` or `tool` turn with content parts, used in tool-calling round trips |
+
+| Error | When |
+| --- | --- |
+| `ProviderAuthenticationError` | The key was rejected |
+| `ProviderRateLimitError` | The vendor limited the request |
+| `ProviderUnavailableError`, `TimeoutError` | The vendor did not answer usably |
+| `ProviderInvalidRequestError`, `UnsupportedContentError` | The request or content type is not accepted |
+
+All extend `ProviderError`.
+
+```ts
+import { StubProvider, ProviderError, ProviderRateLimitError } from '@aidex/providers';
+
+try {
+  await new StubProvider().generate({ content: 'hi' });
+} catch (error) {
+  if (error instanceof ProviderRateLimitError) console.log('retry later');
+  else if (error instanceof ProviderError) console.log(error.message);
+  else throw error;
+}
+```
+
+All other exports are described in the [`@aidex/providers` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/providers.md).
 
 ## Compatibility
 

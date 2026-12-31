@@ -4,6 +4,8 @@ Typed engines and workflows for campaign planning, SEO, social, email and analyt
 
 [Documentation](https://getaidex.github.io/aidex/packages/marketing) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/marketing version` shows the version npm serves.
+
 ## When to use it
 
 Use it to draft campaign plans and marketing copy from structured input.
@@ -62,6 +64,10 @@ Each engine id has a matching `…Engine` class, request and result types and a 
 ## Configuration
 
 Engines take an optional config object, for example pricing for cost estimates and an observability bus. Any `Provider` works.
+
+## API reference
+
+The [`@aidex/marketing` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/marketing.md) covers every export: engine identifiers, request and result types, workflows, strategies, configuration, constants, the feature package manifest and typed errors.
 
 ## Compatibility
 

@@ -4,6 +4,8 @@ Cross-provider routing, retry and fallback for Aidex, with optional guardrails.
 
 [Documentation](https://getaidex.github.io/aidex/packages/gateway) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/gateway version` shows the version npm serves.
+
 The gateway selects candidates from a model catalog and executes them with retry and fallback. You supply how a candidate becomes a live provider.
 
 ## When to use it
@@ -54,6 +56,20 @@ console.log(response.content);
 ## Configuration
 
 `new GatewayExecutor({ retryPolicy, fallbackPolicy, resolveProvider, inputGuardrails?, ... })`. Guardrails apply only when you pass them.
+
+## API reference
+
+`RoutingCapabilityRequirements` is what a routing request asks of a model. It is `ModelCatalogFilter` from `@aidex/catalog` without `providerType` and `status`.
+
+```ts
+import { DefaultRoutingPolicy, type RoutingCapabilityRequirements } from '@aidex/gateway';
+import { ModelCatalog } from '@aidex/catalog';
+
+const capabilities: RoutingCapabilityRequirements = { structuredOutput: true };
+console.log(new DefaultRoutingPolicy().selectCandidates({ capabilities }, new ModelCatalog()));
+```
+
+All other exports are described in the [`@aidex/gateway` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/gateway.md).
 
 ## Compatibility
 

@@ -4,6 +4,8 @@ Benchmark AI calls for success rate, latency, cost and your own quality score.
 
 [Documentation](https://getaidex.github.io/aidex/packages/evaluation) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/evaluation version` shows the version npm serves.
+
 ## When to use it
 
 Use it to compare providers, models or prompts with repeatable cases.
@@ -40,6 +42,12 @@ console.log(summary?.successRate, summary?.averageQualityScore); // 1 1
 ## Configuration
 
 `runs`, `pricing` (`inputPricePerMillion`, `outputPricePerMillion`) and an injectable `now` clock. Cost needs both `pricing` and `estimateTokens()` on the case.
+
+## API reference
+
+`run()` returns a `BenchmarkSummary`: `caseName`, `runs` (one `BenchmarkResult` each), `successRate`, and `averageDurationMs`, `averageQualityScore` and `averageCost` when the runs produced them.
+
+All other exports are described in the [`@aidex/evaluation` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/evaluation.md).
 
 ## Compatibility
 

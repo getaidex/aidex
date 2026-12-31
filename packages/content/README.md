@@ -4,6 +4,8 @@ Typed engines and workflows for generating and editing written content.
 
 [Documentation](https://getaidex.github.io/aidex/packages/content) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/content version` shows the version npm serves.
+
 A Feature Pack: engine ids, typed requests and results, and multi-step workflows built on the public Aidex contracts.
 
 ## When to use it
@@ -65,6 +67,10 @@ Each engine id has a matching `…Engine` class, request and result types and a 
 ## Configuration
 
 Engines take an optional config object, for example pricing for cost estimates and an observability bus. Any `Provider` works.
+
+## API reference
+
+The [`@aidex/content` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/content.md) covers every export: engine identifiers, request and result types, workflows, strategies, configuration, constants, the feature package manifest and typed errors.
 
 ## Compatibility
 

@@ -4,6 +4,8 @@ Creative design specifications from AI engines, deterministic design checks and 
 
 [Documentation](https://getaidex.github.io/aidex/packages/design) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/design version` shows the version npm serves. `@aidex/design/checks`, `@aidex/design/layout` and the `artifactType`, `specification` and `requestedFormat` fields need 2.0.0 or later.
+
 ## When to use it
 
 Use it for design direction (brand, palette, typography, posters and more), WCAG contrast checks, or a rendered business card.
@@ -68,6 +70,10 @@ Engines take an optional config object, for example pricing for cost estimates a
 ## Specifications and rendered output
 
 Engines that return a single asset set `artifactType: 'specification'`, a `text/plain` MIME type, the text in `specification` and the requested format in `requestedFormat`. Nothing is rendered. Only `@aidex/design/layout` produces a rendered file, as SVG.
+
+## API reference
+
+The [`@aidex/design` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/design.md) covers every export: engine identifiers, request and result types, workflows, strategies, configuration, constants, the feature package manifest and typed errors, and the subpath entry points.
 
 ## Compatibility
 

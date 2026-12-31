@@ -4,6 +4,8 @@ Exposes Aidex engines and registered tools as Model Context Protocol tools.
 
 [Documentation](https://getaidex.github.io/aidex/packages/mcp-aidex) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/mcp-aidex version` shows the version npm serves.
+
 ## When to use it
 
 Use it when you already have engines or tools and want MCP clients to call them.
@@ -44,6 +46,18 @@ await server.start();
 ## API overview
 
 `MCPAidexAdapter`, `EngineToMCPToolAdapter`, `EngineRegistryToMCPAdapter`, `ToolToMCPToolAdapter`, `executeAdaptedEngine`, `InvalidEngineError`.
+
+## API reference
+
+| Config type | Fields |
+| --- | --- |
+| `MCPAidexAdapterConfig` | `mcpServer`, `context` |
+| `EngineToMCPToolAdapterConfig` | `context` |
+| `EngineRegistryToMCPAdapterConfig` | `engineRegistry`, `mcpServer`, `context` |
+
+`context` is the `ExecutionContext` that every adapted engine runs with. `MCPAidexAdapter` also offers `unregisterEngine(id)`, `hasEngine(id)`, `listRegisteredEngines()` and `clear()`.
+
+All other exports are described in the [`@aidex/mcp-aidex` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/mcp-aidex.md).
 
 ## Compatibility
 

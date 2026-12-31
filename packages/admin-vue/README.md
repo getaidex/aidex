@@ -4,6 +4,8 @@ A Vue useAdmin composable for the AI Control Center.
 
 [Documentation](https://getaidex.github.io/aidex/packages/admin-vue) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/admin-vue version` shows the version npm serves. The quick start imports `@aidex/admin/browser`, which needs 2.0.0 or later.
+
 ## When to use it
 
 Use it in a Vue application, with `@aidex/admin-elements` for the UI.
@@ -14,7 +16,7 @@ Use it in a Vue application, with `@aidex/admin-elements` for the UI.
 npm install @aidex/admin-vue @aidex/admin-elements @aidex/admin-theme
 ```
 
-Peer dependency: `vue`.
+Peer dependency: `vue` 3.3 or later.
 
 ## Quick start
 

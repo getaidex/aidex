@@ -4,6 +4,8 @@ React components and a useAdmin hook for the AI Control Center.
 
 [Documentation](https://getaidex.github.io/aidex/packages/admin-react) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/admin-react version` shows the version npm serves. The quick start imports `@aidex/admin/browser`, which needs 2.0.0 or later.
+
 ## When to use it
 
 Use it in a React application.
@@ -14,7 +16,7 @@ Use it in a React application.
 npm install @aidex/admin-react @aidex/admin-theme
 ```
 
-Peer dependency: `react`.
+Peer dependency: `react` 18 or 19.
 
 ## Quick start
 
@@ -49,6 +51,17 @@ export function App() {
 ## Configuration
 
 Load `@aidex/admin-theme/tokens.css` once. `@aidex/admin-react/styles.css` is also exported.
+
+## API reference
+
+| Props type | Fields |
+| --- | --- |
+| `ControlCenterProps` | `controller`, and optional `className`, `activeSection`, `defaultActiveSection`, `onSectionChange` |
+| `RoutingDetailProps` | `controller`, and optional `executionId`, `className`, `onInspectExecution`, `headingLevel` |
+
+Each component has a matching `…Props` type that takes `controller`.
+
+All other exports are described in the [`@aidex/admin-react` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/admin-react.md).
 
 ## Compatibility
 

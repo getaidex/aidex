@@ -4,6 +4,8 @@ A provider-agnostic Engine contract and registry for running units of work by id
 
 [Documentation](https://getaidex.github.io/aidex/packages/engines) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/engines version` shows the version npm serves.
+
 ## When to use it
 
 Use it to define reusable AI operations that declare the provider capabilities they need.

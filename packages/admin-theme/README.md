@@ -4,6 +4,8 @@ Light, dark and system design tokens for the AI Control Center, as CSS custom pr
 
 [Documentation](https://getaidex.github.io/aidex/packages/admin-theme) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/admin-theme version` shows the version npm serves.
+
 ## When to use it
 
 Use it with any Control Center UI package, or to style your own views consistently.
@@ -21,7 +23,7 @@ import '@aidex/admin-theme/tokens.css';
 ```
 
 ```html
-<html data-aidex-theme="dark"></html>
+<html data-theme="dark"></html>
 ```
 
 ## Capabilities

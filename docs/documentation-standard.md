@@ -52,6 +52,18 @@ In this order. Skip a section only when it does not apply.
 
 The root README also keeps the headings `## Why Aidex` and `## Quick Start`, which the site reads.
 
+## API reference
+
+- Level 1 is the package README: installation, quick start, API overview and limitations.
+- Level 2 holds detailed contracts. Small packages use an `## API reference` section in the README. Feature Packs use `docs/api/<package>.md`, linked from the README with an absolute URL and shown on the website package page.
+- Every export has a purpose. Include a request and result example and typed error handling.
+
+## Version scoping
+
+- Each package README names the version it documents and marks features added in that version.
+- Never write that a version is unpublished in a package README: npm keeps the file after release. The website notice comes from `NPM_VERSION`.
+- Run commands that need a new release with the version in them, such as `npx getaidex@2 doctor`.
+
 ## Headings, code and commands
 
 - One `#` per file, then `##` and `###`. Sentence case. Do not skip levels.

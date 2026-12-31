@@ -4,6 +4,8 @@ Typed document intelligence engines, with source tracing and input quality check
 
 [Documentation](https://getaidex.github.io/aidex/packages/document) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/document version` shows the version npm serves. `@aidex/document/inspect`, input limits and `DEFAULT_MAX_CONTENT_LENGTH` need 2.0.0 or later.
+
 ## When to use it
 
 Use it to extract, translate, summarize, classify or review documents, resumes, invoices and contracts.
@@ -72,6 +74,10 @@ Each engine id has a matching `…Engine` class, request and result types and a 
 ## Configuration
 
 `limits: { maxContentLength }` in an engine config changes the input limit (default 28,000,000 characters).
+
+## API reference
+
+The [`@aidex/document` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/document.md) covers every export: engine identifiers, request and result types, workflows, strategies, configuration, constants, the feature package manifest and typed errors, and the subpath entry points.
 
 ## Compatibility
 

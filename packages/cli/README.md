@@ -4,6 +4,8 @@ A command-dispatch class over the Aidex SDK. A library, not a terminal program.
 
 [Documentation](https://getaidex.github.io/aidex/packages/cli) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/cli version` shows the version npm serves.
+
 ## When to use it
 
 Use it to give your own command-line tool named commands backed by AI. For project setup, use [`getaidex`](https://github.com/getaidex/aidex/tree/main/packages/getaidex).

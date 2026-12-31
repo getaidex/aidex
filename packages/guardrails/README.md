@@ -4,6 +4,8 @@ Composable input and output validators for Aidex Gateway.
 
 [Documentation](https://getaidex.github.io/aidex/packages/guardrails) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/guardrails version` shows the version npm serves.
+
 ## When to use it
 
 Use it to enforce size, MIME type or JSON Schema rules around model calls.
@@ -44,6 +46,10 @@ The three guardrail classes, `composeGuardrails`, and the `Guardrail`, `Guardrai
 ## Configuration
 
 Pass guardrails to `GatewayExecutor` as `inputGuardrails` or `outputGuardrails`, or run them yourself.
+
+## API reference
+
+All other exports are described in the [`@aidex/guardrails` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/guardrails.md).
 
 ## Compatibility
 

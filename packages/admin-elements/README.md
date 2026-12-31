@@ -4,6 +4,8 @@ The AI Control Center as native Web Components.
 
 [Documentation](https://getaidex.github.io/aidex/packages/admin-elements) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/admin-elements version` shows the version npm serves. The quick start imports `@aidex/admin/browser`, which needs 2.0.0 or later.
+
 ## When to use it
 
 Use it in any framework, or none, to render the full Control Center.
@@ -51,6 +53,24 @@ Importing the package registers the `aidex-*` custom elements and exports their 
 ## Configuration
 
 Theme through `@aidex/admin-theme` CSS custom properties.
+
+## API reference
+
+`AidexElement` is the base class of the elements. Extend it to add a view: it holds the `controller` property, subscribes while connected and calls `render(snapshot)`.
+
+```ts
+import { AidexElement } from '@aidex/admin-elements';
+import type { AdminSnapshot } from '@aidex/admin/browser';
+
+export class HealthBadge extends AidexElement {
+  protected render(snapshot: AdminSnapshot): void {
+    this.shadow.textContent = snapshot.health;
+  }
+}
+customElements.define('health-badge', HealthBadge);
+```
+
+All other exports are described in the [`@aidex/admin-elements` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/admin-elements.md).
 
 ## Compatibility
 

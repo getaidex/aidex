@@ -4,6 +4,8 @@ A small generic in-memory key/value store. Not chat history and not a vector dat
 
 [Documentation](https://getaidex.github.io/aidex/packages/memory) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/memory version` shows the version npm serves.
+
 ## When to use it
 
 Use it when you need a typed, process-local store with an explicit name.

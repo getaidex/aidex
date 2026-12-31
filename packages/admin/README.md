@@ -4,6 +4,8 @@ The framework-agnostic controller behind the AI Control Center.
 
 [Documentation](https://getaidex.github.io/aidex/packages/admin) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/admin version` shows the version npm serves. `@aidex/admin/browser` and the Security Center types need 2.0.0 or later.
+
 `AdminController` reads and commands the same `ConnectionManager`, `AIFeatureControl` and `ObservabilityBus` your application uses. It keeps no second copy of that state.
 
 ## When to use it
@@ -52,6 +54,29 @@ console.log(admin.getSnapshot().aiControl.enabled); // false
 ## Configuration
 
 `new AdminController({ connectionManager, aiControl, observability?, ... })`.
+
+## API reference
+
+| Type | Purpose |
+| --- | --- |
+| `AdminSnapshotStore` | Implement `save()` and `load()` to persist snapshots. `MemoryAdminSnapshotStore` and `FileAdminSnapshotStore` are included |
+| `ExecutionRecord` | One entry of `snapshot.executions`: requested and actual model, tokens, cost, duration, outcome and routing |
+| `RoutingCandidateInfo` | A `providerType` and `modelId` pair in routing records |
+| `AttemptOutcome` | `success`, `retry`, `fallback` or `exhausted` |
+| `AdminConfigurationError` | A command needs a dependency that the controller was not given |
+| `SecurityCenterSource` and `Security…` types | Host-supplied security findings shown by the Security Center. `SECURITY_DOMAINS` lists the domains (2.0.0 or later) |
+
+```ts
+import type { AdminSnapshot, AdminSnapshotStore } from '@aidex/admin/browser';
+
+let saved: AdminSnapshot | undefined;
+export const store: AdminSnapshotStore = {
+  save: (snapshot) => { saved = snapshot; },
+  load: () => saved,
+};
+```
+
+All other exports are described in the [`@aidex/admin` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/admin.md).
 
 ## Compatibility
 

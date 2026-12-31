@@ -4,6 +4,8 @@ The Aidex project initializer: detect your framework, preview the change and add
 
 [Documentation](https://getaidex.github.io/aidex/packages/getaidex) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view getaidex version` shows the version npm serves. `doctor`, `blueprint`, `init --dry-run` and the `aidex-creative-studio` skill need 2.0.0 or later. `init`, `init --skills` and `skills uninstall` also exist in 1.3.0.
+
 ## When to use it
 
 Use it to add the AI Control Center to a frontend project, install the Aidex developer skills, or plan a project offline.
@@ -17,11 +19,13 @@ npx getaidex init
 ## Quick start
 
 ```sh
-npx getaidex init --dry-run    # show the change, write nothing
 npx getaidex init              # preview, then confirm
 npx getaidex init --skills     # also install developer skills into this project
-npx getaidex doctor            # inspect the local environment
 npx getaidex skills uninstall  # remove unchanged installer-owned skills
+
+# 2.0.0 or later. The version in the command stops an older release from running.
+npx getaidex@2 init --dry-run  # show the change, write nothing
+npx getaidex@2 doctor          # inspect the local environment
 ```
 
 ## Capabilities
@@ -34,7 +38,7 @@ npx getaidex skills uninstall  # remove unchanged installer-owned skills
 
 ## API overview
 
-Commands: `init [--dry-run] [--skills]`, `blueprint`, `doctor [--json]`, `skills uninstall`. Run `npx getaidex blueprint --help` for its options.
+Commands: `init [--skills]` and `skills uninstall`. From 2.0.0: `init --dry-run`, `doctor [--json]` and `blueprint`. Run `npx getaidex@2 blueprint --help` for its options.
 
 The package also exports `detectFramework`, `detectFrameworkFromManifest`, `recommendPackages` and `VERSION`.
 
@@ -48,6 +52,10 @@ The package also exports `detectFramework`, `detectFrameworkFromManifest`, `reco
 | `lit`, `lit-element` or `lit-html` | `@aidex/admin-elements` and `@aidex/admin-theme` |
 
 No recognized framework is reported as unknown. The name is `getaidex` because the npm name `aidex` belongs to an unrelated package.
+
+## API reference
+
+All other exports are described in the [`getaidex` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/getaidex.md).
 
 ## Compatibility
 

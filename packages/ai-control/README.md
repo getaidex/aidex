@@ -4,6 +4,8 @@ Global and per-feature runtime switches that block AI execution before a provide
 
 [Documentation](https://getaidex.github.io/aidex/packages/ai-control) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/ai-control version` shows the version npm serves.
+
 ## When to use it
 
 Use it to turn AI off, globally or per feature, without redeploying.
@@ -42,6 +44,10 @@ console.log(control.getState());
 ## Configuration
 
 `new InMemoryAIFeatureControl({ enabled?, store? })`, then `persist()` and `load()`.
+
+## API reference
+
+All other exports are described in the [`@aidex/ai-control` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/ai-control.md).
 
 ## Compatibility
 

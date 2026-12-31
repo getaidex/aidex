@@ -4,6 +4,8 @@ Media specification engines, creative recipes, asset inspection and trusted-host
 
 [Documentation](https://getaidex.github.io/aidex/packages/media) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/media version` shows the version npm serves. `/inspect`, `/studio`, `/creative-data`, `knowledge/`, the creative recipe exports, `CreativeEngine`, the host policy for media tools and the specification fields need 2.0.0 or later.
+
 `@aidex/media` covers image, video and audio work. Its AI engines produce **text specifications**, not finished media files.
 
 ## When to use it
@@ -97,6 +99,10 @@ console.log(metadata);
 ```
 
 You install FFprobe and the glTF validator. glTF validation accepts self-contained files only. These tools are for trusted server code: the MCP adapter rejects them.
+
+## API reference
+
+The [`@aidex/media` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/media.md) covers every export: engine identifiers, request and result types, workflows, strategies, configuration, constants, the feature package manifest and typed errors, and the subpath entry points.
 
 ## Compatibility
 

@@ -4,6 +4,8 @@ A versioned prompt registry with variable substitution and validation.
 
 [Documentation](https://getaidex.github.io/aidex/packages/prompts) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/prompts version` shows the version npm serves.
+
 ## When to use it
 
 Use it to keep prompt templates in one place and version them.
@@ -34,6 +36,10 @@ console.log(prompts.render('greeting', { name: 'Ada' })); // Hello, Ada!
 ## API overview
 
 `PromptRegistry`, `renderPrompt`, `PromptNotFoundError`, `MissingPromptVariableError`, `InvalidPromptError`.
+
+## API reference
+
+All other exports are described in the [`@aidex/prompts` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/prompts.md).
 
 ## Compatibility
 

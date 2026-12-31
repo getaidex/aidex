@@ -4,6 +4,8 @@ Aidex PluginManager and reference plugins for registering engines, strategies, p
 
 [Documentation](https://getaidex.github.io/aidex/packages/plugins) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/plugins version` shows the version npm serves.
+
 ## When to use it
 
 Use it to package capabilities as a plugin and install them into an existing `Aidex` instance.

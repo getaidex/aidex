@@ -4,6 +4,8 @@ The Aidex kernel: strategy dispatch, lifecycle hooks and the Strategy, Provider 
 
 [Documentation](https://getaidex.github.io/aidex/packages/core) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/core version` shows the version npm serves. `createExecutionId` needs 2.0.0 or later.
+
 `@aidex/core` has no runtime dependencies and no concrete provider or strategy. Every other Aidex package builds on its contracts, and its public API is frozen.
 
 ## When to use it
@@ -61,6 +63,10 @@ console.log(await aidex.execute<string>({ strategy: 'reply', input: 'hello' }));
 ## Configuration
 
 `new Aidex({ provider, name?, version?, logger?, plugins?, metadata? })`. Only `provider` is required.
+
+## API reference
+
+All other exports are described in the [`@aidex/core` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/core.md).
 
 ## Compatibility
 

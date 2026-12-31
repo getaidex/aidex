@@ -4,6 +4,8 @@ Sequential step orchestration over shared state, with cancellation and lifecycle
 
 [Documentation](https://getaidex.github.io/aidex/packages/workflow) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/workflow version` shows the version npm serves.
+
 ## When to use it
 
 Use it to run a fixed sequence of steps, such as several engines in order.
@@ -37,6 +39,29 @@ console.log(state.total); // 3
 ## API overview
 
 `Workflow`, `WorkflowExecutor`, `WorkflowRegistry`, `WorkflowCancelledError` and related errors.
+
+## API reference
+
+| Type | Purpose |
+| --- | --- |
+| `WorkflowExecutionOptions` | `signal` to cancel, `onEvent` to observe |
+| `WorkflowEventType` | `workflow-started`, `workflow-completed`, `workflow-cancelled`, `step-started`, `step-completed`, `step-failed` |
+
+```ts
+import { Workflow, WorkflowExecutor, WorkflowCancelledError } from '@aidex/workflow';
+
+const controller = new AbortController();
+controller.abort();
+try {
+  const workflow = new Workflow();
+  workflow.addStep({ name: 'noop', execute: async () => {} });
+  await new WorkflowExecutor().execute(workflow, {}, { signal: controller.signal, onEvent: (e) => console.log(e.type) });
+} catch (error) {
+  if (!(error instanceof WorkflowCancelledError)) throw error;
+}
+```
+
+All other exports are described in the [`@aidex/workflow` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/workflow.md).
 
 ## Compatibility
 

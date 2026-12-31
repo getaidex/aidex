@@ -4,6 +4,8 @@ Queryable metadata registries for Aidex engines, models and resources, with offl
 
 [Documentation](https://getaidex.github.io/aidex/packages/catalog) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/catalog version` shows the version npm serves. Resource catalogs, `planProject`, discovery helpers and `@aidex/catalog/server` need 2.0.0 or later.
+
 The catalog holds descriptions only. It never calls a provider or runs an engine.
 
 ## When to use it
@@ -50,6 +52,30 @@ console.log(models.list().map((m) => m.modelId));
 | --- | --- |
 | `@aidex/catalog` | `EngineCatalog`, `ModelCatalog`, `ResourceCatalog`, `resolveCatalogEngine`, `planProject`, discovery helpers |
 | `@aidex/catalog/server` | `CatalogFileStore` |
+
+## API reference
+
+| Type | Purpose |
+| --- | --- |
+| `EngineMetadata` | Describes one engine: `id`, `name`, `featurePack`, `version`, `description`, `requestType`, `responseType`, `tags`, `category`, `requiredCapabilities?` |
+| `EngineLookup` | Anything with `get(id)`, such as an `EngineRegistry` |
+| `ResolvedCatalogEngine` | The `{ metadata, engine }` pair that `resolveCatalogEngine` returns |
+
+```ts
+import { EngineCatalog, resolveCatalogEngine, type EngineMetadata } from '@aidex/catalog';
+
+const echo: EngineMetadata = {
+  id: 'text.echo', name: 'Echo', featurePack: 'app', version: '1.0.0', description: 'Echoes input',
+  requestType: 'string', responseType: 'string', tags: ['text'], category: 'utility',
+};
+const catalog = new EngineCatalog();
+catalog.register(echo);
+
+const found = resolveCatalogEngine(catalog, new Map([['text.echo', { run: (s: string) => s }]]), 'text.echo');
+console.log(found?.metadata.name); // Echo
+```
+
+All other exports are described in the [`@aidex/catalog` API reference](https://github.com/getaidex/aidex/blob/main/docs/api/catalog.md).
 
 ## Compatibility
 

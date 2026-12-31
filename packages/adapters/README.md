@@ -4,6 +4,8 @@ Thin Express-style and plain Node.js wrappers around an Aidex AI instance.
 
 [Documentation](https://getaidex.github.io/aidex/packages/adapters) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/adapters version` shows the version npm serves.
+
 ## When to use it
 
 Use it to expose text generation from a request handler or a script.

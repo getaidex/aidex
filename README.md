@@ -15,6 +15,8 @@ Aidex is a set of open-source libraries for calling models, routing between prov
 
 ## Quick Start
 
+> **Check the published version first.** These docs describe Aidex 2.0.0. The `@aidex/sdk` badge above shows the version npm serves, as does `npm view getaidex version`. While it shows 1.x, 2.0.0 is not published: install commands give you 1.x, so use the [1.3.0 documentation](https://github.com/getaidex/aidex/tree/v1.3.0#readme).
+
 In an existing frontend project, run:
 
 ```sh
@@ -169,7 +171,7 @@ Arrows point from a package to what it builds on. The diagram shows the main run
 | --- | --- |
 | Node.js | 20.19 or later |
 | Module formats | ESM and CommonJS, with TypeScript declarations |
-| Browser | SDK and most runtime libraries bundle for the browser. Use `@aidex/admin/browser`. Keep provider keys on the server |
+| Browser | SDK and most runtime libraries bundle for the browser. Use `@aidex/admin/browser` (2.0.0 or later). Keep provider keys on the server |
 | Server only | `capabilities-runtime`, `media/server`, `catalog/server`, the MCP stdio transport, `providers` |
 | Control Center UI | React, Angular, Vue and native Web Components |
 
@@ -183,7 +185,7 @@ Arrows point from a package to what it builds on. The diagram shows the main run
 
 ## Creative Engine and Shared Content Studio
 
-`@aidex/media`, `@aidex/design` and `@aidex/content` cover creative work. What runs and what only advises is explicit:
+`@aidex/media`, `@aidex/design` and `@aidex/content` cover creative work. Recipes, rendered layouts and specification labelling are new in 2.0.0. What runs and what only advises is explicit:
 
 | Kind | State |
 | --- | --- |
@@ -228,6 +230,7 @@ Aidex makes no certification or compliance claim. See the [release scope](docs/r
 
 - [Build your first Aidex app](examples/BUILD-YOUR-FIRST-AIDEX-APP.md)
 - [25 runnable examples](examples/README.md). They fall back to a demo provider without an API key.
+- API reference: [content](docs/api/content.md), [design](docs/api/design.md), [document](docs/api/document.md), [marketing](docs/api/marketing.md), [media](docs/api/media.md). [Every other package](docs/api/) is covered by its README and, where listed there, a page in the same folder
 - [Guides](docs/guides/): provider integration, gateway, Control Center setup, adoption
 - [Architecture](docs/architecture/) and [decision records](docs/decisions/)
 - [FAQ](docs/FAQ.md), [roadmap](docs/roadmap/roadmap.md) and [changelog](CHANGELOG.md)

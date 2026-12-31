@@ -4,6 +4,8 @@ Provider-agnostic Strategy implementations for the Aidex kernel.
 
 [Documentation](https://getaidex.github.io/aidex/packages/strategies) · [All packages](https://github.com/getaidex/aidex#package-ecosystem) · [Changelog](https://github.com/getaidex/aidex/blob/main/CHANGELOG.md) · [Issues](https://github.com/getaidex/aidex/issues)
 
+This README documents version 2.0.0. `npm view @aidex/strategies version` shows the version npm serves.
+
 ## When to use it
 
 Use it when you work with `@aidex/core` directly and want ready-made text generation.
