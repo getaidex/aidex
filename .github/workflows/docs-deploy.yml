@@ -52,6 +52,14 @@ jobs:
       - name: SPA fallback for GitHub Pages (404 -> index.html)
         run: cp apps/docs/dist/docs/browser/index.html apps/docs/dist/docs/browser/404.html
 
+      # GitHub Pages answers 404 for client-side routes. The package READMEs link to these pages.
+      - name: Static entry page for each package route
+        run: |
+          mkdir -p apps/docs/dist/docs/browser/packages
+          for dir in packages/*/; do
+            cp apps/docs/dist/docs/browser/index.html "apps/docs/dist/docs/browser/packages/$(basename "$dir").html"
+          done
+
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
