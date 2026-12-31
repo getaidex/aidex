@@ -14,6 +14,7 @@ import {
   type RoutingCandidateInfo,
 } from '@aidex/observability';
 import type { CapableProvider, RoutingMode } from '@aidex/providers';
+import { readSecurityCenter, type SecurityCenterSnapshot, type SecurityCenterSource } from './security/SecurityCenter.js';
 import { AdminConfigurationError } from './errors/AdminConfigurationError.js';
 import type {
   AdminAttemptRecord,
@@ -32,6 +33,7 @@ export interface AdminControllerConfig {
   aiControl: AIFeatureControl;
   observability?: ObservabilityBus;
   capabilities?: readonly CapabilitySummary[];
+  securityCenter?: SecurityCenterSource;
 }
 
 type AdminSnapshotListener = (snapshot: AdminSnapshot) => void;
@@ -218,6 +220,7 @@ export class AdminController {
   private readonly connectionManager: ConnectionManager;
   private readonly aiControl: AIFeatureControl;
   private readonly observability?: ObservabilityBus;
+  private readonly securityCenter?: SecurityCenterSource;
   private readonly capabilities: readonly CapabilitySummary[];
   private readonly listeners = new Set<AdminSnapshotListener>();
   private lastEventAt?: string;
@@ -236,6 +239,7 @@ export class AdminController {
     this.connectionManager = config.connectionManager;
     this.aiControl = config.aiControl;
     this.observability = config.observability;
+    this.securityCenter = config.securityCenter;
     this.capabilities = config.capabilities ?? [];
 
     // Reuses ObservabilityBus's existing subscribe() — no second event bus.
@@ -247,6 +251,11 @@ export class AdminController {
       this.trackExecutionTimestamp(event, this.lastEventAt);
       this.notify();
     });
+  }
+
+  /** Reads the host-authorized security view without exposing it through general Admin snapshots. */
+  getSecurityCenterSnapshot(): Promise<SecurityCenterSnapshot> {
+    return readSecurityCenter(this.securityCenter);
   }
 
   getSnapshot(): AdminSnapshot {

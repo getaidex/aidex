@@ -23,7 +23,7 @@ describe('ImageOptimizeEngine', () => {
 
     const result = await engine.execute(makeContext(provider, { strategy: engine.id, input: { source: SOURCE } }));
 
-    expect(result.assetUrl).toContain('data:text/plain,');
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
   });
 
   it('rejects a request with no source', async () => {

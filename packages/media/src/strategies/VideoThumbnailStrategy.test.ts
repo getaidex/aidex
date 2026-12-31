@@ -35,8 +35,8 @@ describe('VideoThumbnailStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result.assetUrl).toContain('data:text/plain,');
-    expect(result.mimeType).toBe('image/jpeg');
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
+    expect(result.requestedMimeType).toBe('image/jpeg');
   });
 
   it('respects an explicit outputFormat', async () => {
@@ -48,7 +48,7 @@ describe('VideoThumbnailStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result.mimeType).toBe('image/png');
+    expect(result.requestedMimeType).toBe('image/png');
   });
 
   it('includes timestampSeconds in the rendered prompt when supplied', async () => {

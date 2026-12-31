@@ -10,12 +10,15 @@ import { assertHasValidSource } from '../validation/assertHasValidSource.js';
 import { callProviderWithObservability } from '../observability/callProviderWithObservability.js';
 import { parseJsonResponse } from '../parsing/parseJsonResponse.js';
 import { asNumber, asRecord, asString } from '../parsing/coerce.js';
+import { assertWithinLimits, type DocumentInputLimits } from '../validation/assertWithinLimits.js';
 
 export interface DocumentExtractStrategyConfig {
   /** Never hardcoded — supply the configured Provider's current rates if cost tracking is wanted. */
   pricing?: DocumentEnginePricing;
   /** Optional; when supplied, every execute() call records provider/duration/tokens/cost/error events. */
   observability?: ObservabilityBus;
+  /** Optional input bounds; see DEFAULT_MAX_CONTENT_LENGTH. */
+  limits?: DocumentInputLimits;
 }
 
 /** Its own step so parsing is unit-testable independent of any Provider call. */
@@ -45,12 +48,12 @@ export function parseDocumentExtractResponse(
   const confidence: Record<string, number> = {};
   for (const [key, value] of Object.entries(confidenceRaw)) {
     const num = asNumber(value);
-    if (num !== undefined) {
+    if (num !== undefined && num >= 0 && num <= 1) {
       confidence[key] = num;
     }
   }
 
-  return { fields, confidence };
+  return Object.keys(confidence).length ? { fields, confidence, confidenceSource: 'model-reported' } : { fields };
 }
 
 /**
@@ -68,6 +71,7 @@ export class DocumentExtractStrategy implements Strategy<DocumentExtractResult> 
 
   private readonly pricing?: DocumentEnginePricing;
   private readonly observability?: ObservabilityBus;
+  private readonly limits?: DocumentInputLimits;
 
   constructor(
     private readonly prompts: PromptRegistry,
@@ -75,11 +79,13 @@ export class DocumentExtractStrategy implements Strategy<DocumentExtractResult> 
   ) {
     this.pricing = config.pricing;
     this.observability = config.observability;
+    this.limits = config.limits;
   }
 
   async execute(request: AidexRequest, context: ExecutionContext): Promise<DocumentExtractResult> {
     const input = request.input;
     assertHasValidSource(this.name, input);
+    assertWithinLimits(this.name, input.source, this.limits);
 
     const { source, fields } = input as DocumentExtractRequest;
     if (!source.mimeType.startsWith('text/')) {

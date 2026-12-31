@@ -3,7 +3,7 @@ import { AidexLogo } from './brand/aidex-logo';
 
 /**
  * The one file that makes this deployment "the Aidex docs" instead of docs
- * for anything else. Porting this engine to Inkrix, Prixend, or another
+ * for anything else. Porting this engine to another product, or another
  * project means writing a new content-source/<project>/ folder and swapping
  * the provider in app.config.ts — nothing under engine/ changes.
  */

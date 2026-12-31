@@ -10,12 +10,12 @@ export const CONTRACT_REVIEW_PROMPT_ID = 'contract.review';
  */
 export const CONTRACT_REVIEW_PROMPT: PromptTemplate = {
   id: CONTRACT_REVIEW_PROMPT_ID,
-  version: '1.0.0',
+  version: '1.1.0',
   variables: ['document', 'focusAreasNote'],
   template:
     'Review the following contract for risks.{{focusAreasNote}} ' +
     'Respond with strict JSON only, no markdown, no commentary, in exactly this shape:\n' +
     '{"risks": [{"clause": "<clause name or excerpt>", "severity": "low"|"medium"|"high", ' +
-    '"explanation": "<why this is risky>"}], "summary": "<1-2 sentence overall summary or null>"}\n\n' +
+    '"explanation": "<why this is risky>", "quote": "<exact excerpt from the contract, or null>"}], "summary": "<1-2 sentence overall summary or null>"}\n\n' +
     'Contract:\n{{document}}',
 };

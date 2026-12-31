@@ -22,6 +22,25 @@ package. `@aidex/document` covers document intelligence: extraction, OCR,
 translation, summarization, resume analysis, invoice extraction, and
 contract review.
 
+## Input limits, provenance and quality
+
+Every engine rejects blank content, a malformed `mimeType`, and content over `DEFAULT_MAX_CONTENT_LENGTH` (28 million characters, about 20 MiB of base64). Raise or lower it with `limits: { maxContentLength }` in the engine config.
+
+OCR returns `pages` only when you pass `pageNumber` with a single png, jpeg or webp image. `confidence` on classify and extract is whatever the model states (`confidenceSource: 'model-reported'`).
+
+```ts
+import { traceFields, traceQuotes, assessDocumentQuality } from '@aidex/document/inspect';
+
+const pages = [{ pageNumber: 1, text: pageOneText }, { pageNumber: 2, text: pageTwoText }]; // from your own extractor or OCR
+traceFields(extractResult.fields, pages);          // which pages each value occurs on
+traceQuotes(reviewResult.findings.map((f) => f.quote ?? ''), pages);
+assessDocumentQuality(pages, { expectedPageCount: 2 });
+```
+
+Page numbers come only from your `pages`. A text match does not prove the model read the value correctly. These helpers do not open, repair, redact or convert PDF or image files.
+
+For print jobs, check geometry with `preflightPrint` from `@aidex/media/inspect`: give it the trim size, bleed, safe margin and each placed image's pixel size. It does not verify print readiness, and this package does not depend on `@aidex/media`.
+
 ## Status
 
 | Phase | What it added | State |

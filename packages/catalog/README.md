@@ -217,3 +217,9 @@ type-only dependency, used only for the `ProviderCapability` type behind
 `category: 'translation'` — the value of `findByCategory()` comes
 specifically from it grouping engines *across* Feature Packs, not just
 within one.
+
+## Resource catalog and offline discovery
+
+The browser-safe library root exports versioned resource snapshots, deterministic capability lookup and blueprint contracts. Resource records are metadata and can link to host-owned Shield evidence. They cannot grant approval. For local file-backed catalog snapshots and a discovery inbox, use the additive Node-only `@aidex/catalog/server` entry.
+
+See the [creative catalog guide](../../docs/creative/catalog.md) for deterministic serialization, versioned offline lookup, proposal review and the deferred synchronization plan.

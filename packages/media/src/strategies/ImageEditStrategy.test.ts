@@ -36,8 +36,8 @@ describe('ImageEditStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result.assetUrl).toContain('data:text/plain,');
-    expect(result.mimeType).toBe('image/png');
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
+    expect(result.requestedMimeType).toBe('image/png');
   });
 
   it('includes the source URL in the rendered prompt', async () => {

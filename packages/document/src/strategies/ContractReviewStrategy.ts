@@ -10,12 +10,15 @@ import { assertHasValidSource } from '../validation/assertHasValidSource.js';
 import { callProviderWithObservability } from '../observability/callProviderWithObservability.js';
 import { parseJsonResponse } from '../parsing/parseJsonResponse.js';
 import { asRecord, asString } from '../parsing/coerce.js';
+import { assertWithinLimits, type DocumentInputLimits } from '../validation/assertWithinLimits.js';
 
 export interface ContractReviewStrategyConfig {
   /** Never hardcoded — supply the configured Provider's current rates if cost tracking is wanted. */
   pricing?: DocumentEnginePricing;
   /** Optional; when supplied, every execute() call records provider/duration/tokens/cost/error events. */
   observability?: ObservabilityBus;
+  /** Optional input bounds; see DEFAULT_MAX_CONTENT_LENGTH. */
+  limits?: DocumentInputLimits;
 }
 
 const VALID_SEVERITIES: ReadonlySet<string> = new Set(['low', 'medium', 'high']);
@@ -30,7 +33,8 @@ function parseRisk(value: unknown): ContractRisk | undefined {
     return undefined;
   }
 
-  return { clause, explanation, severity: severity as ContractRisk['severity'] };
+  const quote = record ? asString(record.quote) : undefined;
+  return { clause, explanation, severity: severity as ContractRisk['severity'], ...(quote ? { quote } : {}) };
 }
 
 /** Its own step so parsing is unit-testable independent of any Provider call. */
@@ -62,6 +66,7 @@ export class ContractReviewStrategy implements Strategy<ContractReviewResult> {
 
   private readonly pricing?: DocumentEnginePricing;
   private readonly observability?: ObservabilityBus;
+  private readonly limits?: DocumentInputLimits;
 
   constructor(
     private readonly prompts: PromptRegistry,
@@ -69,11 +74,13 @@ export class ContractReviewStrategy implements Strategy<ContractReviewResult> {
   ) {
     this.pricing = config.pricing;
     this.observability = config.observability;
+    this.limits = config.limits;
   }
 
   async execute(request: AidexRequest, context: ExecutionContext): Promise<ContractReviewResult> {
     const input = request.input;
     assertHasValidSource(this.name, input);
+    assertWithinLimits(this.name, input.source, this.limits);
 
     const { source, focusAreas } = input as ContractReviewRequest;
     if (!source.mimeType.startsWith('text/')) {

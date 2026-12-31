@@ -33,7 +33,7 @@ describe('DesignBannerStrategy', () => {
     const result = await strategy.execute({ strategy: 'design-banner', input: { brief: 'x' } }, makeContext(provider));
 
     expect(decodeURIComponent(result.assetUrl.split(',')[1])).toBe('A wide web banner with a bold sale headline');
-    expect(result.format).toBe('png');
+    expect(result.requestedFormat).toBe('png');
   });
 
   it('includes the platform in the rendered prompt when supplied', async () => {

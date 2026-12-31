@@ -1,4 +1,4 @@
-import { validateAgainstSchema, type JsonSchema, type SchemaValidationIssue } from '@aidex/providers';
+import { validateAgainstSchema, type JsonSchema, type SchemaValidationIssue } from '@aidex/providers/contracts';
 import type { Guardrail, GuardrailResult } from '../types.js';
 
 export interface SchemaValidatorGuardrailConfig {

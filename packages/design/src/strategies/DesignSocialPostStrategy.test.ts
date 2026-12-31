@@ -36,7 +36,7 @@ describe('DesignSocialPostStrategy', () => {
     );
 
     expect(decodeURIComponent(result.assetUrl.split(',')[1])).toBe('A square launch-day graphic with a bold product shot');
-    expect(result.format).toBe('png');
+    expect(result.requestedFormat).toBe('png');
   });
 
   it('includes the platform in the rendered prompt when supplied', async () => {

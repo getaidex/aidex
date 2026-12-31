@@ -34,8 +34,8 @@ describe('AudioGenerateStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result.assetUrl).toContain('data:text/plain,');
-    expect(result.mimeType).toBe('audio/mpeg');
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
+    expect(result.requestedMimeType).toBe('audio/mpeg');
   });
 
   it('respects an explicit outputFormat', async () => {
@@ -47,7 +47,7 @@ describe('AudioGenerateStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result.mimeType).toBe('audio/wav');
+    expect(result.requestedMimeType).toBe('audio/wav');
   });
 
   it('rejects a missing brief', async () => {

@@ -33,7 +33,7 @@ describe('DesignLayoutStrategy', () => {
     const result = await strategy.execute({ strategy: 'design-layout', input: { brief: 'x' } }, makeContext(provider));
 
     expect(decodeURIComponent(result.assetUrl.split(',')[1])).toBe('A hero section with headline left, image right');
-    expect(result.format).toBe('png');
+    expect(result.requestedFormat).toBe('png');
   });
 
   it('includes the content blocks in the rendered prompt when supplied', async () => {
@@ -58,7 +58,7 @@ describe('DesignLayoutStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result.format).toBe('jpg');
+    expect(result.requestedFormat).toBe('jpg');
   });
 
   it('rejects a missing brief', async () => {

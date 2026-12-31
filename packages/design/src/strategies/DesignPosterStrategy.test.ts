@@ -33,7 +33,7 @@ describe('DesignPosterStrategy', () => {
     const result = await strategy.execute({ strategy: 'design-poster', input: { brief: 'x' } }, makeContext(provider));
 
     expect(decodeURIComponent(result.assetUrl.split(',')[1])).toBe('A bold festival poster with layered typography');
-    expect(result.format).toBe('pdf');
+    expect(result.requestedFormat).toBe('pdf');
   });
 
   it('includes branding colors/fonts in the rendered prompt when supplied', async () => {
@@ -58,7 +58,7 @@ describe('DesignPosterStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result.format).toBe('png');
+    expect(result.requestedFormat).toBe('png');
   });
 
   it('rejects a missing brief', async () => {

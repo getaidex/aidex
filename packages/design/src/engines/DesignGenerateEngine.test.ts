@@ -26,7 +26,7 @@ describe('DesignGenerateEngine', () => {
       makeContext(provider, { strategy: 'design.generate', input: { brief: 'A minimalist studio brand' } })
     );
 
-    expect(result.assetUrl).toContain('data:text/plain,');
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
   });
 
   it('rejects a request with no input at all', async () => {

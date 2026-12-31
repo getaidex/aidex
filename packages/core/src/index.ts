@@ -17,3 +17,5 @@ export type { Strategy } from './types/Strategy.js';
 export type { Provider } from './types/Provider.js';
 export type { Plugin } from './types/Plugin.js';
 export type { ILogger } from './types/ILogger.js';
+
+export { createExecutionId } from './kernel/createExecutionId.js';

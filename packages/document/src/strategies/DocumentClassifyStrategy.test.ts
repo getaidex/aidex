@@ -38,7 +38,7 @@ describe('DocumentClassifyStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result).toEqual({ documentType: 'invoice', confidence: 0.92 });
+    expect(result).toEqual({ documentType: 'invoice', confidence: 0.92, confidenceSource: 'model-reported' });
   });
 
   it('omits confidence when the provider does not supply one', async () => {

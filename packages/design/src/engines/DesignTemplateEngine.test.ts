@@ -29,7 +29,7 @@ describe('DesignTemplateEngine', () => {
       })
     );
 
-    expect(result.asset.assetUrl).toContain('data:text/plain,');
+    expect(result.asset.assetUrl).toContain('data:text/plain;charset=utf-8,');
     expect(result.editableFields).toEqual(['headline', 'date']);
   });
 

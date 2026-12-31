@@ -35,8 +35,8 @@ describe('VideoEditStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result.assetUrl).toContain('data:text/plain,');
-    expect(result.mimeType).toBe('video/mp4');
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
+    expect(result.requestedMimeType).toBe('video/mp4');
   });
 
   it('rejects a missing source', async () => {

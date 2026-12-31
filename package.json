@@ -1,6 +1,6 @@
 {
   "name": "aidex",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Aidex — a modular, provider-agnostic AI application platform: kernel, SDK, providers, strategies, plugins, engines, prompts, tools, workflow, memory, observability, and a framework-independent Admin control plane.",
   "keywords": [
@@ -24,6 +24,7 @@
     "url": "https://github.com/getaidex/aidex/issues"
   },
   "type": "module",
+  "packageManager": "pnpm@11.18.0",
   "scripts": {
     "preinstall": "node scripts/assert-pnpm.cjs",
     "build": "pnpm -r run build",

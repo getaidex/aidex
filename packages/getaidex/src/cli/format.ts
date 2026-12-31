@@ -21,7 +21,7 @@ function joinSections(sections: readonly (readonly string[])[]): string {
 export function formatUsage(): string {
   return joinSections([
     ['Usage: getaidex <command>'],
-    ['Commands:', '  init    Detect the current project framework and recommend Aidex integration packages'],
+    ['Commands:', '  init [--dry-run] [--skills]    Preview Aidex project changes', '  blueprint --help              Plan or review an engineering blueprint', '  doctor [--json]               Inspect the local environment', '  skills uninstall              Remove unchanged installer-owned skills'],
   ]);
 }
 
@@ -32,7 +32,9 @@ export function formatUnknownCommand(command: string): string {
 function detectionBlock(framework: Framework, signals: readonly FrameworkSignal[]): readonly string[] {
   const lines = [`✓ ${FRAMEWORK_LABELS[framework]} detected`];
   for (const signal of signals) {
-    lines.push(`  Found ${signal.package} ${signal.version} in ${signal.source}`);
+    const version = typeof signal.version === 'string' && /^[0-9v^~<>=.*xX| -]{1,80}$/.test(signal.version)
+      ? signal.version : '(dependency spec hidden)';
+    lines.push(`  Found ${signal.package} ${version} in ${signal.source}`);
   }
   return lines;
 }

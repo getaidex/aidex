@@ -8,12 +8,15 @@ import { INVOICE_EXTRACTION_PROMPT } from '../prompts/invoiceExtractionPrompt.js
 import { InvoiceExtractionStrategy } from '../strategies/InvoiceExtractionStrategy.js';
 import type { InvoiceExtractionResult } from '../types/InvoiceExtraction.js';
 import { assertHasValidSource } from '../validation/assertHasValidSource.js';
+import type { DocumentInputLimits } from '../validation/assertWithinLimits.js';
 
 export interface InvoiceExtractionEngineConfig {
   /** Never hardcoded — supply the configured Provider's current rates if cost tracking is wanted. */
   pricing?: DocumentEnginePricing;
   /** Optional; when supplied, every execute() call records provider/duration/tokens/cost/error events. */
   observability?: ObservabilityBus;
+  /** Optional input bounds; see DEFAULT_MAX_CONTENT_LENGTH. */
+  limits?: DocumentInputLimits;
 }
 
 /**

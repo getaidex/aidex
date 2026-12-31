@@ -12,3 +12,13 @@ export type { ModelLifecycle, ModelLifecycleStatus } from './types/ModelLifecycl
 // re-exported — consumers import it directly from @aidex/core, the same
 // convention every other registry package in this repo follows
 // (@aidex/tools, @aidex/prompts, @aidex/engines never re-export it either).
+
+export { ResourceCatalog, catalogDigest, serializeCatalogSnapshot } from './resources/ResourceCatalog.js';
+export { canonicalResourceSource } from './resources/validation.js';
+export { readDiscoveryInbox, reviewCandidate, submitCandidate, validateCandidateSubmission } from './resources/discovery.js';
+export { acceptBlueprintProposal, planProject, validateBlueprintProposal } from './resources/blueprints.js';
+export type {
+  CatalogEvidence, CatalogResource, CatalogSnapshot, ResourceStack, IntegrationLevel, ProjectRequirements, ProjectBlueprint,
+} from './resources/contracts.js';
+export type { DiscoveryInbox, DiscoveryCandidate, CandidateSubmission, DiscoveryReviewDecision } from './resources/discovery.js';
+export type { BlueprintProposal } from './resources/blueprints.js';

@@ -8,12 +8,15 @@ import { DOCUMENT_REVIEW_PROMPT } from '../prompts/documentReviewPrompt.js';
 import { DocumentReviewStrategy } from '../strategies/DocumentReviewStrategy.js';
 import type { DocumentReviewResult } from '../types/DocumentReview.js';
 import { assertHasValidSource } from '../validation/assertHasValidSource.js';
+import type { DocumentInputLimits } from '../validation/assertWithinLimits.js';
 
 export interface DocumentReviewEngineConfig {
   /** Never hardcoded — supply the configured Provider's current rates if cost tracking is wanted. */
   pricing?: DocumentEnginePricing;
   /** Optional; when supplied, every execute() call records provider/duration/tokens/cost/error events. */
   observability?: ObservabilityBus;
+  /** Optional input bounds; see DEFAULT_MAX_CONTENT_LENGTH. */
+  limits?: DocumentInputLimits;
 }
 
 /**

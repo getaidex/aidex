@@ -24,8 +24,8 @@ describe('VideoGenerateEngine', () => {
       makeContext(provider, { strategy: engine.id, input: { brief: 'A product teaser' } })
     );
 
-    expect(result.assetUrl).toContain('data:text/plain,');
-    expect(result.mimeType).toBe('video/mp4');
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
+    expect(result.requestedMimeType).toBe('video/mp4');
   });
 
   it('rejects a request missing brief', async () => {

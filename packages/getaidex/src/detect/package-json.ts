@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readProjectFile } from '../write/projectFiles.js';
 import { join } from 'node:path';
 import type {
   DependencySource,
@@ -37,12 +37,12 @@ export type LoadManifestResult =
   | MissingPackageJsonResult
   | InvalidPackageJsonResult;
 
-export function loadPackageManifest(projectRoot: string): LoadManifestResult {
+export function loadPackageManifest(projectRoot: string, maxBytes?: number): LoadManifestResult {
   const path = join(projectRoot, 'package.json');
 
   let raw: string;
   try {
-    raw = readFileSync(path, 'utf8');
+    raw = readProjectFile(path, maxBytes).text;
   } catch {
     return { kind: 'missing-package-json', path };
   }
@@ -50,11 +50,11 @@ export function loadPackageManifest(projectRoot: string): LoadManifestResult {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
-  } catch (error) {
+  } catch {
     return {
       kind: 'invalid-package-json',
       path,
-      reason: error instanceof Error ? error.message : 'Unknown JSON parse error',
+      reason: 'Invalid JSON syntax',
     };
   }
 

@@ -33,7 +33,7 @@ describe('DesignFlyerStrategy', () => {
     const result = await strategy.execute({ strategy: 'design-flyer', input: { brief: 'x' } }, makeContext(provider));
 
     expect(decodeURIComponent(result.assetUrl.split(',')[1])).toBe('A grand-opening flyer with bold color blocks');
-    expect(result.format).toBe('pdf');
+    expect(result.requestedFormat).toBe('pdf');
   });
 
   it('notes single-sided by default and double-sided when sides is 2', async () => {

@@ -8,12 +8,15 @@ import { DOCUMENT_OCR_PROMPT } from '../prompts/documentOcrPrompt.js';
 import { DocumentOcrStrategy } from '../strategies/DocumentOcrStrategy.js';
 import type { DocumentOcrResult } from '../types/DocumentOcr.js';
 import { assertHasValidSource } from '../validation/assertHasValidSource.js';
+import type { DocumentInputLimits } from '../validation/assertWithinLimits.js';
 
 export interface DocumentOcrEngineConfig {
   /** Never hardcoded — supply the configured Provider's current rates if cost tracking is wanted. */
   pricing?: DocumentEnginePricing;
   /** Optional; when supplied, every execute() call records provider/duration/tokens/cost/error events. */
   observability?: ObservabilityBus;
+  /** Optional input bounds; see DEFAULT_MAX_CONTENT_LENGTH. */
+  limits?: DocumentInputLimits;
 }
 
 /**

@@ -10,6 +10,8 @@ To also install the bundled official Aidex developer skills into the current
 project, use `npx getaidex init --skills`. Skill installation is project-local,
 requires explicit confirmation, and preserves conflicting user-authored files.
 
+The bundled skills include `aidex-creative-studio`, which explains how to find, plan and run the recipes shipped in `@aidex/media`.
+
 Run from the root of a frontend project, `getaidex init` detects which
 framework you're using, recommends the matching Aidex Admin integration
 package, and shows you exactly what would change in `package.json` before
@@ -178,3 +180,39 @@ Node >=20.19.0
 This package lives in the [Aidex monorepo](https://github.com/getaidex/aidex)
 alongside every `@aidex/*` package, but is published to npm under its own
 unscoped name, `getaidex`.
+
+### Preview, diagnostics, and rollback
+
+Run `npx getaidex@<reviewed-version> init --dry-run` to preview the manifest additions. Add `--skills` to list the bundled skill targets. In a non-interactive shell, confirmation defaults to decline, including when input is piped. A normal interactive run prompts separately for manifest changes and bundled skills.
+
+Run `getaidex doctor` for local environment guidance or `getaidex doctor --json` for structured findings. On macOS, it checks the running architecture and available Rosetta status and looks for common native package variants. A missing package finding is inconclusive in layouts it cannot inspect. It does not load project dependencies or run a browser build. If the installed variants and Node architecture disagree, preserve the existing tree and recover the locked dependencies with your approved package manager under the intended architecture.
+
+To roll back manifest changes, review the diff and restore the affected entries through version control. The CLI prints the install command and leaves execution to you. `getaidex skills uninstall` requires confirmation and removes only unchanged bundled skills recorded at the current bundled version in the installer lock. It preserves edited and untracked files. An empty lock or skill directory can be reviewed and removed manually.
+
+## Plan a project offline
+
+Run `getaidex blueprint --help` to plan a new project, analyze an existing project, reuse a saved blueprint, or review an agent proposal. Blueprint commands use a caller-supplied reviewed catalog and its independently trusted SHA-256. They run separately from `init`.
+
+```sh
+getaidex blueprint new --requirements requirements.json --catalog reviewed.json \
+  --digest "$EXPECTED_SHA256" --as-of 2026-12-30T12:00:00.000Z --dry-run
+```
+
+The requirements JSON accepts `name`, a free-text `description`, and optional arrays `users`, `objectives`, `capabilities`, `frontend`, `backend`, `languages`, `databases`, `storage`, `platforms`, `runtimes`, `deployment`, `resourceConstraints`, and `licensingConstraints`. Technologies are free text. Capability IDs are explicit catalog identifiers such as `printable-solids`. A capability can be an ID string or an object such as `{"id":"printable-solids","integration":"native"}`.
+
+Use `analyze` from the authorized project's directory to add read-only `package.json` framework, runtime and dependency signals. The selected stack remains authoritative. Use `--json` to preview the exact machine record or `--write` to preview and confirm creation of a new private JSON record in `.aidex/blueprints/`. A write requires a terminal and explicit confirmation. Existing files are preserved.
+
+```sh
+getaidex blueprint reuse --blueprint "$BLUEPRINT" --catalog reviewed.json --digest "$EXPECTED_SHA256"
+getaidex blueprint handover --blueprint "$BLUEPRINT" --catalog reviewed.json --digest "$EXPECTED_SHA256"
+getaidex blueprint context --blueprint "$BLUEPRINT" --capability printable-solids --catalog reviewed.json --digest "$EXPECTED_SHA256"
+getaidex blueprint review --blueprint "$BLUEPRINT" --proposal proposal.json --catalog reviewed.json --digest "$EXPECTED_SHA256"
+```
+
+When a requested capability matches a Creative Studio recipe, the readable plan, `context --capability` and `handover` list it as `library` (runs when your code calls it) or `advisory`, with what it needs and its limits. These come from the installed getaidex release, not from your catalog, and are not stored in the blueprint record. Blueprint commands never run a recipe.
+
+`reuse` verifies the record against the same catalog and renders the readable plan. To adapt the plan to another project, extract its `requirements`, edit the copy, then run `new`. `context` first lists capability IDs, then returns records and advisory recipe references for the selected ID. `handover` produces a self-contained prompt and proposal instructions for the developer to share. Keep these files local if the project description is sensitive.
+
+`review --accept` requires the original saved blueprint in the current project's store and developer confirmation. It creates a separate local decision record. Proposals can describe additional capabilities, alternative catalog resources, dependency or architecture changes, compatibility corrections and security requirements. Local acceptance does not apply recommendations, change the catalog, or approve Shield execution.
+
+Native and protocol integration requests remain unresolved until separately verified. A matching reviewed catalog record is a blueprint-only recommendation. Free-text constraints are carried into the plan for review. The planner does not infer capabilities from prose, independently validate licensing, inspect arbitrary repositories, install dependencies, perform discovery or call AI services.

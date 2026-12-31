@@ -1,9 +1,14 @@
+import { join } from 'node:path';
+import { readProjectFile } from '../write/projectFiles.js';
+import { runDoctor } from './doctor.js';
+import { runBlueprint } from '../blueprint/runBlueprint.js';
 import { detectFramework } from '../detect/detectFramework.js';
 import { loadPackageManifest } from '../detect/package-json.js';
 import { recommendPackages } from '../recommend/recommendPackages.js';
 import { applyRecommendations } from '../write/applyRecommendations.js';
 import { detectPackageManager } from '../write/packageManager.js';
 import { VERSION } from '../index.js';
+import { OFFICIAL_SKILLS } from '../skills/manifest.js';
 import { installOfficialSkills, uninstallOfficialSkills } from '../skills/installSkills.js';
 import type { CliIO } from './io.js';
 import {
@@ -26,6 +31,18 @@ export async function runCli(argv: readonly string[], io: CliIO): Promise<void> 
     return;
   }
 
+  if (command === 'doctor') {
+    const findings = runDoctor(io.cwd());
+    io.write(argv.includes('--json') ? `${JSON.stringify(findings, null, 2)}\n` :
+      findings.map((finding) => `[${finding.severity}/${finding.status}] ${finding.evidence} ${finding.remediation}\n`).join(''));
+    return;
+  }
+
+  if (command === 'blueprint') {
+    await runBlueprint(argv.slice(1), io);
+    return;
+  }
+
   if (command === 'skills' && argv[1] === 'uninstall') {
     const confirmed = await io.confirm('Remove unchanged official Aidex skills from this project? [y/N] ');
     const result = await uninstallOfficialSkills(io.cwd(), confirmed);
@@ -34,14 +51,25 @@ export async function runCli(argv: readonly string[], io: CliIO): Promise<void> 
   }
 
   if (command !== 'init') {
-    io.write(`${formatUnknownCommand(command)}\n`);
+    io.write(`${formatUnknownCommand(/^[a-z-]{1,30}$/.test(command) ? command : '(hidden)')}\n`);
     io.exit(1);
     return;
   }
 
   const projectRoot = io.cwd();
   const installSkills = argv.includes('--skills');
+  const dryRun = argv.includes('--dry-run');
+  let expected: string | undefined;
+  try { expected = readProjectFile(join(projectRoot, 'package.json')).text; } catch { /* Detection reports unavailable manifests. */ }
   const detection = detectFramework(projectRoot);
+  const applySkills = async () => {
+    if (!installSkills) return;
+    io.write(`Official skill targets:\n${OFFICIAL_SKILLS.map((skill) => `  .agents/skills/${skill.name}/SKILL.md`).join('\n')}\n`);
+    if (dryRun) return;
+    const confirmed = await io.confirm('Install official Aidex skills locally? [y/N] ');
+    const result = await installOfficialSkills(projectRoot, confirmed);
+    io.write(`Skills installed: ${result.installed.join(', ') || 'none'}${result.conflicts.length ? `; conflicts: ${result.conflicts.join(', ')}` : ''}\n`);
+  };
 
   // detectFramework() already returns a structured, never-throwing result;
   // recommendPackages() additionally needs the raw manifest (not just the
@@ -55,11 +83,7 @@ export async function runCli(argv: readonly string[], io: CliIO): Promise<void> 
 
   if (recommendation.kind === 'no-recommendation') {
     io.write(`${formatUnsupportedProject(detection, recommendation)}\n`);
-    if (installSkills) {
-      const confirmed = await io.confirm('\nInstall official Aidex skills locally? [y/N] ');
-      const result = await installOfficialSkills(projectRoot, confirmed);
-      io.write(`\nSkills installed: ${result.installed.join(', ') || 'none'}${result.conflicts.length ? `; conflicts: ${result.conflicts.join(', ')}` : ''}\n`);
-    }
+    await applySkills();
     return;
   }
 
@@ -67,16 +91,14 @@ export async function runCli(argv: readonly string[], io: CliIO): Promise<void> 
 
   if (notInstalled.length === 0) {
     io.write(`${formatAlreadyConfigured(recommendation)}\n`);
-    if (installSkills) {
-      const confirmed = await io.confirm('\nInstall official Aidex skills locally? [y/N] ');
-      const result = await installOfficialSkills(projectRoot, confirmed);
-      io.write(`\nSkills installed: ${result.installed.join(', ') || 'none'}${result.conflicts.length ? `; conflicts: ${result.conflicts.join(', ')}` : ''}\n`);
-    }
+    await applySkills();
     return;
   }
 
   io.write(`${formatInitReport(recommendation, VERSION)}\n`);
 
+  if (dryRun) { await applySkills(); return; }
+  if (expected === undefined) { io.write('Cannot safely read package.json.\n'); return; }
   const confirmed = await io.confirm('\nApply these changes? [y/N] ');
   io.write('\n');
 
@@ -86,7 +108,7 @@ export async function runCli(argv: readonly string[], io: CliIO): Promise<void> 
     return;
   }
 
-  const result = applyRecommendations(projectRoot, recommendation.recommendations, VERSION);
+  const result = applyRecommendations(projectRoot, recommendation.recommendations, VERSION, expected);
 
   if (result.kind === 'write-failed') {
     io.write(formatApplyFailure(result));
@@ -104,4 +126,5 @@ export async function runCli(argv: readonly string[], io: CliIO): Promise<void> 
 
   io.write(formatApplySuccess(result, detectPackageManager(projectRoot)));
   io.write('\n');
+  await applySkills();
 }

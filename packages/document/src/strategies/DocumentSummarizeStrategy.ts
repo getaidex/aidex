@@ -7,12 +7,15 @@ import type { DocumentSummarizeRequest, DocumentSummarizeResult } from '../types
 import { InvalidDocumentEngineInputError } from '../errors/InvalidDocumentEngineInputError.js';
 import { assertHasValidSource } from '../validation/assertHasValidSource.js';
 import { callProviderWithObservability } from '../observability/callProviderWithObservability.js';
+import { assertWithinLimits, type DocumentInputLimits } from '../validation/assertWithinLimits.js';
 
 export interface DocumentSummarizeStrategyConfig {
   /** Never hardcoded — supply the configured Provider's current rates if cost tracking is wanted. */
   pricing?: DocumentEnginePricing;
   /** Optional; when supplied, every execute() call records provider/duration/tokens/cost/error events. */
   observability?: ObservabilityBus;
+  /** Optional input bounds; see DEFAULT_MAX_CONTENT_LENGTH. */
+  limits?: DocumentInputLimits;
 }
 
 /** Its own step so a future strategy that needs real JSON parsing has a named place to put it, and so parsing is unit-testable on its own. */
@@ -41,6 +44,7 @@ export class DocumentSummarizeStrategy implements Strategy<DocumentSummarizeResu
 
   private readonly pricing?: DocumentEnginePricing;
   private readonly observability?: ObservabilityBus;
+  private readonly limits?: DocumentInputLimits;
 
   constructor(
     private readonly prompts: PromptRegistry,
@@ -48,11 +52,13 @@ export class DocumentSummarizeStrategy implements Strategy<DocumentSummarizeResu
   ) {
     this.pricing = config.pricing;
     this.observability = config.observability;
+    this.limits = config.limits;
   }
 
   async execute(request: AidexRequest, context: ExecutionContext): Promise<DocumentSummarizeResult> {
     const input = request.input;
     assertHasValidSource(this.name, input);
+    assertWithinLimits(this.name, input.source, this.limits);
 
     const { source, maxLength } = input as DocumentSummarizeRequest;
     if (!source.mimeType.startsWith('text/')) {

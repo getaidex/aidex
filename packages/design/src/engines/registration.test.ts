@@ -86,7 +86,7 @@ describe('Design engines — EngineRegistry registration + AI-backed execution (
       request: { strategy: DesignEngineId.Logo, input: { brief: 'Studio logo' } },
     });
 
-    expect(result).toMatchObject({ primary: { assetUrl: expect.stringContaining('data:text/plain,') } });
+    expect(result).toMatchObject({ primary: { assetUrl: expect.stringContaining('data:text/plain;charset=utf-8,') } });
   });
 
   it('resolves and executes "design.generate" through the registry by id, via the provider (Expansion Phase 3)', async () => {
@@ -98,7 +98,7 @@ describe('Design engines — EngineRegistry registration + AI-backed execution (
       request: { strategy: DesignEngineId.Generate, input: { brief: 'A new hero graphic' } },
     });
 
-    expect(result).toMatchObject({ assetUrl: expect.stringContaining('data:text/plain,') });
+    expect(result).toMatchObject({ assetUrl: expect.stringContaining('data:text/plain;charset=utf-8,') });
   });
 
   it('dispatches every registered id to the correct engine, not a neighbor', async () => {

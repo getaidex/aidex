@@ -26,7 +26,7 @@ describe('DesignBannerEngine', () => {
       makeContext(provider, { strategy: 'design.banner', input: { brief: 'Sale web banner', platform: 'web' } })
     );
 
-    expect(result.assetUrl).toContain('data:text/plain,');
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
   });
 
   it('rejects a request with no input at all', async () => {

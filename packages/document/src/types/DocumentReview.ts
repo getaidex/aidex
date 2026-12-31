@@ -14,6 +14,8 @@ export interface DocumentReviewFinding {
   readonly issue: string;
   readonly severity: 'low' | 'medium' | 'high';
   readonly recommendation: string;
+  /** Excerpt the model says it copied from the document. Verify with `traceQuotes`. */
+  readonly quote?: string;
 }
 
 export interface DocumentReviewResult {

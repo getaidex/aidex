@@ -23,8 +23,8 @@ describe('VideoThumbnailEngine', () => {
 
     const result = await engine.execute(makeContext(provider, { strategy: engine.id, input: { source: SOURCE } }));
 
-    expect(result.assetUrl).toContain('data:text/plain,');
-    expect(result.mimeType).toBe('image/jpeg');
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
+    expect(result.requestedMimeType).toBe('image/jpeg');
   });
 
   it('rejects a request with no source', async () => {

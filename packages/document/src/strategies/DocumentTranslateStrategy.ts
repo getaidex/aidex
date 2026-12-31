@@ -10,12 +10,15 @@ import { assertHasValidSource } from '../validation/assertHasValidSource.js';
 import { callProviderWithObservability } from '../observability/callProviderWithObservability.js';
 import { parseJsonResponse } from '../parsing/parseJsonResponse.js';
 import { asRecord, asString } from '../parsing/coerce.js';
+import { assertWithinLimits, type DocumentInputLimits } from '../validation/assertWithinLimits.js';
 
 export interface DocumentTranslateStrategyConfig {
   /** Never hardcoded — supply the configured Provider's current rates if cost tracking is wanted. */
   pricing?: DocumentEnginePricing;
   /** Optional; when supplied, every execute() call records provider/duration/tokens/cost/error events. */
   observability?: ObservabilityBus;
+  /** Optional input bounds; see DEFAULT_MAX_CONTENT_LENGTH. */
+  limits?: DocumentInputLimits;
 }
 
 /** Its own step so parsing is unit-testable independent of any Provider call. */
@@ -52,6 +55,7 @@ export class DocumentTranslateStrategy implements Strategy<DocumentTranslateResu
 
   private readonly pricing?: DocumentEnginePricing;
   private readonly observability?: ObservabilityBus;
+  private readonly limits?: DocumentInputLimits;
 
   constructor(
     private readonly prompts: PromptRegistry,
@@ -59,11 +63,13 @@ export class DocumentTranslateStrategy implements Strategy<DocumentTranslateResu
   ) {
     this.pricing = config.pricing;
     this.observability = config.observability;
+    this.limits = config.limits;
   }
 
   async execute(request: AidexRequest, context: ExecutionContext): Promise<DocumentTranslateResult> {
     const input = request.input;
     assertHasValidSource(this.name, input);
+    assertWithinLimits(this.name, input.source, this.limits);
 
     const { source, targetLanguage, sourceLanguage } = input as DocumentTranslateRequest;
     if (!source.mimeType.startsWith('text/')) {

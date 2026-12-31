@@ -8,12 +8,15 @@ import { DOCUMENT_KEYWORDS_PROMPT } from '../prompts/documentKeywordsPrompt.js';
 import { DocumentKeywordsStrategy } from '../strategies/DocumentKeywordsStrategy.js';
 import type { DocumentKeywordsResult } from '../types/DocumentKeywords.js';
 import { assertHasValidSource } from '../validation/assertHasValidSource.js';
+import type { DocumentInputLimits } from '../validation/assertWithinLimits.js';
 
 export interface DocumentKeywordsEngineConfig {
   /** Never hardcoded — supply the configured Provider's current rates if cost tracking is wanted. */
   pricing?: DocumentEnginePricing;
   /** Optional; when supplied, every execute() call records provider/duration/tokens/cost/error events. */
   observability?: ObservabilityBus;
+  /** Optional input bounds; see DEFAULT_MAX_CONTENT_LENGTH. */
+  limits?: DocumentInputLimits;
 }
 
 /** Follows DocumentSummarizeEngine's established shape exactly — see that class for the full architecture rationale. */

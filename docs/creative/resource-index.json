@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "assessedAt": "2026-12-30",
+  "baseline": {
+    "resources": 102,
+    "categories": 12,
+    "recipes": 18,
+    "installationRecords": 13,
+    "historicalStatuses": {
+      "active": 19,
+      "shortlisted": 27,
+      "deferred": 26,
+      "experimental": 15,
+      "validated": 5,
+      "rejected": 7,
+      "partial": 3
+    }
+  },
+  "sourceSnapshots": {
+    "registry/tools.json": "48050cd594b0f5a5780e68a1e712b6551cf9fc007f39c76daf1656d4534d6faf",
+    "manifests/curated-skills.json": "fd132b5a6f4c486396ab506e6b70037e09c082d4b74095e1a5cf1bb7d0ad4152",
+    "manifests/installation-manifest.json": "f942f059360169580530329da73720b5248ee555350d44547c10790781f588a4",
+    "manifests/registry-reviewed.json": "59bc017f94b775b81ef956388e5e16e9585d5c9778ffea90644d93715ffe1310",
+    "manifests/registry-previous.json": "1da519289c865d507b3060c4bcff8072c6f445832697ec07ff5bf23906b5800a",
+    "EXPERIMENTS.md": "f34b3169c6f42189f85b5c9f4fa18b81ac66584389f52eb204babedfdde7fbeb",
+    "ADOPTION_STATUS.md": "0d883e1dc384c9f4a7fe398f5cce7078d67ad6a2cd4917243d0fce49598ee79a",
+    "CREATIVE_STUDIO_ENGINE.md": "ecf43685838003c1dd0334bc49ebcef87b5ecff9b9f9b6c1e63d84e9d3d79719"
+  },
+  "counts": {
+    "records": 167,
+    "byOrigin": {
+      "toolkit": 100,
+      "phase-01c-lead": 22,
+      "new-lead": 41,
+      "toolkit-skill": 2,
+      "aidex-method": 2
+    },
+    "byPhaseReview": {
+      "official-identity": 17,
+      "historical-only": 56,
+      "official-terms": 85,
+      "unresolved": 5,
+      "local-inspected": 5
+    },
+    "newRuntimeVerifications": 0,
+    "phaseApprovals": 0
+  },
+  "legend": {
+    "official-terms": "Publisher terms or scoped license evidence reviewed. Does not mean all dependencies, assets or weights are cleared.",
+    "official-identity": "Official identity checked; full current terms pending.",
+    "historical-only": "External toolkit historical source and runtime claims are preserved, not revalidated.",
+    "local-inspected": "First-party documentation or inert files inspected.",
+    "unresolved": "Exact source not established.",
+    "shield": "Consolidation projection only; missing digests/revisions and authority prevent export as an executable ResourceTrustRecord. Permissions are proposed minima, not grants."
+  },
+  "categories": {
+    "agents": "Agents and skills",
+    "modelling": "3D modelling and CAD",
+    "geometry": "Geometry repair and optimisation",
+    "generation": "Generated 3D assets",
+    "character": "Characters and motion",
+    "environment": "Environments and capture",
+    "splats": "Splats and reconstruction",
+    "rendering": "Rendering, materials and shaders",
+    "physics": "Physics",
+    "media": "Video and film",
+    "audio": "Audio and voice",
+    "vector": "Vector",
+    "document": "Document processing"
+  },
+  "master": "README.md",
+  "capabilityMap": "capabilities.json",
+  "phase01c": {
+    "leads": 26,
+    "existingMatches": 4,
+    "addedRecords": 22,
+    "resolvedAddedIdentities": 20,
+    "unresolvedAddedIdentities": 2
+  }
+}

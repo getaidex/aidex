@@ -8,12 +8,15 @@ import { RESUME_ANALYSIS_PROMPT } from '../prompts/resumeAnalysisPrompt.js';
 import { ResumeAnalysisStrategy } from '../strategies/ResumeAnalysisStrategy.js';
 import type { ResumeAnalysisResult } from '../types/ResumeAnalysis.js';
 import { assertHasValidSource } from '../validation/assertHasValidSource.js';
+import type { DocumentInputLimits } from '../validation/assertWithinLimits.js';
 
 export interface ResumeAnalysisEngineConfig {
   /** Never hardcoded — supply the configured Provider's current rates if cost tracking is wanted. */
   pricing?: DocumentEnginePricing;
   /** Optional; when supplied, every execute() call records provider/duration/tokens/cost/error events. */
   observability?: ObservabilityBus;
+  /** Optional input bounds; see DEFAULT_MAX_CONTENT_LENGTH. */
+  limits?: DocumentInputLimits;
 }
 
 /**

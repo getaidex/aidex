@@ -1,4 +1,4 @@
-import type { ProviderError } from '@aidex/providers';
+import type { ProviderError } from '@aidex/providers/contracts';
 import type { RetryPolicy } from './types.js';
 
 export interface DefaultRetryPolicyConfig {

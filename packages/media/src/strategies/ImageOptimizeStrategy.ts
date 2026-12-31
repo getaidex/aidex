@@ -41,7 +41,7 @@ export function parseImageOptimizeResponse(
 
   return {
     ...mediaAssetFromDescription(description, mimeType),
-    ...(fileSizeKb !== undefined ? { fileSizeKb } : {}),
+    ...(fileSizeKb !== undefined ? { requestedMaxFileSizeKb: fileSizeKb } : {}),
   };
 }
 
@@ -49,8 +49,8 @@ export function parseImageOptimizeResponse(
  * Follows ImageGenerateStrategy's established shape exactly — see that
  * class for the full architecture rationale. No `brief`, unlike most
  * strategies in this package: `image.optimize` is purely parametric.
- * `mimeType` and `fileSizeKb` stay deterministically derived from the
- * request (never AI-invented) — only `assetUrl` comes from the provider.
+ * `requestedMimeType` and `requestedMaxFileSizeKb` echo the request. The
+ * result is a specification: no file is optimised or measured.
  */
 export class ImageOptimizeStrategy implements Strategy<ImageOptimizeResult> {
   readonly name = 'media-image-optimize';

@@ -1,6 +1,6 @@
 {
   "name": "@aidex/media",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "description": "Aidex Media — an Aidex Feature Pack: engine identifiers and typed request/response contracts for image, video, and audio generation, editing, and transcription.",
   "keywords": [
     "ai",
@@ -47,10 +47,42 @@
         "types": "./dist/server.d.cts",
         "default": "./dist/server.cjs"
       }
-    }
+    },
+    "./inspect": {
+      "import": {
+        "types": "./dist/inspect/index.d.ts",
+        "default": "./dist/inspect/index.js"
+      },
+      "require": {
+        "types": "./dist/inspect/index.d.cts",
+        "default": "./dist/inspect/index.cjs"
+      }
+    },
+    "./studio": {
+      "import": {
+        "types": "./dist/studio/index.d.ts",
+        "default": "./dist/studio/index.js"
+      },
+      "require": {
+        "types": "./dist/studio/index.d.cts",
+        "default": "./dist/studio/index.cjs"
+      }
+    },
+    "./creative-data": {
+      "import": {
+        "types": "./dist/studio/data.d.ts",
+        "default": "./dist/studio/data.js"
+      },
+      "require": {
+        "types": "./dist/studio/data.d.cts",
+        "default": "./dist/studio/data.cjs"
+      }
+    },
+    "./knowledge/*": "./knowledge/*"
   },
   "files": [
     "dist",
+    "knowledge",
     "README.md",
     "LICENSE"
   ],

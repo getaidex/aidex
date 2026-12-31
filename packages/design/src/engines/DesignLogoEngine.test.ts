@@ -26,7 +26,7 @@ describe('DesignLogoEngine', () => {
       makeContext(provider, { strategy: 'design.logo', input: { brief: 'Studio logo' } })
     );
 
-    expect(result.primary.assetUrl).toContain('data:text/plain,');
+    expect(result.primary.assetUrl).toContain('data:text/plain;charset=utf-8,');
   });
 
   it('rejects a request with no input at all', async () => {

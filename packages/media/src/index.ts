@@ -130,7 +130,7 @@ export { UnparsableProviderResponseError } from './errors/UnparsableProviderResp
 // @aidex/content's, and @aidex/design's own audits established.
 
 // Shared base + General
-export type { MediaBrief, MediaSource, MediaAssetResult } from './types/media.types.js';
+export type { MediaBrief, MediaSource, MediaAssetResult, ArtifactType } from './types/media.types.js';
 export type { AssetConvertRequest, AssetConvertResult } from './types/media.types.js';
 export type { AssetTransformRequest, AssetTransformResult } from './types/media.types.js';
 
@@ -153,3 +153,8 @@ export type { AudioOutputFormat } from './types/audio.types.js';
 export type { AudioGenerateRequest, AudioGenerateResult } from './types/audio.types.js';
 export type { AudioTranscribeRequest, AudioTranscribeResult } from './types/audio.types.js';
 export type { AudioSummarizeRequest, AudioSummarizeResult } from './types/audio.types.js';
+
+export { CREATIVE_ARTIFACT_KINDS, parseCreativeArtifact, parseCreativeRecipe } from './creative/CreativeRecipe.js';
+export type { CreativeArtifact, CreativeArtifactKind, CreativeRecipe, CreativeRecipeEvidence, CreativeStep } from './creative/CreativeRecipe.js';
+export { SharedContentStudio } from './creative/SharedContentStudio.js';
+export type { CreativeBlocker, CreativePlan, CreativePlanStep } from './creative/SharedContentStudio.js';

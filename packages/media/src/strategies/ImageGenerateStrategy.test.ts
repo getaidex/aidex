@@ -35,9 +35,9 @@ describe('ImageGenerateStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result.assetUrl).toContain('data:text/plain,');
+    expect(result.assetUrl).toContain('data:text/plain;charset=utf-8,');
     expect(decodeURIComponent(result.assetUrl.split(',')[1])).toContain('minimalist product shot');
-    expect(result.mimeType).toBe('image/png');
+    expect(result.requestedMimeType).toBe('image/png');
   });
 
   it('respects an explicit outputFormat', async () => {
@@ -49,7 +49,7 @@ describe('ImageGenerateStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result.mimeType).toBe('image/webp');
+    expect(result.requestedMimeType).toBe('image/webp');
   });
 
   it('includes dimensions in the rendered prompt when supplied', async () => {

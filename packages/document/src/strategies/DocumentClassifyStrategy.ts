@@ -10,12 +10,15 @@ import { assertHasValidSource } from '../validation/assertHasValidSource.js';
 import { callProviderWithObservability } from '../observability/callProviderWithObservability.js';
 import { parseJsonResponse } from '../parsing/parseJsonResponse.js';
 import { asNumber, asRecord, asString } from '../parsing/coerce.js';
+import { assertWithinLimits, type DocumentInputLimits } from '../validation/assertWithinLimits.js';
 
 export interface DocumentClassifyStrategyConfig {
   /** Never hardcoded — supply the configured Provider's current rates if cost tracking is wanted. */
   pricing?: DocumentEnginePricing;
   /** Optional; when supplied, every execute() call records provider/duration/tokens/cost/error events. */
   observability?: ObservabilityBus;
+  /** Optional input bounds; see DEFAULT_MAX_CONTENT_LENGTH. */
+  limits?: DocumentInputLimits;
 }
 
 /** Its own step so parsing is unit-testable independent of any Provider call. */
@@ -34,7 +37,9 @@ export function parseDocumentClassifyResponse(
   }
 
   const confidence = parsed ? asNumber(parsed.confidence) : undefined;
-  return confidence !== undefined ? { documentType, confidence } : { documentType };
+  return confidence !== undefined && confidence >= 0 && confidence <= 1
+    ? { documentType, confidence, confidenceSource: 'model-reported' }
+    : { documentType };
 }
 
 /**
@@ -52,6 +57,7 @@ export class DocumentClassifyStrategy implements Strategy<DocumentClassifyResult
 
   private readonly pricing?: DocumentEnginePricing;
   private readonly observability?: ObservabilityBus;
+  private readonly limits?: DocumentInputLimits;
 
   constructor(
     private readonly prompts: PromptRegistry,
@@ -59,11 +65,13 @@ export class DocumentClassifyStrategy implements Strategy<DocumentClassifyResult
   ) {
     this.pricing = config.pricing;
     this.observability = config.observability;
+    this.limits = config.limits;
   }
 
   async execute(request: AidexRequest, context: ExecutionContext): Promise<DocumentClassifyResult> {
     const input = request.input;
     assertHasValidSource(this.name, input);
+    assertWithinLimits(this.name, input.source, this.limits);
 
     const { source } = input as DocumentClassifyRequest;
     if (!source.mimeType.startsWith('text/')) {

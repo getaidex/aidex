@@ -36,7 +36,7 @@ describe('DesignMockupStrategy', () => {
     );
 
     expect(decodeURIComponent(result.assetUrl.split(',')[1])).toBe('Logo on a phone screen');
-    expect(result.format).toBe('png');
+    expect(result.requestedFormat).toBe('png');
   });
 
   it('includes the mockup type in the rendered prompt', async () => {

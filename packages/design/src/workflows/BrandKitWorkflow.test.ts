@@ -52,7 +52,7 @@ describe('BrandKitWorkflow', () => {
 
     expect(provider.calls).toHaveLength(4);
     expect(result.brand.palette).toEqual(['#4A2E1E', '#D9A566']);
-    expect(result.logo.primary.assetUrl).toContain('data:text/plain,');
+    expect(result.logo.primary.assetUrl).toContain('data:text/plain;charset=utf-8,');
     expect(result.palette.colors).toEqual([{ name: 'Deep Brown', hex: '#4A2E1E', role: 'primary' }]);
     expect(result.typography.pairings).toEqual([{ heading: 'Playfair Display', body: 'Source Sans Pro' }]);
   });

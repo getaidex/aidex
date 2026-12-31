@@ -40,9 +40,9 @@ describe('DesignBrandStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result.logo.assetUrl).toContain('data:text/plain,');
+    expect(result.logo.assetUrl).toContain('data:text/plain;charset=utf-8,');
     expect(decodeURIComponent(result.logo.assetUrl.split(',')[1])).toContain('minimalist coffee cup');
-    expect(result.logo.format).toBe('svg');
+    expect(result.logo.requestedFormat).toBe('svg');
     expect(result.palette).toEqual(['#4A2E1E', '#D9A566']);
     expect(result.typography).toEqual(['Playfair Display', 'Source Sans Pro']);
     expect(result.guidelines).toContain('light backgrounds');
@@ -75,7 +75,7 @@ describe('DesignBrandStrategy', () => {
       makeContext(provider)
     );
 
-    expect(result.logo.format).toBe('png');
+    expect(result.logo.requestedFormat).toBe('png');
   });
 
   it('rejects a missing brief', async () => {

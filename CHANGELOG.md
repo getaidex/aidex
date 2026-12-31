@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2027-01-01
+
+A library-first release. See [the migration guide](docs/migration-2.0.md) and [the release scope](docs/release/2.0.0-release-scope.md).
+
+### Added
+
+- `@aidex/media/inspect`: browser-safe glTF/GLB structural inspection, complexity budgets, before/after comparison and advisory print preflight.
+- `@aidex/design/checks`: deterministic contrast, typography, spacing and colour-token checks.
+- `@aidex/design/layout`: a typed print layout (business card included) rendered to a static, deterministic SVG, with a print-preflight adapter.
+- `@aidex/document/inspect`: deterministic quote and field tracing to source pages, and document quality checks.
+- `@aidex/media/studio`: `runCreativePlan` runs registered library steps with review pause and resume; four executable recipes; brief, collection and delivery contracts. Creative recipe schema 2.
+- `@aidex/media/creative-data` and `knowledge/`: the recipes, a public catalog snapshot and creative guidance inside the package.
+- `getaidex`: the `aidex-creative-studio` skill, and Creative Studio recipes listed by `blueprint` plans with their status and requirements.
+- Creative knowledge: methods for concept and art direction, character performance, composition, lighting, materials, camera and visual review.
+- `@aidex/document`: `limits.maxContentLength` on every engine and strategy, `pageNumber` on image OCR requests, `quote` on review and contract findings.
+
+### Changed (read before upgrading)
+
+- Media and design engines that only return text now say so: `artifactType: 'specification'`, a `text/plain` data URI and MIME type, and the requested format moved to `requestedMimeType` (media) or `requestedFormat` (design, where `format` is now `'text'`). Code that read `mimeType` or `format` as the requested type, or matched the data URI prefix, must be updated.
+- `CreativeRecipe.schemaVersion`, the step `action` and the plan `mode` unions are wider; see [the migration guide](docs/migration-2.0.md).
+- The public creative catalog uses generic use-case wording and omits one private record; its content version and digest changed, so blueprints saved against an older snapshot need their original catalog file.
+- `businessCardLayout` keeps narrow and portrait cards inside the safe margin.
+- `ImageOptimizeResult.fileSizeKb` is deprecated and no longer set (it repeated the requested limit); see `requestedMaxFileSizeKb`.
+- Document requests with blank content, a malformed MIME type or file name, or content over 28,000,000 characters are now rejected before the provider is called.
+- Classification and extraction confidence is labelled `confidenceSource: 'model-reported'`; values outside 0 to 1 are dropped.
+- The document and contract review prompts are version 1.1.0 and ask for a supporting quote.
+- Media server capabilities require a host-owned policy, accept only `inputPath`, and are refused by the MCP adapter. glTF validation refuses external resources.
+- `getaidex` 2.0.0 does not replace or remove skills installed by 1.3.0; uninstall them with 1.3.0 first.
+
+### Security
+
+- Protected execution fails closed without a host-verified isolation backend. No backend is bundled.
+- `getaidex` refuses linked or changed manifest and skill paths.
+- Contributors and CI use pnpm 11.18.0.
+
 Follow-up work after 1.1.0's publish. `getaidex` has since been published
 separately as `getaidex@1.1.0` (its own unscoped npm package, distinct from
 the `@aidex/*` scoped `1.1.0` package set) — the entry below documents what
@@ -444,7 +479,7 @@ else reachable from `@aidex/core`.
 ### Added
 
 - Initial repository scaffold: workspace structure, TypeScript configuration, and empty kernel module folders.
-## 1.3.0 - Unreleased
+## [1.3.0] - 2026-12-23
 
 - Added server-only deterministic capability runtime primitives with authorized path checks, trusted argument-array execution, timeout, cancellation, and bounded output.
 - Added server media inspection entry points for FFprobe and explicitly configured Khronos glTF/GLB validation.
