@@ -25,6 +25,7 @@ docs/superpowers/
 .angular/
 out-tsc/
 apps/docs/src/app/content/generated/
+apps/docs/public/brand/screenshots/
 
 # Git worktrees
 .worktrees/

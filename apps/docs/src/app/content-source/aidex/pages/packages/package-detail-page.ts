@@ -133,7 +133,9 @@ export class PackageDetailPage {
     if (!p) return [];
     const badges: Badge[] = [{ label: `v${p.version}`, tone: 'neutral' }];
     if (p.frozen) badges.push({ label: 'Frozen API', tone: 'positive', title: 'Public API, lifecycle, and type contracts are stable' });
-    if (p.publishedToNpm) badges.push({ label: 'Published', tone: 'positive' });
+    badges.push(p.npmVersion === p.version
+      ? { label: 'Published', tone: 'positive' }
+      : { label: `Not on npm yet (npm has ${p.npmVersion})`, tone: 'neutral' });
     if (p.hasEsm) badges.push({ label: 'ESM', tone: 'neutral' });
     if (p.hasCjs) badges.push({ label: 'CJS', tone: 'neutral' });
     if (p.hasTypes) badges.push({ label: 'TypeScript', tone: 'info' });

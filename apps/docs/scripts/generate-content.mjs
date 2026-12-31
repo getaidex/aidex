@@ -7,7 +7,7 @@
  * nothing here is invented, and nothing renders unless it was read from a
  * real file in this checkout.
  */
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,6 +15,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../../..');
 const APPS_DOCS = path.resolve(__dirname, '..');
 const OUT_DIR = path.join(APPS_DOCS, 'src/app/content/generated');
+// The version npm serves for every package. Update it after a publish is verified, then redeploy the docs.
+const NPM_VERSION = '1.3.0';
 const CONTENT_SOURCE_DIR = path.join(APPS_DOCS, 'src/app/content-source/aidex');
 
 function read(relPath) {
@@ -169,7 +171,7 @@ const packages = packageSlugs.map((slug) => {
     hasCjs: Boolean(exportsEntry?.require),
     hasTypes: Boolean(pkgJson.types),
     treeShakeable: pkgJson.sideEffects === false,
-    publishedToNpm: pkgJson.publishConfig?.access === 'public' && pkgJson.private !== true,
+    npmVersion: NPM_VERSION,
     frozen: slug === 'core',
     readmeMarkdown: stripFirstH1(readme),
     // filled in below once examples/guides are parsed
@@ -438,7 +440,7 @@ const staticPages = [
     id: 'page:packages',
     title: 'Packages',
     path: '/packages',
-    excerpt: `Explore all ${packages.length} published Aidex packages.`,
+    excerpt: `Explore all ${packages.length} Aidex packages.`,
     keywords: [],
   },
   {
@@ -495,6 +497,8 @@ const searchIndex = [
 // Write output
 // ---------------------------------------------------------------------------
 mkdirSync(OUT_DIR, { recursive: true });
+// The root README links these images by repository path, so serve them at the same path.
+cpSync(path.join(REPO_ROOT, 'brand/screenshots'), path.join(APPS_DOCS, 'public/brand/screenshots'), { recursive: true });
 function writeJson(name, data) {
   writeFileSync(path.join(OUT_DIR, name), JSON.stringify(data, null, 2) + '\n', 'utf8');
 }
