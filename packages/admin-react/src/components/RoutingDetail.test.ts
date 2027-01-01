@@ -145,12 +145,18 @@ describe('RoutingDetail', () => {
     render(React.createElement(RoutingDetail, { controller }));
 
     act(() => {
-      observability.trackAttempt(attempt({ outcome: 'exhausted', errorType: 'ProviderRateLimitError' }));
-      observability.trackAttempt(attempt({ executionId: 'exec-2', outcome: 'success' }));
+      // One execution: the component shows a single execution, so both rows must belong to it.
+      observability.trackAttempt(attempt({ candidate: CANDIDATE_A, outcome: 'fallback', errorType: 'ProviderRateLimitError' }));
+      observability.trackAttempt(attempt({ candidate: CANDIDATE_B, outcome: 'success' }));
     });
 
-    const items = screen.getByTestId('routing-detail-attempts').querySelectorAll('li');
-    expect(items[0]).toHaveTextContent('ProviderRateLimitError');
+    const items = Array.from(screen.getByTestId('routing-detail-attempts').querySelectorAll('li'));
+    expect(items).toHaveLength(2);
+    const failed = items.find((item) => item.textContent?.includes('gemini / a'));
+    const succeeded = items.find((item) => item.textContent?.includes('openai / b'));
+    expect(failed).toHaveTextContent('ProviderRateLimitError');
+    expect(succeeded).toHaveTextContent('success');
+    expect(succeeded).not.toHaveTextContent('ProviderRateLimitError');
   });
 
   it('never renders an arbitrary/extraneous field injected onto the raw event metadata', () => {
