@@ -16,7 +16,7 @@ const REPO_ROOT = path.resolve(__dirname, '../../..');
 const APPS_DOCS = path.resolve(__dirname, '..');
 const OUT_DIR = path.join(APPS_DOCS, 'src/app/content/generated');
 // The version npm serves for every package. Update it after a publish is verified, then redeploy the docs.
-const NPM_VERSION = '1.3.0';
+const NPM_VERSION = '2.0.0';
 const CONTENT_SOURCE_DIR = path.join(APPS_DOCS, 'src/app/content-source/aidex');
 
 function read(relPath) {

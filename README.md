@@ -15,7 +15,7 @@ Aidex is a set of open-source libraries for calling models, routing between prov
 
 ## Quick Start
 
-> **Check the published version first.** These docs describe Aidex 2.0.0. The `@aidex/sdk` badge above shows the version npm serves, as does `npm view getaidex version`. While it shows 1.x, 2.0.0 is not published: install commands give you 1.x, so use the [1.3.0 documentation](https://github.com/getaidex/aidex/tree/v1.3.0#readme).
+> These docs describe Aidex 2.0.0. `npm view getaidex version` shows the version npm serves. Upgrading from 1.x? Read the [migration guide](docs/migration-2.0.md) first.
 
 In an existing frontend project, run:
 
