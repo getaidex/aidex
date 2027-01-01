@@ -23,9 +23,8 @@ npx getaidex init              # preview, then confirm
 npx getaidex init --skills     # also install developer skills into this project
 npx getaidex skills uninstall  # remove unchanged installer-owned skills
 
-# 2.0.0 or later. The version in the command stops an older release from running.
-npx getaidex@2 init --dry-run  # show the change, write nothing
-npx getaidex@2 doctor          # inspect the local environment
+npx getaidex init --dry-run    # show the change, write nothing
+npx getaidex doctor            # inspect the local environment
 ```
 
 ## Capabilities
@@ -38,7 +37,7 @@ npx getaidex@2 doctor          # inspect the local environment
 
 ## API overview
 
-Commands: `init [--skills]` and `skills uninstall`. From 2.0.0: `init --dry-run`, `doctor [--json]` and `blueprint`. Run `npx getaidex@2 blueprint --help` for its options.
+Commands: `init [--skills]` and `skills uninstall`. From 2.0.0: `init --dry-run`, `doctor [--json]` and `blueprint`. Run `npx getaidex blueprint --help` for its options.
 
 The package also exports `detectFramework`, `detectFrameworkFromManifest`, `recommendPackages` and `VERSION`.
 

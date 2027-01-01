@@ -62,7 +62,7 @@ The root README also keeps the headings `## Why Aidex` and `## Quick Start`, whi
 
 - Each package README names the version it documents and marks features added in that version.
 - Never write that a version is unpublished in a package README: npm keeps the file after release. The website notice comes from `NPM_VERSION`.
-- Run commands that need a new release with the version in them, such as `npx getaidex@2 doctor`.
+- Keep the unversioned command, such as `npx getaidex init`, as the primary one. Pin a version only for reproducibility and verification.
 
 ## Headings, code and commands
 

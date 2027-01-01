@@ -27,7 +27,7 @@ const provider = new GeminiProvider({ apiKey: process.env.GEMINI_API_KEY });
 const result = await new DocumentSummarizeEngine().execute({
   config: { provider },
   provider,
-  request: { strategy: 'document.summarize', input: { content: 'Full text of the report…' } },
+  request: { strategy: 'document.summarize', input: { source: { content: 'Full text of the report…', mimeType: 'text/plain' } } },
 });
 
 console.log(result.summary);
